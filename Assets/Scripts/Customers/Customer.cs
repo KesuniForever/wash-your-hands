@@ -1,0 +1,451 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using WashYourHands.Interaction;
+using WashYourHands.Items;
+using WashYourHands.Night;
+using WashYourHands.Player;
+using WashYourHands.UI;
+using WashYourHands.World;
+
+namespace WashYourHands.Customers
+{
+    /// <summary>
+    /// A customer waiting at the counter. Patience runs down in three diegetic steps (calm,
+    /// impatient, annoyed) and then they leave. Clicking them opens the talk choices. A customer
+    /// with a prescription is read first: until Bauica has read it there is nothing to hand over
+    /// and no reason to say "one moment, I'll get it"; after reading, the talk goes on with
+    /// handing over or asking them to wait. Customers without a prescription (a regular, a pickup
+    /// arranged on WhatsApp) said what they want when they came in. Every reaction gets an answer
+    /// from Bauica, said on her own; a single option is said, not chosen; nobody just walks off
+    /// (Khelda, 7 Nov 2026). Some customers ask Bauica to set the remedy price, and some can
+    /// only be refused because the owner is watching. When the visit is over they walk off to the
+    /// left and only vanish once Bauica can no longer see them (Khelda, 7 Nov 2026). They also
+    /// arrive on foot: out of sight on the right, along the terrace, up to the counter, and only
+    /// then ring the bell (Khelda, 10 Nov 2026). While a customer and Bauica are talking, Bauica
+    /// stands still and faces them until the exchange is over (Khelda, 10 Nov 2026).
+    /// Design: game-system-document.md §1 (challenge, tools) and §4; concept document, Night 1.
+    /// </summary>
+    public sealed class Customer : MonoBehaviour, IInteractable
+    {
+        /// <summary>How the visit ended.</summary>
+        public enum Outcome { Served, LeftAngry, Refused, Talked }
+
+        [SerializeField] private CustomerData _data;
+        [SerializeField] private PrototypeUI _ui;
+        [SerializeField] private NightLedger _ledger;
+        [SerializeField] private ItemCarrier _carrier;
+        [SerializeField] private FirstPersonController _player;
+        [SerializeField, Tooltip("The counter bell this customer taps on arriving, so they never just appear.")]
+        private CounterBell _bell;
+        [SerializeField, Min(0f), Tooltip("Seconds between the last line of a visit and the customer walking off.")]
+        private float _leaveDelay = 0.6f;
+
+        [Header("Walking off")]
+        [SerializeField, Tooltip("World direction customers walk off in: left, seen from behind the counter.")]
+        private Vector3 _leaveDirection = Vector3.right;
+        [SerializeField, Min(0.1f)] private float _leaveSpeed = 1.2f;
+        [SerializeField, Min(0f), Tooltip("Metres walked before they may vanish: past the shopfront.")]
+        private float _leaveMinDistance = 3.5f;
+        [SerializeField, Min(0f), Tooltip("They vanish here at the latest, even if Bauica stands outside watching.")]
+        private float _leaveMaxDistance = 12f;
+        [SerializeField, Tooltip("Whose sight they must leave; empty = the main camera.")]
+        private Camera _viewer;
+
+        [Header("Arriving")]
+        [SerializeField, Tooltip("World direction customers come from: right, seen from behind the counter.")]
+        private Vector3 _arriveFrom = Vector3.left;
+        [SerializeField, Tooltip("Offset from the counter spot to the terrace lane they walk along (clear of the pillar).")]
+        private Vector3 _arriveLane = new Vector3(0f, 0f, -0.3f);
+        [SerializeField, Min(0.1f)] private float _arriveSpeed = 1.2f;
+        [SerializeField, Min(0f), Tooltip("They start at least this far along the lane: past the shopfront.")]
+        private float _arriveMinDistance = 3.5f;
+        [SerializeField, Min(0f), Tooltip("They start here at the latest, even if Bauica is watching the street.")]
+        private float _arriveMaxDistance = 10f;
+
+        [Header("Talking")]
+        [SerializeField, Min(0f), Tooltip("Seconds for Bauica's view to turn to the customer when an exchange starts.")]
+        private float _faceSeconds = 0.35f;
+        [SerializeField, Tooltip("Height above the customer's pivot that Bauica looks at (the face).")]
+        private float _faceHeight = 0.65f;
+
+        private Vector3 _homePosition;
+        private Quaternion _homeRotation;
+
+        private float _waited;
+        private int _stage;
+        private int _stallsUsed;
+        private bool _heardRunning;
+        private bool _resolved;
+        private bool _talking;
+        private bool _prescriptionRead;
+        private bool _holdingPlayer;
+
+        /// <summary>Raised once when the visit ends, after the last line has been said.</summary>
+        public event Action<Customer, Outcome> Resolved;
+
+        /// <summary>The data this customer was set up with.</summary>
+        public CustomerData Data => _data;
+
+        /// <summary>Seconds waited, after stalling credit.</summary>
+        public float Waited => _waited;
+
+        /// <summary>The item handed over, once served.</summary>
+        public DrugData ServedItem { get; private set; }
+
+        /// <summary>True if Bauica charged this customer 5×.</summary>
+        public bool ChargedMarkup { get; private set; }
+
+        /// <summary>True once Bauica has spoken to this customer during the visit.</summary>
+        public bool TalkedTo { get; private set; }
+
+        /// <summary>True once Bauica has opened this customer's prescription during the visit.</summary>
+        public bool PrescriptionRead => _prescriptionRead;
+
+        /// <summary>True while the customer is still walking up to the counter.</summary>
+        public bool Arriving { get; private set; }
+
+        /// <inheritdoc />
+        public string PromptKey => Arriving ? null : _carrier != null && !_carrier.HandsEmpty ? "prompt.hand_over" : "prompt.talk";
+
+        private bool _homeKnown;
+
+        private void Awake() => RememberHome();
+
+        private void OnDisable()
+        {
+            Arriving = false;
+            ReleasePlayer();
+        }
+
+        /// <summary>
+        /// Remembers the counter spot once. A customer saved inactive in the scene has not run
+        /// Awake before its first Arrive, so Arrive asks too.
+        /// </summary>
+        private void RememberHome()
+        {
+            if (_homeKnown) return;
+            _homePosition = transform.position;
+            _homeRotation = transform.rotation;
+            _homeKnown = true;
+        }
+
+        /// <summary>
+        /// Starts the visit: the customer walks in from out of sight to the counter, then rings
+        /// the bell and greets. Patience only starts running once they are there; until then
+        /// <see cref="Arriving"/> is true and they cannot be talked to.
+        /// </summary>
+        public void Arrive()
+        {
+            RememberHome();
+            gameObject.SetActive(true);
+            StopAllCoroutines();
+            ReleasePlayer();
+            _waited = 0f;
+            _stage = 0;
+            _stallsUsed = 0;
+            _heardRunning = false;
+            _resolved = false;
+            _talking = false;
+            _prescriptionRead = false;
+            TalkedTo = false;
+            ServedItem = null;
+            ChargedMarkup = false;
+            Arriving = true;
+            StartCoroutine(ArriveRoutine());
+        }
+
+        private IEnumerator ArriveRoutine()
+        {
+            yield return StreetWalk.WalkIn(transform, _homePosition, _homeRotation, _arriveFrom, _arriveLane,
+                _arriveSpeed, _arriveMinDistance, _arriveMaxDistance, _viewer);
+            Arriving = false;
+            if (_bell != null) _bell.Ring();
+            _ui.Say(_data.SpeakerKey, _data.Greet, 5f);
+        }
+
+        /// <inheritdoc />
+        public void Interact(GameObject interactor)
+        {
+            if (Arriving || _resolved || _talking) return;
+            TalkedTo = true;
+
+            if (_data.VisitLines != null && _data.VisitLines.Length > 0)
+            {
+                // A scripted visit (Day 2): the talk plays out, then they leave.
+                _resolved = true;
+                StartCoroutine(Conclude(Outcome.Talked, _data.VisitLines, null));
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(_data.RefusalChoiceKey))
+            {
+                // The owner is watching: nothing can be handed over, only refused.
+                if (_carrier != null && !_carrier.HandsEmpty) _ui.Say("speaker.bauica_thought", "thought.owner_watching");
+                _ui.ShowChoices(_data.Greet, new List<(string, Action)> { (_data.RefusalChoiceKey, Refuse) });
+                return;
+            }
+
+            bool mustReadFirst = !string.IsNullOrEmpty(_data.PrescriptionKey) && !_prescriptionRead;
+            List<(string, Action)> choices = mustReadFirst ? new List<(string, Action)>() : HandOverChoices();
+            if (!string.IsNullOrEmpty(_data.PrescriptionKey)) choices.Add(("choice.read_prescription", ReadPrescription));
+            if (!mustReadFirst && !string.IsNullOrEmpty(_data.StallChoiceKey)) choices.Add((_data.StallChoiceKey, Stall));
+            choices.Add(("choice.leave_be", null));
+            _ui.ShowChoices(_data.Greet, choices);
+        }
+
+        private void ReadPrescription()
+        {
+            _prescriptionRead = true;
+            _ui.ShowPaper(_data.PrescriptionKey, AfterPrescription);
+        }
+
+        /// <summary>
+        /// The prescription was closed: the talk continues with what is left, so a player who
+        /// just read it is not dropped back into the room mid-conversation. With only one thing
+        /// left to say, Bauica simply says it.
+        /// </summary>
+        private void AfterPrescription()
+        {
+            if (_resolved || _talking) return;
+            List<(string, Action)> choices = HandOverChoices();
+            if (!string.IsNullOrEmpty(_data.StallChoiceKey)) choices.Add((_data.StallChoiceKey, Stall));
+            if (choices.Count > 0) _ui.ShowChoices(_data.Greet, choices);
+        }
+
+        /// <summary>One "Hand over ..." choice per carried item.</summary>
+        private List<(string, Action)> HandOverChoices()
+        {
+            var choices = new List<(string, Action)>();
+            if (_carrier == null) return choices;
+
+            foreach (ItemCarrier.Entry entry in _carrier.Items)
+            {
+                DrugData item = entry.Item;
+                choices.Add((_ui.Format("choice.hand_over", _ui.Text(item.NameKey)), () => Receive(item)));
+            }
+
+            return choices;
+        }
+
+        private void Update()
+        {
+            if (Arriving || _resolved || _talking) return;
+
+            if (!_ui.PanelOpen)
+            {
+                _waited += Time.deltaTime;
+            }
+
+            if (_stage == 0 && _waited >= _data.ImpatientAfter)
+            {
+                // Starting to lose patience: two quick taps on the bell ("ting-ting"), heard anywhere.
+                _stage = 1;
+                if (_bell != null) _bell.Ring(2);
+                _ui.Say(_data.SpeakerKey, _data.Impatient);
+            }
+
+            if (_stage == 1 && _waited >= _data.AnnoyedAfter) { _stage = 2; _ui.Say(_data.SpeakerKey, _data.Annoyed); }
+            if (!_data.NeverLeaves && _waited >= _data.LeavesAfter) { Finish(Outcome.LeftAngry, null, _data.Leaves); return; }
+
+            if (!_heardRunning && _data.HearRunningMetres > 0f && !string.IsNullOrEmpty(_data.HeardRunning) &&
+                _player != null && _player.Breath != null && _player.Breath.IsSprinting &&
+                Vector3.Distance(_player.transform.position, transform.position) <= _data.HearRunningMetres)
+            {
+                _heardRunning = true;
+                _ledger.AddCustomerUnease();
+                _ui.Say(_data.SpeakerKey, _data.HeardRunning);
+            }
+        }
+
+        private void Stall() => StartCoroutine(StallRoutine());
+
+        private IEnumerator StallRoutine()
+        {
+            HoldPlayer();
+            _talking = true;
+            yield return _ui.SayLines(new[] { ("speaker.bauica", _data.StallChoiceKey) });
+            _talking = false;
+            if (_resolved)
+            {
+                ReleasePlayer();
+                yield break;
+            }
+
+            _stallsUsed++;
+            if (_stallsUsed >= _data.StallLimit)
+            {
+                _ledger.AddCustomerUnease();
+                yield return Exchange(_data.StallSuspiciousLines, _data.StallSuspicious);
+                yield break;
+            }
+
+            _waited = Mathf.Max(0f, _waited - _data.StallSeconds);
+            _stage = _waited >= _data.AnnoyedAfter ? 2 : _waited >= _data.ImpatientAfter ? 1 : 0;
+            yield return Exchange(null, _data.StallAccepted);
+        }
+
+        private void Refuse()
+        {
+            _resolved = true;
+            StartCoroutine(RefuseRoutine());
+        }
+
+        private IEnumerator RefuseRoutine()
+        {
+            HoldPlayer();
+            _talking = true;
+            yield return _ui.SayLines(new[] { ("speaker.bauica", _data.RefusalChoiceKey) });
+            yield return Conclude(Outcome.Refused, _data.RefusedLines, _data.RefusedReply);
+        }
+
+        private bool Accepts(DrugData item)
+        {
+            if (item == null) return false;
+            if (item == _data.RequiredItem) return true;
+            return _data.AlsoAccepts != null && Array.IndexOf(_data.AlsoAccepts, item) >= 0;
+        }
+
+        private void Receive(DrugData item)
+        {
+            if (!Accepts(item))
+            {
+                _ledger.AddTrace("trace.wrong_item");
+                StartCoroutine(Exchange(_data.WrongItemLines, _data.WrongItem));
+                return;
+            }
+
+            if (_data.AsksPrice)
+            {
+                _ui.ShowChoices("choice.price_title", new List<(string, Action)>
+                {
+                    (_data.PriceNormalKey, () => Serve(item, false)),
+                    (_data.PriceMarkupKey, () => Serve(item, true)),
+                });
+                return;
+            }
+
+            Serve(item, false);
+        }
+
+        private void Serve(DrugData item, bool markup)
+        {
+            if (_resolved || !_carrier.Holds(item)) return;
+
+            ItemPickup source = _carrier.SourceOf(item);
+            _carrier.Remove(item);
+            if (source != null) source.Consume();
+            if (item.IsContraband) _ledger.AddLieStain();
+            ServedItem = item;
+            ChargedMarkup = markup;
+            Finish(Outcome.Served, markup ? _data.MarkupLines : _data.ServedLines, markup ? _data.MarkupReaction : _data.Thanks);
+        }
+
+        private void Finish(Outcome outcome, CustomerData.ScriptLine[] lines, string fallbackKey)
+        {
+            _resolved = true;
+            if (outcome == Outcome.LeftAngry) _ledger.AddCustomerUnease();
+            StartCoroutine(Conclude(outcome, lines, fallbackKey));
+        }
+
+        /// <summary>Plays the closing exchange, then reports the outcome and walks off.</summary>
+        private IEnumerator Conclude(Outcome outcome, CustomerData.ScriptLine[] lines, string fallbackKey)
+        {
+            _resolved = true;
+            yield return Exchange(lines, fallbackKey);
+            _talking = true;
+            Resolved?.Invoke(this, outcome);
+            yield return new WaitForSeconds(_leaveDelay);
+            yield return WalkAway();
+            gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Holds Bauica still and turns her view to the customer's face for an exchange, so she
+        /// listens instead of walking off mid-sentence (Khelda, 10 Nov 2026). Safe to call twice.
+        /// </summary>
+        private void HoldPlayer()
+        {
+            if (_holdingPlayer || _player == null) return;
+            _holdingPlayer = true;
+            _player.BeginScripted();
+            if (_faceSeconds > 0f && _player.isActiveAndEnabled)
+            {
+                // Run on the player, so the turn finishes even if this customer is switched off.
+                _player.StartCoroutine(_player.GlanceAt(transform.position + Vector3.up * _faceHeight, _faceSeconds, 0f));
+            }
+        }
+
+        /// <summary>Gives Bauica back her movement after an exchange.</summary>
+        private void ReleasePlayer()
+        {
+            if (!_holdingPlayer) return;
+            _holdingPlayer = false;
+            if (_player != null) _player.EndScripted();
+        }
+
+        /// <summary>
+        /// Walks off to the left with a light step, and stops existing only once past the
+        /// shopfront and out of the viewer's sight for a moment, never in plain view.
+        /// </summary>
+        private IEnumerator WalkAway()
+        {
+            foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;
+            Vector3 direction = new Vector3(_leaveDirection.x, 0f, _leaveDirection.z).normalized;
+            if (direction.sqrMagnitude < 0.01f) yield break;
+            transform.rotation = Quaternion.LookRotation(direction);
+
+            float baseY = transform.position.y;
+            float walked = 0f;
+            float unseenFor = 0f;
+            while (walked < _leaveMaxDistance)
+            {
+                float step = _leaveSpeed * Time.deltaTime;
+                walked += step;
+                Vector3 position = transform.position + direction * step;
+                position.y = baseY + Mathf.Abs(Mathf.Sin(walked * 4f)) * 0.03f;
+                transform.position = position;
+
+                unseenFor = StreetWalk.Seen(transform.position, _viewer) ? 0f : unseenFor + Time.deltaTime;
+                if (walked >= _leaveMinDistance && unseenFor >= 0.25f) break;
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// Says an exchange line by line, each held long enough to read; with no exchange set,
+        /// only the customer's single fallback line.
+        /// </summary>
+        private IEnumerator Exchange(CustomerData.ScriptLine[] lines, string fallbackKey)
+        {
+            HoldPlayer();
+            _talking = true;
+            var said = new List<(string, string)>();
+            if (lines != null && lines.Length > 0)
+            {
+                foreach (CustomerData.ScriptLine line in lines) said.Add((SpeakerOf(line.Who), line.TextKey));
+            }
+            else if (!string.IsNullOrEmpty(fallbackKey))
+            {
+                said.Add((_data.SpeakerKey, fallbackKey));
+            }
+
+            yield return _ui.SayLines(said);
+            _talking = false;
+            ReleasePlayer();
+        }
+
+        private string SpeakerOf(CustomerData.Voice who)
+        {
+            switch (who)
+            {
+                case CustomerData.Voice.Bauica: return "speaker.bauica";
+                case CustomerData.Voice.Narration: return string.Empty;
+                case CustomerData.Voice.Owner: return "speaker.owner";
+                case CustomerData.Voice.Kate: return "speaker.kate";
+                default: return _data.SpeakerKey;
+            }
+        }
+    }
+}

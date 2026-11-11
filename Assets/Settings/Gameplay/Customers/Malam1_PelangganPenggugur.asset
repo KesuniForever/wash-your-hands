@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 693d9cceaff0d2d45bf5d2308bde7666, type: 3}
+  m_Name: Malam1_PelangganPenggugur
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.Customers.CustomerData
+  SpeakerKey: speaker.pickup_customer
+  RequiredItem: {fileID: 11400000, guid: f1d50c18f5ecd50428c69f73736d4148, type: 2}
+  AlsoAccepts: []
+  PrescriptionKey: 
+  AsksPrice: 0
+  PriceNormalKey: 
+  PriceMarkupKey: 
+  MarkupReaction: 
+  RefusalChoiceKey: 
+  RefusedReply: 
+  NeverLeaves: 1
+  ImpatientAfter: 60
+  AnnoyedAfter: 120
+  LeavesAfter: 160
+  StallSeconds: 12
+  StallLimit: 3
+  HearRunningMetres: 0
+  StallChoiceKey: stall.pickup
+  Greet: line.pickup.greet
+  Impatient: line.pickup.impatient
+  Annoyed: line.pickup.annoyed
+  Leaves: line.pickup.leaves
+  Thanks: line.pickup.thanks
+  WrongItem: line.pickup.wrong
+  StallAccepted: reply.pickup.stall_ok
+  StallSuspicious: reply.pickup.stall_sus
+  HeardRunning: 
+  ServedLines:
+  - Who: 1
+    TextKey: line.pickup.hand
+  - Who: 0
+    TextKey: line.pickup.is_it_safe
+  - Who: 1
+    TextKey: reply.pickup.safe
+  - Who: 0
+    TextKey: line.pickup.thanks
+  - Who: 1
+    TextKey: line.pickup.close
+  MarkupLines: []
+  RefusedLines: []
+  WrongItemLines:
+  - Who: 0
+    TextKey: line.pickup.wrong
+  - Who: 1
+    TextKey: line.pickup.wrong_reply
+  StallSuspiciousLines:
+  - Who: 0
+    TextKey: reply.pickup.stall_sus
+  - Who: 1
+    TextKey: line.pickup.sus_reply

@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 693d9cceaff0d2d45bf5d2308bde7666, type: 3}
+  m_Name: Malam1_Ibu_Racikan
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.Customers.CustomerData
+  SpeakerKey: speaker.remedy_customer
+  RequiredItem: {fileID: 11400000, guid: a6b905cf7cc93dd45bc2777f15677a10, type: 2}
+  AlsoAccepts: []
+  PrescriptionKey: rx.remedy
+  AsksPrice: 1
+  PriceNormalKey: price.remedy.normal
+  PriceMarkupKey: price.remedy.markup
+  MarkupReaction: line.remedy.markup
+  RefusalChoiceKey: 
+  RefusedReply: 
+  NeverLeaves: 1
+  ImpatientAfter: 50
+  AnnoyedAfter: 100
+  LeavesAfter: 130
+  StallSeconds: 12
+  StallLimit: 3
+  HearRunningMetres: 0
+  StallChoiceKey: stall.remedy
+  Greet: line.remedy.greet
+  Impatient: line.remedy.impatient
+  Annoyed: line.remedy.annoyed
+  Leaves: line.remedy.leaves
+  Thanks: line.remedy.thanks
+  WrongItem: line.remedy.wrong
+  StallAccepted: reply.remedy.stall_ok
+  StallSuspicious: reply.remedy.stall_sus
+  HeardRunning: 
+  ServedLines:
+  - Who: 1
+    TextKey: line.remedy.hand_normal
+  - Who: 0
+    TextKey: line.remedy.thanks
+  - Who: 1
+    TextKey: line.remedy.close
+  MarkupLines:
+  - Who: 1
+    TextKey: line.remedy.hand_markup
+  - Who: 0
+    TextKey: line.remedy.markup
+  - Who: 1
+    TextKey: line.remedy.markup_excuse
+  - Who: 0
+    TextKey: line.remedy.markup_ok
+  RefusedLines: []
+  WrongItemLines:
+  - Who: 0
+    TextKey: line.remedy.wrong
+  - Who: 1
+    TextKey: line.remedy.wrong_reply
+  StallSuspiciousLines:
+  - Who: 0
+    TextKey: reply.remedy.stall_sus
+  - Who: 1
+    TextKey: line.remedy.sus_reply

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48a7c0592a477e44b833b49733b5e79a, type: 3}
+  m_Name: FirstPersonSettings
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.Player.FirstPersonSettings
+  WalkSpeed: 1.7
+  SprintMultiplier: 1.6
+  SprintSeconds: 3
+  BreathlessSeconds: 3
+  BreathRefillSeconds: 4
+  LookSensitivity: 0.08
+  MinPitch: -80
+  MaxPitch: 80
+  EyeHeight: 1.55
+  Gravity: -9.81

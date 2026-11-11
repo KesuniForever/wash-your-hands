@@ -1,0 +1,48 @@
+using System.Collections;
+using UnityEngine;
+using WashYourHands.Interaction;
+using WashYourHands.Player;
+using WashYourHands.UI;
+
+namespace WashYourHands.World
+{
+    /// <summary>
+    /// The WASH YOUR HANDS sink in the back room. On Night 1 it is introduced honestly: a
+    /// pharmacist washes her hands before compounding. What washing later does to the stains is
+    /// still an open design question (concept document, "Pertanyaan terbuka"), so this only
+    /// marks clean hands for the next remedy. Bauica stays at the sink until the wash is done.
+    /// </summary>
+    public sealed class Sink : MonoBehaviour, IInteractable
+    {
+        [SerializeField] private PrototypeUI _ui;
+        [SerializeField, Min(0.1f)] private float _seconds = 2.5f;
+        [SerializeField] private AudioSource _water;
+
+        private bool _busy;
+
+        /// <summary>True after washing, until the next remedy is made.</summary>
+        public bool HandsClean { get; set; }
+
+        /// <inheritdoc />
+        public string PromptKey => _busy ? "prompt.sink.busy" : "prompt.sink";
+
+        /// <inheritdoc />
+        public void Interact(GameObject interactor)
+        {
+            if (_busy) return;
+            StartCoroutine(Wash(interactor != null ? interactor.GetComponent<FirstPersonController>() : null));
+        }
+
+        private IEnumerator Wash(FirstPersonController player)
+        {
+            _busy = true;
+            if (player != null) player.BeginScripted();
+            if (_water != null) _water.Play();
+            _ui.Say(string.Empty, "narration.wash", _seconds);
+            yield return new WaitForSeconds(_seconds);
+            HandsClean = true;
+            _busy = false;
+            if (player != null) player.EndScripted();
+        }
+    }
+}

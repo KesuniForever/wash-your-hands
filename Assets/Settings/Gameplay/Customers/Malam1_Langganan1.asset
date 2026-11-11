@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 693d9cceaff0d2d45bf5d2308bde7666, type: 3}
+  m_Name: Malam1_Langganan1
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.Customers.CustomerData
+  SpeakerKey: speaker.regular
+  RequiredItem: {fileID: 11400000, guid: 9d41dc7b15a4eaa40b006650341dc798, type: 2}
+  AlsoAccepts: []
+  PrescriptionKey: 
+  AsksPrice: 0
+  PriceNormalKey: 
+  PriceMarkupKey: 
+  MarkupReaction: 
+  RefusalChoiceKey: line.regular1.refuse
+  RefusedReply: line.regular1.usually
+  NeverLeaves: 1
+  ImpatientAfter: 30
+  AnnoyedAfter: 60
+  LeavesAfter: 90
+  StallSeconds: 12
+  StallLimit: 3
+  HearRunningMetres: 0
+  StallChoiceKey: 
+  Greet: line.regular1.greet
+  Impatient: line.regular1.impatient
+  Annoyed: line.regular1.annoyed
+  Leaves: line.regular1.leaves
+  Thanks: line.regular1.thanks
+  WrongItem: line.regular1.wrong
+  StallAccepted: 
+  StallSuspicious: 
+  HeardRunning: 
+  ServedLines: []
+  MarkupLines: []
+  RefusedLines:
+  - Who: 0
+    TextKey: line.regular1.usually
+  - Who: 2
+    TextKey: narration.regular1_signal
+  - Who: 0
+    TextKey: line.regular1.gets_it
+  WrongItemLines: []
+  StallSuspiciousLines: []

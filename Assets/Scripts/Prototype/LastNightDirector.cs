@@ -1,0 +1,1096 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using WashYourHands.Items;
+using WashYourHands.Localization;
+using WashYourHands.Night;
+using WashYourHands.Player;
+using WashYourHands.UI;
+using WashYourHands.World;
+
+namespace WashYourHands.Prototype
+{
+    /// <summary>
+    /// The last night and the three endings (concept document, "Alur babak", "Rantai malam
+    /// terakhir", "Kecurigaan owner", "Dosa dan penebusan"). The family asks "Ini obat dari sini,
+    /// kan?" (QTE), Bauica lowers the shutters halfway, the supplier calls, she closes them and
+    /// works the chain in any order: Kate's padlock code from the calendar, her bag into Kate's
+    /// locker, the attendance book (step 3, a placeholder proposal), the CCTV footage (ticked and
+    /// deleted on the monitor's RECORDINGS tab), then
+    /// the handover book. The owner's WhatsApp comes after step 4, 3 or 2 by suspicion level; he
+    /// walks in, checks what his level says, asks about the shutters (timed), and leaves or
+    /// confronts her. Morning: caught, escaped or confessed. Throwaway sequencing.
+    /// </summary>
+    public sealed class LastNightDirector : MonoBehaviour
+    {
+        private enum Ending { None, Caught, Escaped, Confessed }
+
+        [SerializeField] private Localizer _localizer;
+        [SerializeField] private PrototypeUI _ui;
+        [SerializeField] private NightLedger _ledger;
+        [SerializeField] private FirstPersonController _player;
+        [SerializeField] private ItemCarrier _carrier;
+        [SerializeField, Tooltip("Day 2 holds the daylight and the night it replaced.")]
+        private Day2Director _day2;
+
+        [Header("Places")]
+        [SerializeField] private Transform _spawn;
+        [SerializeField] private RollingDoor _rollingDoor;
+        [SerializeField] private RollingDoorHook _hook;
+        [SerializeField] private ReadableNote _ownerNote;
+        [SerializeField, Tooltip("The note's text on the monitor, changed with it.")]
+        private LocalizedTextMesh _ownerNoteText;
+        [SerializeField] private StorageDoor _bauicaLocker;
+        [SerializeField, Tooltip("Bauica's bag in her locker: its contents go to Kate's locker (step 2).")]
+        private ScriptedTalk _bag;
+        [SerializeField] private DrugData _bagItem;
+        [SerializeField, Tooltip("Night 1 things in Bauica's locker that are inside her bag tonight.")]
+        private GameObject[] _insideBag = new GameObject[0];
+        [SerializeField] private ScriptedTalk _kateLocker;
+        [SerializeField] private Transform _kateLockerHinge;
+        [SerializeField, Tooltip("What Bauica leaves in Kate's locker, shown after step 2.")]
+        private GameObject _kateLockerStash;
+        [SerializeField, Tooltip("Step 3, a placeholder proposal: the attendance book.")]
+        private ScriptedTalk _attendanceBook;
+        [SerializeField, Tooltip("The CCTV monitor: its RECORDINGS tab is where step 4 happens.")]
+        private CctvMonitor _cctvMonitor;
+        [SerializeField] private ScriptedTalk _handoverBook;
+        [SerializeField, Tooltip("The empty zip bag the family leaves on the counter.")]
+        private ScriptedTalk _pouch;
+        [SerializeField, Tooltip("Things from earlier parts that are not around tonight.")]
+        private GameObject[] _hideAtNightStart = new GameObject[0];
+
+        [Header("People and the street")]
+        [SerializeField] private ScriptedTalk _family;
+        [SerializeField] private OwnerNpc _owner;
+        [SerializeField] private CounterBell _bell;
+        [SerializeField] private GameObject _darkCar;
+        [SerializeField] private Transform _figure;
+        [SerializeField] private Transform _figureFar;
+        [SerializeField] private Transform _figureDoor;
+        [SerializeField] private GameObject _police;
+
+        [Header("Morning")]
+        [SerializeField] private Camera _endingCamera;
+        [SerializeField] private GameObject _kateBody;
+        [SerializeField] private GameObject _bauicaBody;
+        [SerializeField, Tooltip("Where Kate stands to read the handover book.")]
+        private Transform _morningSpot;
+
+        [Header("Tuning")]
+        [SerializeField] private string _kateLockerCode = "1403";
+        [SerializeField, Min(1)] private int _suspicionLimit = 7;
+        [SerializeField, Min(0f)] private float _titleSeconds = 3.5f;
+        [SerializeField, Min(0f)] private float _familyDelay = 10f;
+        [SerializeField, Min(1f), Tooltip("Seconds from the owner's WhatsApp to him walking in.")]
+        private float _ownerTravelSeconds = 40f;
+        [SerializeField, Min(30f), Tooltip("If his step never comes, he notices the shut shop after this long anyway.")]
+        private float _ownerFallbackSeconds = 420f;
+        [SerializeField, Min(0f), Tooltip("QTE lead-in: the first key shows, its timer still full (Khelda, 10 Nov 2026).")]
+        private float _qteLeadSeconds = 1f;
+        [SerializeField, Min(0.3f)] private float _qteFirstKeySeconds = 2f;
+        [SerializeField, Min(0.3f)] private float _qteKeySeconds = 1.5f;
+        [SerializeField] private Key[] _familyQte = { Key.A, Key.D, Key.S, Key.D };
+        [SerializeField, Min(0.5f), Tooltip("Seconds to delete one recording; the four with Bauica take 12 s.")]
+        private float _deleteSecondsPerClip = 3f;
+        [SerializeField, Range(0f, 1f), Tooltip("Breath below this when the owner walks in = still out of breath.")]
+        private float _breathlessBelow = 0.5f;
+        [SerializeField, Min(0.8f), Tooltip("How far from the owner Bauica stands when they talk, metres.")]
+        private float _meetDistance = 1.4f;
+        [SerializeField, Min(1f)] private float _hintSeconds = 25f;
+        [SerializeField, Min(0.2f)] private float _skipHoldSeconds = 1f;
+
+        private string _beat = "-";
+        private NightLedger.State _start;
+        private Ending _ending;
+        private readonly List<string> _endReasons = new List<string>();
+
+        private bool _doorClosed, _morning;
+        private bool _bagTaken, _carryingBag, _step2, _step3, _step4;
+        private bool _kateLockerOpen, _kateLockerLocked = true, _kateCodeKnown, _wrongCodeHinted, _padlockSeen;
+        private bool _deleting, _deleteRunning, _figureOnScreen;
+        private readonly List<CctvRecordings.Clip> _deleteQueue = new List<CctvRecordings.Clip>();
+        private float _deleteProgress;
+        private bool _pouchOnCounter, _patientStain, _figureAtDoor;
+        private bool _ownerComing, _ownerHere, _ownerGone;
+        private float _chainStarted;
+        private string _epiloguePage;
+        private bool _pageRead;
+        private bool _skipped;
+        private float _skipHeld;
+        private bool _hooked;
+        private bool _familyHomeKnown;
+        private Vector3 _familyHome;
+        private Quaternion _familyHomeRotation;
+
+        /// <summary>The current beat, for tests.</summary>
+        public string Beat => _beat;
+
+        /// <summary>Starts the last night from what the earlier parts left (end of Night 2, or F8).</summary>
+        public void Begin()
+        {
+            _start = _ledger.Snapshot();
+            Restart();
+        }
+
+        /// <summary>Plays the last night again from the same start (the ending's button).</summary>
+        public void Replay()
+        {
+            if (_start != null) _ledger.Restore(_start);
+            Restart();
+        }
+
+        /// <summary>Stops the last night where it is (test shortcuts), giving earlier parts their things back.</summary>
+        public void Stop()
+        {
+            StopAllCoroutines();
+            _beat = "-";
+            foreach (GameObject go in _insideBag) if (go != null) go.SetActive(true);
+            if (_kateLockerStash != null) _kateLockerStash.SetActive(false);
+            if (_cctvMonitor != null) _cctvMonitor.ResetRecordings();
+        }
+
+        private void Update()
+        {
+            // Before the shutters are down the bag answers a click with a thought instead of
+            // staying silent, so it never looks like it is not there (Khelda, 10 Nov 2026).
+            if (_beat == "-" || _doorClosed || _morning) return;
+            _bag.Available = _bauicaLocker.IsOpen && !_bagTaken && !_player.InScriptedView;
+        }
+
+        private void Restart()
+        {
+            StopAllCoroutines();
+            Hook();
+            StartCoroutine(Run());
+        }
+
+        private void Hook()
+        {
+            if (_hooked) return;
+            _hooked = true;
+            _bag.Talked += OnBag;
+            _kateLocker.Talked += OnKateLocker;
+            _attendanceBook.Talked += OnAttendance;
+            _handoverBook.Talked += OnHandover;
+            _pouch.Talked += OnPouch;
+        }
+
+        private string Thought => _ui.ProtagonistThought;
+
+        private string Me => _ui.ProtagonistSpeaker;
+
+        private IEnumerator Run()
+        {
+            _beat = "to night";
+            yield return _ui.FadeBlackout(1f, 0.6f);
+            PrepareNight();
+            _ui.ShowTitle("title.lastnight", _titleSeconds);
+            yield return new WaitForSeconds(0.2f);
+            _ui.SetBlackout(0f);
+            yield return new WaitForSeconds(_titleSeconds);
+
+            // 21.00: the owner's note, worded by his suspicion.
+            _beat = "owner's note";
+            _ui.ShowPaper(_ownerNote.TextKey);
+            yield return new WaitUntil(() => !_ui.PanelOpen);
+            yield return _ui.SayLines(new[] { (Thought, "thought.ln.start1"), (Thought, "thought.ln.start2") });
+            yield return Calm(_familyDelay);
+
+            yield return Family();
+            yield return Shutter(RollingDoor.Position.Half, "obj.ln_shutter_half", "thought.ln.shutter_half");
+            yield return SupplierCall();
+            yield return Shutter(RollingDoor.Position.Closed, "obj.ln_shutter_down", null);
+            yield return _ui.SayLines(new[] { (Thought, "thought.ln.closed") });
+
+            // The chain, in any order, until morning (or until the owner catches her).
+            _beat = "chain";
+            _doorClosed = true;
+            _chainStarted = Time.time;
+            while (!_morning)
+            {
+                RefreshSpots();
+                if (!_ownerHere) _ui.SetObjective(NextObjective());
+                if (_step2 && !_figureAtDoor) { _figureAtDoor = true; PlaceFigure(_figureDoor); }
+                if (!_ownerComing && OwnerTriggered()) StartCoroutine(OwnerVisit());
+                yield return null;
+            }
+        }
+
+        // ---------------------------------------------------------------- setup
+
+        private void PrepareNight()
+        {
+            _ui.CloseAll();
+            _ui.SetObjective(null);
+            _ui.SetCinematic(false);
+            _ui.SetSkipProgress(-1f);
+            _ui.SetProtagonist("speaker.bauica", "speaker.bauica_thought");
+            _player.ResetScripted();
+            if (_day2 != null) _day2.RestoreNight();
+            _carrier.ReturnAll();
+            _ledger.Stock.Close();
+            foreach (GameObject go in _insideBag) if (go != null) go.SetActive(false);
+            if (_kateLockerStash != null) _kateLockerStash.SetActive(false);
+            FillRecordings();
+
+            foreach (GameObject go in _hideAtNightStart) if (go != null) go.SetActive(false);
+            _rollingDoor.Snap(RollingDoor.Position.Open);
+            _hook.Usable = false;
+            _bauicaLocker.CloseNow();
+            _bag.gameObject.SetActive(true);
+            if (_kateLockerHinge != null) _kateLockerHinge.localRotation = Quaternion.identity;
+
+            foreach (ScriptedTalk spot in new[] { _bag, _kateLocker, _attendanceBook, _handoverBook, _pouch })
+            {
+                spot.Available = false;
+                spot.StayAvailable = true;
+            }
+
+            _family.StayAvailable = false;
+            _family.Available = false;
+            _family.gameObject.SetActive(false);
+            _pouch.gameObject.SetActive(false);
+            if (_owner != null) _owner.gameObject.SetActive(false);
+            if (_darkCar != null) _darkCar.SetActive(false);
+            if (_police != null) _police.SetActive(false);
+            if (_endingCamera != null) _endingCamera.enabled = false;
+            if (_kateBody != null) _kateBody.SetActive(false);
+            if (_bauicaBody != null) _bauicaBody.SetActive(false);
+            if (_figure != null)
+            {
+                var stalker = _figure.GetComponent<FigureStalker>();
+                if (stalker != null) stalker.enabled = false;
+                _figure.gameObject.SetActive(false);
+            }
+
+            int s = _ledger.OwnerSuspicion;
+            _ownerNote.TextKey = s >= 5 ? "world.sticky.ln_high" : "world.sticky.ln";
+            if (_ownerNoteText != null) _ownerNoteText.Key = _ownerNote.TextKey;
+            _player.PlaceAt(_spawn.position, _spawn.eulerAngles.y);
+
+            _ending = Ending.None;
+            _endReasons.Clear();
+            _doorClosed = _morning = false;
+            _bagTaken = _carryingBag = _step2 = _step3 = _step4 = false;
+            _kateLockerOpen = false;
+            _kateLockerLocked = true;
+            _kateCodeKnown = false;
+            _wrongCodeHinted = _padlockSeen = false;
+            _deleting = _deleteRunning = _figureOnScreen = false;
+            _deleteQueue.Clear();
+            _deleteProgress = 0f;
+            _pouchOnCounter = _patientStain = _figureAtDoor = false;
+            _ownerComing = _ownerHere = _ownerGone = false;
+            _epiloguePage = null;
+            _pageRead = false;
+            UpdateKatePrompt();
+        }
+
+        // ---------------------------------------------------------------- the family
+
+        private IEnumerator Family()
+        {
+            _beat = "family";
+            Transform family = _family.transform;
+            if (!_familyHomeKnown)
+            {
+                _familyHome = family.position;
+                _familyHomeRotation = family.rotation;
+                _familyHomeKnown = true;
+            }
+
+            // She walks up from the street (Khelda, 10 Nov 2026); the bell rings once she is there.
+            _family.Available = false;
+            _family.gameObject.SetActive(true);
+            yield return StreetWalk.WalkIn(family, _familyHome, _familyHomeRotation, Vector3.left,
+                new Vector3(0f, 0f, -0.3f), StreetWalk.DefaultSpeed, 3.5f, 10f, null);
+            _family.Available = true;
+            if (_bell != null) _bell.Ring();
+            _ui.Say("speaker.family", "line.ln.family.greet", 4f);
+
+            bool clicked = false;
+            Action onClicked = () => clicked = true;
+            _family.Talked += onClicked;
+            yield return Nudge(() => clicked, "thought.ln.someone_at_counter");
+            _family.Talked -= onClicked;
+
+            _player.BeginScripted();
+            yield return _ui.SayLines(new[]
+            {
+                ("speaker.family", "line.ln.family.1"), (Me, "line.ln.bauica.1"),
+                ("speaker.family", "line.ln.family.2"), (string.Empty, "narration.ln.pouch_down"),
+            });
+            _pouch.gameObject.SetActive(true);
+            _pouchOnCounter = true;
+            yield return _ui.SayLines(new[] { ("speaker.family", "line.ln.family.3"), (string.Empty, "narration.ln.stain") });
+            _patientStain = true;
+            yield return _ui.SayLines(new[] { (Me, "line.ln.bauica.lie") });
+            _ledger.AddLieStain();
+            yield return _ui.SayLines(new[] { ("speaker.family", "line.ln.family.4") });
+
+            bool? ok = null;
+            _ui.ShowQte("ui.qte.family", _familyQte, _qteLeadSeconds, _qteFirstKeySeconds, _qteKeySeconds, r => ok = r);
+            yield return new WaitUntil(() => ok.HasValue || !_ui.QteRunning);
+            if (ok == true)
+            {
+                yield return _ui.SayLines(new[] { (Me, "line.ln.bauica.calm"), ("speaker.family", "line.ln.family.calm"), (Me, "line.ln.bauica.condolence") });
+            }
+            else
+            {
+                yield return _ui.SayLines(new[] { (Me, "line.ln.bauica.shaky"), ("speaker.family", "line.ln.family.threat"), (Me, "line.ln.bauica.wait") });
+                _ledger.AddOwnerSuspicion("reason.ln_family_qte");
+            }
+
+            _player.EndScripted();
+            _pouch.Available = true;
+            StartCoroutine(WalkOff(_family.transform));
+            yield return new WaitForSeconds(2.5f);
+        }
+
+        private IEnumerator Shutter(RollingDoor.Position position, string objectiveKey, string thoughtKey)
+        {
+            _beat = "shutters " + position;
+            if (thoughtKey != null) yield return _ui.SayLines(new[] { (Thought, thoughtKey) });
+            _ui.SetObjective(objectiveKey);
+            _hook.Usable = true;
+            yield return Nudge(() => _rollingDoor.Target == position, "thought.ln.hook_where");
+            _hook.Usable = false;
+            _ui.SetObjective(null);
+            yield return new WaitUntil(() => _rollingDoor.Settled);
+        }
+
+        private IEnumerator SupplierCall()
+        {
+            _beat = "supplier call";
+            yield return Calm(3f);
+            if (_darkCar != null) _darkCar.SetActive(true);
+            PlaceFigure(_figureFar);
+            _ui.Phone("speaker.supplier", "phone.ln.calling", 4f);
+            yield return new WaitForSeconds(2.5f);
+            yield return _ui.SayLines(new[]
+            {
+                ("speaker.supplier_call", "line.ln.sup.1"), (Me, "line.ln.sup.b1"),
+                ("speaker.supplier_call", "line.ln.sup.2"), (Me, "line.ln.sup.b2"),
+                ("speaker.supplier_call", "line.ln.sup.3"), ("speaker.supplier_call", "line.ln.sup.4"),
+                (string.Empty, "narration.ln.call_ends"),
+                (Thought, "thought.ln.after_call1"), (Thought, "thought.ln.after_call2"),
+            });
+        }
+
+        // ---------------------------------------------------------------- the chain
+
+        private void RefreshSpots()
+        {
+            bool free = _doorClosed && !_morning && !_ownerHere;
+            _bag.Available = free && _bauicaLocker.IsOpen && !_bagTaken;
+            _kateLocker.Available = free;
+            _attendanceBook.Available = free;
+            _handoverBook.Available = free;
+            _pouch.Available = !_morning && !_ownerHere && _pouchOnCounter && !_player.InScriptedView;
+        }
+
+        /// <summary>One task at a time, in the chain's order (concept document, onboarding rules).</summary>
+        private string NextObjective()
+        {
+            if (_carryingBag) return "obj.ln_bag";
+            if (!_step2) return "obj.ln_get_bag";
+            if (_kateLockerOpen) return "obj.ln_lock";
+            if (!_step3) return "obj.ln_attendance";
+            if (!_step4) return "obj.ln_footage";
+            return "obj.ln_handover";
+        }
+
+        private void OnBag()
+        {
+            if (!_bauicaLocker.IsOpen || _bagTaken) return;
+            if (!_doorClosed)
+            {
+                _ui.Say(Thought, "thought.ln.bag_not_yet", 4f);
+                return;
+            }
+
+            if (!_carrier.TryTake(_bagItem))
+            {
+                _ui.Say(Thought, "thought.hands_full", 3f);
+                return;
+            }
+
+            _bagTaken = true;
+            _carryingBag = true;
+            _bag.gameObject.SetActive(false);
+            _ui.Say(Thought, "thought.ln.bag_taken", 4f);
+            UpdateKatePrompt();
+        }
+
+        private void OnKateLocker()
+        {
+            if (_kateLockerLocked)
+            {
+                // Once the code has worked, the padlock opens with one click (Khelda, 10 Nov 2026).
+                if (_kateCodeKnown)
+                {
+                    Unlock();
+                    return;
+                }
+
+                if (!_padlockSeen) { _padlockSeen = true; _ui.Say(Thought, "thought.ln.padlock", 3f); }
+                _ui.ShowPadlock("ui.padlock_title", _kateLockerCode.Length, TryCode);
+                return;
+            }
+
+            if (_carryingBag)
+            {
+                _carrier.Remove(_bagItem);
+                _carryingBag = false;
+                _step2 = true;
+                _ledger.AddLieStain();
+                if (_kateLockerStash != null) _kateLockerStash.SetActive(true);
+                _ui.Say(Thought, "thought.ln.bag_in", 4f);
+            }
+            else if (!_step2)
+            {
+                // Open but nothing to put in yet: no closing it by accident (it would lock again).
+                _ui.Say(Thought, "thought.ln.kate_need_bag", 4f);
+            }
+            else
+            {
+                _kateLockerOpen = false;
+                _kateLockerLocked = true;
+                StartCoroutine(SwingKateLocker(false));
+                _ui.Say(Thought, "thought.ln.locked_again", 3f);
+            }
+
+            UpdateKatePrompt();
+        }
+
+        private bool TryCode(string code)
+        {
+            if (code == _kateLockerCode)
+            {
+                _kateCodeKnown = true;
+                Unlock();
+                _ui.Say(Thought, "thought.ln.padlock_open", 3f);
+                return true;
+            }
+
+            if (!_wrongCodeHinted)
+            {
+                _wrongCodeHinted = true;
+                _ui.Say(Thought, "thought.ln.padlock_wrong", 5f);
+            }
+
+            return false;
+        }
+
+        private void Unlock()
+        {
+            _kateLockerLocked = false;
+            _kateLockerOpen = true;
+            StartCoroutine(SwingKateLocker(true));
+            UpdateKatePrompt();
+        }
+
+        private void UpdateKatePrompt()
+        {
+            _kateLocker.SetPrompt(_kateLockerLocked ? (_kateCodeKnown ? "prompt.ln.open_kate" : "prompt.ln.padlock")
+                : _carryingBag ? "prompt.ln.put_bag"
+                : !_step2 ? "prompt.ln.look_kate"
+                : "prompt.ln.lock");
+        }
+
+        private IEnumerator SwingKateLocker(bool open)
+        {
+            if (_kateLockerHinge == null) yield break;
+            Quaternion from = _kateLockerHinge.localRotation;
+            Quaternion to = open ? Quaternion.Euler(0f, -100f, 0f) : Quaternion.identity;
+            for (float t = 0f; t < 1f; t += Time.deltaTime / 0.45f)
+            {
+                _kateLockerHinge.localRotation = Quaternion.Slerp(from, to, Mathf.SmoothStep(0f, 1f, t));
+                yield return null;
+            }
+
+            _kateLockerHinge.localRotation = to;
+        }
+
+        /// <summary>Step 3 (placeholder proposal): Monday night's attendance is rewritten as Kate's.</summary>
+        private void OnAttendance()
+        {
+            var choices = new List<(string, Action)>();
+            if (!_step3)
+            {
+                choices.Add((_localizer.Get("doc.attendance.write"), () =>
+                {
+                    _step3 = true;
+                    _ledger.AddLieStain();
+                    _ui.Say(Thought, "thought.ln.attendance_done", 5f);
+                }));
+            }
+
+            _ui.ShowPaperText(_localizer.Get(_step3 ? "doc.attendance.after" : "doc.attendance.before"), choices);
+        }
+
+        /// <summary>
+        /// Step 4 happens on the CCTV monitor's RECORDINGS tab (Khelda, 10 Nov 2026): the player
+        /// ticks the clips she is in and deletes them; each takes a few seconds while the owner is
+        /// on his way. A clip with Bauica left behind is still evidence; deleting one without her
+        /// only costs time.
+        /// </summary>
+        private void FillRecordings()
+        {
+            if (_cctvMonitor == null) return;
+            CctvRecordings rec = _cctvMonitor.Recordings;
+            rec.Reset();
+            rec.Add("cctv.del.n1_cam01", "cctv.prev.n1_cam01", true);
+            rec.Add("cctv.del.n1_cam02", "cctv.prev.n1_cam02", true);
+            rec.Add("cctv.del.d2_cam01", "cctv.prev.d2_cam01", false);
+            rec.Add("cctv.del.ln_cam01", "cctv.prev.ln_cam01", true);
+            rec.Add("cctv.del.ln_cam02", "cctv.prev.ln_cam02", true);
+            rec.OnDelete = OnDeleteClips;
+        }
+
+        private void OnDeleteClips(List<CctvRecordings.Clip> clips)
+        {
+            if (_morning || _ownerHere || _deleting) return;
+            _deleteQueue.Clear();
+            foreach (CctvRecordings.Clip clip in clips) if (!clip.Deleted) _deleteQueue.Add(clip);
+            if (_deleteQueue.Count == 0) return;
+            _deleting = true;
+            _deleteProgress = 0f;
+            CctvRecordings rec = _cctvMonitor.Recordings;
+            rec.Progress = 0f;
+            rec.StatusKey = "cctv.del.running";
+            if (!_deleteRunning) StartCoroutine(Delete());
+        }
+
+        /// <summary>Runs only while the CCTV screen is open; leaving pauses it, and the screen stays on the deletion (the owner can see it).</summary>
+        private IEnumerator Delete()
+        {
+            _deleteRunning = true;
+            CctvRecordings rec = _cctvMonitor.Recordings;
+            float total = _deleteQueue.Count * _deleteSecondsPerClip;
+            while (_deleting)
+            {
+                if (!_ui.CctvOpen || _ownerHere) { yield return null; continue; }
+
+                _deleteProgress += Time.deltaTime / total;
+                rec.Progress = Mathf.Clamp01(_deleteProgress);
+                int done = Mathf.Min(_deleteQueue.Count, Mathf.FloorToInt(_deleteProgress * _deleteQueue.Count + 0.0001f));
+                for (int i = 0; i < done; i++) { _deleteQueue[i].Deleted = true; _deleteQueue[i].Ticked = false; }
+
+                if (!_figureOnScreen && _deleteProgress >= 0.5f)
+                {
+                    // Horror moment 2: on the live CAM 02 corner, someone stands still in front of the shutters.
+                    _figureOnScreen = true;
+                    PlaceFigure(_figureDoor);
+                    _figureAtDoor = true;
+                    rec.StatusKey = "cctv.del.figure";
+                    _ui.Say(string.Empty, "narration.ln.figure_screen", 4f);
+                }
+
+                if (_deleteProgress >= 1f)
+                {
+                    _deleting = false;
+                    rec.Progress = -1f;
+                    _deleteQueue.Clear();
+                    _step4 = !rec.Clips.Exists(c => c.ShowsBauica && !c.Deleted);
+                    rec.StatusKey = _step4 ? "cctv.del.done" : "cctv.del.partial";
+                    _ui.Say(Thought, _step4 ? "thought.ln.footage_gone" : "thought.ln.footage_left", 4f);
+                    break;
+                }
+
+                yield return null;
+            }
+
+            _deleteRunning = false;
+        }
+
+        private void OnPouch()
+        {
+            _pouchOnCounter = false;
+            _pouch.gameObject.SetActive(false);
+            _ui.Say(Thought, "thought.ln.pouch", 4f);
+        }
+
+        private void OnHandover()
+        {
+            if (_epiloguePage != null)
+            {
+                // Morning, as Kate: she reads what Bauica wrote.
+                _ui.ShowPaper(_epiloguePage, () => _pageRead = true);
+                return;
+            }
+
+            if (_morning || _ownerHere) return;
+            if (!_ownerGone)
+            {
+                _ui.Say(Thought, "thought.ln.handover_early", 5f);
+                if (!_ownerComing) StartCoroutine(OwnerVisit());
+                return;
+            }
+
+            List<string> evidence = Evidence();
+            if (evidence.Count > 0)
+            {
+                // The book is the point of no return: Bauica names what is still undone.
+                _ui.Say(Thought, WhisperFor(evidence[0]), 5f);
+                _ui.ShowPaperText(_localizer.Get("doc.handover.blank"), new List<(string, Action)>
+                {
+                    (_localizer.Get("doc.handover.wait_morning"), () => StartCoroutine(Caught(Evidence()))),
+                });
+                return;
+            }
+
+            _ui.ShowPaperText(_localizer.Get("doc.handover.blank"), new List<(string, Action)>
+            {
+                (_localizer.Get("doc.handover.blame"), () => StartCoroutine(Escaped())),
+                (_localizer.Get("doc.handover.confess"), () => StartCoroutine(Confessed())),
+            });
+        }
+
+        /// <summary>What would point at Bauica if morning came now (concept document, "Dosa dan penebusan").</summary>
+        private List<string> Evidence()
+        {
+            var list = new List<string>();
+            if (!_step4) list.Add("evidence.ln.footage");
+            if (_carryingBag) list.Add("evidence.ln.bag_carried");
+            else if (!_step2) list.Add("evidence.ln.bag");
+            if (_kateLockerOpen) list.Add("evidence.ln.kate_locker");
+            if (!_step3) list.Add("evidence.ln.attendance");
+            if (_pouchOnCounter) list.Add("evidence.ln.pouch");
+            if (_ledger.OwnerSuspicion >= _suspicionLimit) list.Add("evidence.ln.suspicion");
+            return list;
+        }
+
+        private static string WhisperFor(string evidenceKey) => evidenceKey.Replace("evidence.ln.", "whisper.ln.");
+
+        private void PlaceFigure(Transform spot)
+        {
+            if (_figure == null || spot == null) return;
+            _figure.gameObject.SetActive(true);
+            _figure.SetPositionAndRotation(spot.position, spot.rotation);
+        }
+
+        // ---------------------------------------------------------------- the owner
+
+        private int Level()
+        {
+            int s = _ledger.OwnerSuspicion;
+            return s >= _suspicionLimit ? 3 : s >= 5 ? 2 : s >= 3 ? 1 : 0;
+        }
+
+        /// <summary>His WhatsApp comes after step 4, 3 or 2 by level (concept document, "Kecurigaan owner").</summary>
+        private bool OwnerTriggered()
+        {
+            if (Time.time - _chainStarted > _ownerFallbackSeconds) return true;
+            switch (Level())
+            {
+                case 3: return true;
+                case 2: return _step2;
+                case 1: return _step3;
+                default: return _step4;
+            }
+        }
+
+        private void WhisperUnfinished(bool first)
+        {
+            string key = _carryingBag ? "whisper.ln.bag_carried"
+                : _pouchOnCounter ? "whisper.ln.pouch"
+                : _kateLockerOpen ? "whisper.ln.kate_locker"
+                : _bauicaLocker.IsOpen ? "whisper.ln.my_locker"
+                : _deleting ? "whisper.ln.cctv"
+                : first ? "whisper.ln.calm" : null;
+            if (key != null) _ui.Say(Thought, key, 4f);
+        }
+
+        private IEnumerator OwnerVisit()
+        {
+            _ownerComing = true;
+            _beat = "owner on his way";
+            _ui.Phone("speaker.owner", "chat.ln.owner_coming", 7f);
+            yield return new WaitForSeconds(1.5f);
+            WhisperUnfinished(true);
+            bool second = false;
+            for (float t = 0f; t < _ownerTravelSeconds; t += Time.deltaTime)
+            {
+                if (!second && t >= _ownerTravelSeconds * 0.6f) { second = true; WhisperUnfinished(false); }
+                yield return null;
+            }
+
+            // He lets himself in through the back door.
+            _beat = "owner here";
+            _ownerHere = true;
+            _ui.CloseAll();
+            _ui.SetObjective(null);
+            bool breathless = _player.Breath != null && (_player.Breath.IsBreathless || _player.Breath.Amount < _breathlessBelow);
+            _player.BeginScripted();
+            _ui.Say(string.Empty, "narration.ln.backdoor", 3f);
+            yield return _owner.WalkIn();
+
+            // Bauica goes to meet him: a short cut to face to face, wherever she was.
+            yield return _ui.FadeBlackout(1f, 0.3f);
+            Vector3 o = _owner.transform.position;
+            _player.PlaceAt(new Vector3(o.x - _meetDistance, _player.transform.position.y, o.z), 90f);
+            yield return _owner.TurnToward(_player.transform.position);
+            yield return _ui.FadeBlackout(0f, 0.3f);
+
+            // His eyes sweep the room: what he checks depends on his level.
+            string found = null;
+            foreach ((Transform spot, Func<string> check) in ChecksFor(Level()))
+            {
+                if (spot != null) yield return _owner.TurnToward(spot.position);
+                yield return new WaitForSeconds(0.7f);
+                found = check();
+                if (found != null) break;
+            }
+
+            if (found != null) { yield return Confront(found, found.Replace("line.ln.owner_finds_", "evidence.ln.seen_")); yield break; }
+            yield return _owner.TurnToward(_player.transform.position);
+            if (Level() == 3) { yield return Confront("line.ln.owner_believes_nothing", "evidence.ln.suspicion"); yield break; }
+
+            if (breathless)
+            {
+                yield return _ui.SayLines(new[] { ("speaker.owner", "line.ln.owner_breath"), (Me, "line.ln.breath_answer") });
+                _ledger.AddOwnerSuspicion("reason.ln_breathless");
+            }
+
+            // Why is a 24-hour pharmacy shut? A timed answer, face to face (trigger 6).
+            _ui.Say("speaker.owner", "line.ln.owner_door", 14f);
+            var options = new[] { ("line.ln.door.a", true), ("line.ln.door.b", false), ("line.ln.door.c", false) };
+            int chosen = -2;
+            var choices = new List<(string, Action)>();
+            var keys = new List<string>();
+            for (int i = 0; i < options.Length; i++)
+            {
+                int index = i;
+                choices.Add((options[i].Item1, () => chosen = index));
+                keys.Add(options[i].Item1);
+            }
+
+            _ui.ShowTimedChoices("ui.answer_owner", choices, _ui.TimedSeconds("line.ln.owner_door", keys), () => chosen = -1);
+            yield return new WaitUntil(() => chosen != -2);
+            bool nervous = chosen == -1 || !options[chosen].Item2;
+            yield return _ui.SayLines(new[] { (Me, chosen == -1 ? "line.ln.stammer" : options[chosen].Item1) });
+            if (nervous) _ledger.AddOwnerSuspicion("reason.ln_door_nervous");
+            yield return _ui.SayLines(new[] { ("speaker.owner", nervous ? "line.ln.owner_door_cold" : "line.ln.owner_door_ok") });
+
+            if (_ledger.OwnerSuspicion >= _suspicionLimit) { yield return Confront("line.ln.owner_believes_nothing", "evidence.ln.suspicion"); yield break; }
+
+            yield return _ui.SayLines(new[] { ("speaker.owner", nervous ? "line.ln.owner_leave_cold" : "line.ln.owner_leave"), (Me, "line.ln.owner_leave_answer") });
+            _player.EndScripted();
+            _ownerHere = false;
+            yield return _owner.WalkOut();
+            _ownerGone = true;
+            _beat = "chain (owner gone)";
+            _ui.Say(Thought, "thought.ln.owner_gone", 4f);
+        }
+
+        /// <summary>Counter always; lockers from "medium"; the CCTV desk from "high" (concept document table).</summary>
+        private IEnumerable<(Transform, Func<string>)> ChecksFor(int level)
+        {
+            yield return (_handoverBook.transform, () =>
+                _carryingBag ? "line.ln.owner_finds_bag" : _pouchOnCounter ? "line.ln.owner_finds_pouch" : null);
+            if (level >= 1)
+            {
+                yield return (_kateLocker.transform, () =>
+                    _kateLockerOpen ? "line.ln.owner_finds_kate_locker" : _bauicaLocker.IsOpen ? "line.ln.owner_finds_locker" : null);
+            }
+
+            if (level >= 2)
+            {
+                yield return (_cctvMonitor.transform, () => _deleting ? "line.ln.owner_finds_cctv" : null);
+            }
+        }
+
+        private IEnumerator Confront(string ownerLineKey, string reasonKey)
+        {
+            _beat = "confrontation";
+            _morning = true;
+            yield return _ui.SayLines(new[]
+            {
+                ("speaker.owner", ownerLineKey), (Me, "line.ln.stammer"), ("speaker.owner", "line.ln.owner_calls_police"),
+            });
+            // What he saw comes first; the same thing is not listed twice.
+            var reasons = new List<string> { reasonKey };
+            string sameThing = reasonKey == "evidence.ln.seen_pouch" ? "evidence.ln.pouch"
+                : reasonKey == "evidence.ln.seen_kate_locker" ? "evidence.ln.kate_locker"
+                : reasonKey == "evidence.ln.seen_bag" ? "evidence.ln.bag_carried" : null;
+            foreach (string e in Evidence()) if (!reasons.Contains(e) && e != sameThing) reasons.Add(e);
+            yield return Caught(reasons, true);
+        }
+
+        // ---------------------------------------------------------------- endings
+
+        private IEnumerator Caught(List<string> reasons, bool atNight = false)
+        {
+            _morning = true;
+            _beat = "ending: caught";
+            _ending = Ending.Caught;
+            _endReasons.Clear();
+            _endReasons.AddRange(reasons);
+            yield return ToMorning(atNight ? "narration.end.caught.night" : "narration.end.caught.dawn", null);
+
+            MorningScene(bauicaAtCounter: true);
+            yield return CutsceneLines(new[]
+            {
+                ("speaker.police", "line.end.caught.police1"), ("speaker.owner", "line.end.caught.owner1"),
+                (string.Empty, "narration.end.caught.evidence"),
+            });
+            foreach (string r in _endReasons)
+            {
+                if (_skipped) break;
+                _ui.Say(string.Empty, r, _ui.ReadingSeconds(r) + 1f);
+                yield return Hold(_ui.ReadingSeconds(r));
+            }
+
+            yield return CutsceneLines(new[] { ("speaker.police", "line.end.caught.police2") });
+            yield return EndCutscene(true);
+
+            yield return _ui.SayLines(new[] { ("speaker.bauica_thought", "thought.end.caught.hands"), (string.Empty, "narration.end.caught.supplier") });
+            _ui.Phone("speaker.supplier", "chat.end.caught.supplier", 6f);
+            yield return new WaitForSeconds(5f);
+            ShowEnding();
+        }
+
+        private IEnumerator Escaped()
+        {
+            _morning = true;
+            _beat = "ending: escaped";
+            _ending = Ending.Escaped;
+            _ledger.AddLieStain();
+            yield return ToMorning("narration.end.escaped.write", "thought.end.escaped.hands");
+
+            MorningScene(bauicaAtCounter: false);
+            yield return CutsceneLines(new[]
+            {
+                ("speaker.owner", "line.end.escaped.owner1"), ("speaker.kate", "line.end.escaped.kate1"), ("speaker.police", "line.end.escaped.police1"),
+            });
+            yield return EndCutscene(false);
+            yield return KateReads("page.escaped");
+            yield return _ui.SayLines(new[] { (Thought, "thought.end.escaped.kate1"), (Thought, "thought.end.escaped.kate2") });
+
+            _player.BeginScripted();
+            yield return _ui.FadeBlackout(1f, 1.2f);
+            yield return _ui.SayLines(new[]
+            {
+                ("speaker.police", "line.end.escaped.arrest1"), ("speaker.police", "line.end.escaped.arrest2"),
+                (string.Empty, "narration.end.escaped.hands"),
+            });
+            ShowEnding();
+        }
+
+        private IEnumerator Confessed()
+        {
+            _morning = true;
+            _beat = "ending: confessed";
+            _ending = Ending.Confessed;
+            yield return ToMorning("narration.end.confessed.write", "narration.end.confessed.hands");
+
+            MorningScene(bauicaAtCounter: false);
+            yield return CutsceneLines(new[]
+            {
+                ("speaker.owner", "line.end.confessed.owner1"), ("speaker.kate", "line.end.escaped.kate1"), ("speaker.owner", "line.end.confessed.owner2"),
+            });
+            yield return EndCutscene(false);
+            yield return KateReads("page.confessed");
+            yield return _ui.SayLines(new[] { (Thought, "thought.end.confessed.kate1"), (Thought, "thought.end.confessed.kate2") });
+
+            _player.BeginScripted();
+            yield return _ui.FadeBlackout(1f, 1.2f);
+            _ui.SetProtagonist("speaker.bauica", "speaker.bauica_thought");
+            yield return _ui.SayLines(new[]
+            {
+                ("speaker.bauica_thought", "thought.end.confessed.b1"), ("speaker.bauica_thought", "thought.end.confessed.b2"),
+                ("speaker.bauica_thought", "thought.end.confessed.b3"),
+            });
+            _ui.ShowTitle("title.months_later", _titleSeconds);
+            yield return new WaitForSeconds(_titleSeconds);
+            _ui.ShowPhone("speaker.unknown_number", null);
+            _ui.SetPhoneTyping(true);
+            yield return new WaitForSeconds(1.8f);
+            _ui.SetPhoneTyping(false);
+            _ui.AddPhoneLine(new ChatLine { DayKey = "chat.day.today", FromBauica = false, TextKey = "chat.end.confessed.supplier" });
+            yield return new WaitForSeconds(4.5f);
+            _ui.CloseAll();
+            ShowEnding();
+        }
+
+        /// <summary>Black, a line over the black, then the morning title card.</summary>
+        private IEnumerator ToMorning(string narrationKey, string secondKey)
+        {
+            _ui.CloseAll();
+            _ui.SetObjective(null);
+            _player.ResetScripted();
+            _player.BeginScripted();
+            foreach (ScriptedTalk spot in new[] { _bag, _kateLocker, _attendanceBook, _handoverBook, _pouch }) spot.Available = false;
+            yield return _ui.FadeBlackout(1f, 1.2f);
+            var lines = new List<(string, string)> { (string.Empty, narrationKey) };
+            if (secondKey != null) lines.Add((secondKey.StartsWith("thought") ? "speaker.bauica_thought" : string.Empty, secondKey));
+            yield return _ui.SayLines(lines);
+            _ui.ShowTitle("title.morning", _titleSeconds);
+            yield return new WaitForSeconds(_titleSeconds);
+        }
+
+        /// <summary>Daylight, shutters up, the owner and a police officer at the counter.</summary>
+        private void MorningScene(bool bauicaAtCounter)
+        {
+            if (_day2 != null) _day2.ApplyDaylight();
+            _rollingDoor.Snap(RollingDoor.Position.Open);
+            if (_darkCar != null) _darkCar.SetActive(false);
+            if (_figure != null) _figure.gameObject.SetActive(false);
+            _family.gameObject.SetActive(false);
+            if (_police != null) _police.SetActive(true);
+            if (_owner != null) _owner.StandAtPost();
+            if (_kateBody != null) _kateBody.SetActive(!bauicaAtCounter);
+            if (_bauicaBody != null) _bauicaBody.SetActive(bauicaAtCounter);
+            if (_endingCamera != null) _endingCamera.enabled = true;
+            _skipped = false;
+            _skipHeld = 0f;
+            _ui.SetCinematic(true);
+            _ui.SetSkipProgress(0f);
+            _ui.SetBlackout(0f);
+        }
+
+        private IEnumerator CutsceneLines(IList<(string speaker, string key)> lines)
+        {
+            foreach ((string speaker, string key) in lines)
+            {
+                if (_skipped) yield break;
+                float seconds = _ui.ReadingSeconds(key);
+                _ui.Say(speaker, key, seconds + 1f);
+                yield return Hold(seconds);
+            }
+        }
+
+        private IEnumerator EndCutscene(bool toBlack)
+        {
+            yield return Hold(1.2f);
+            yield return _ui.FadeBlackout(1f, 1f);
+            _ui.SetCinematic(false);
+            if (_endingCamera != null) _endingCamera.enabled = false;
+            if (_kateBody != null) _kateBody.SetActive(false);
+            if (_bauicaBody != null) _bauicaBody.SetActive(false);
+            if (!toBlack) yield return null;
+        }
+
+        /// <summary>Morning, played as Kate: she walks to the counter and reads the handover book.</summary>
+        private IEnumerator KateReads(string pageKey)
+        {
+            _ui.SetProtagonist("speaker.kate", "speaker.kate_thought");
+            _player.ResetScripted();
+            _player.PlaceAt(_morningSpot.position, _morningSpot.eulerAngles.y);
+            _epiloguePage = pageKey;
+            _pageRead = false;
+            _handoverBook.Available = true;
+            yield return _ui.FadeBlackout(0f, 1f);
+            _ui.SetObjective("obj.end.read_handover");
+            yield return Nudge(() => _pageRead, "thought.end.read_where");
+            _ui.SetObjective(null);
+            _handoverBook.Available = false;
+            _epiloguePage = null;
+        }
+
+        private void ShowEnding()
+        {
+            _beat = "end";
+            string id = _ending == Ending.Caught ? "caught" : _ending == Ending.Escaped ? "escaped" : "confessed";
+            var sb = new StringBuilder();
+            sb.AppendLine(_localizer.Get("ending." + id + ".title"));
+            sb.AppendLine(_localizer.Get("ending." + id + ".desc"));
+            sb.AppendLine();
+            sb.AppendLine(_localizer.Format("summary.suspicion", _ledger.OwnerSuspicion));
+            foreach (string reason in _ledger.SuspicionReasons) sb.AppendLine("  · " + _localizer.Get(reason));
+            if (_ending == Ending.Caught)
+            {
+                sb.AppendLine(_localizer.Get("ending.evidence"));
+                foreach (string r in _endReasons) sb.AppendLine("  · " + _localizer.Get(r));
+            }
+
+            sb.AppendLine(_localizer.Format("ending.stains", _ledger.LieStains));
+            if (_patientStain) sb.AppendLine(_localizer.Get(_ending == Ending.Escaped ? "ending.patient_moved" : "ending.patient_kept"));
+            sb.AppendLine();
+            sb.AppendLine(_localizer.Get("ending.replay_hint"));
+            sb.AppendLine(_localizer.Get("summary.restart"));
+            _player.ResetScripted();
+            _ui.SetCinematic(false);
+            _ui.ShowEnd(sb.ToString(), "ui.replay_lastnight", Replay);
+        }
+
+        // ---------------------------------------------------------------- helpers
+
+        private IEnumerator WalkOff(Transform who)
+        {
+            foreach (Collider c in who.GetComponentsInChildren<Collider>()) c.enabled = false;
+            who.rotation = Quaternion.LookRotation(Vector3.right);
+            float walked = 0f;
+            float unseen = 0f;
+            Renderer[] renderers = who.GetComponentsInChildren<Renderer>();
+            while (walked < 12f)
+            {
+                float step = 1.2f * Time.deltaTime;
+                who.position += Vector3.right * step;
+                walked += step;
+                unseen = Seen(renderers) ? 0f : unseen + Time.deltaTime;
+                if (walked >= 3.5f && unseen >= 0.25f) break;
+                yield return null;
+            }
+
+            foreach (Collider c in who.GetComponentsInChildren<Collider>()) c.enabled = true;
+            who.gameObject.SetActive(false);
+        }
+
+        private static bool Seen(Renderer[] renderers)
+        {
+            Camera viewer = Camera.main;
+            if (viewer == null) return false;
+            Plane[] planes = GeometryUtility.CalculateFrustumPlanes(viewer);
+            foreach (Renderer r in renderers) if (r.enabled && GeometryUtility.TestPlanesAABB(planes, r.bounds)) return true;
+            return false;
+        }
+
+        /// <summary>Waits, unless the player holds the left button long enough to skip the cutscene.</summary>
+        private IEnumerator Hold(float seconds)
+        {
+            for (float t = 0f; t < seconds && !_skipped; t += Time.deltaTime)
+            {
+                bool held = Mouse.current != null && Mouse.current.leftButton.isPressed;
+                _skipHeld = held ? _skipHeld + Time.deltaTime : 0f;
+                _ui.SetSkipProgress(_skipHeld / _skipHoldSeconds);
+                if (_skipHeld >= _skipHoldSeconds) _skipped = true;
+                yield return null;
+            }
+        }
+
+        /// <summary>Waits for <paramref name="done"/>; after a calm while Bauica (or Kate) thinks a hint.</summary>
+        private IEnumerator Nudge(Func<bool> done, string thoughtKey)
+        {
+            float wait = _hintSeconds;
+            while (!done())
+            {
+                float t = 0f;
+                while (t < wait && !done())
+                {
+                    if (!_ui.PanelOpen) t += Time.deltaTime;
+                    yield return null;
+                }
+
+                if (done()) yield break;
+                _ui.Say(Thought, thoughtKey, 5f);
+                wait = _hintSeconds * 2f;
+            }
+        }
+
+        private IEnumerator Calm(float seconds)
+        {
+            float t = 0f;
+            while (t < seconds)
+            {
+                if (!_ui.PanelOpen) t += Time.deltaTime;
+                yield return null;
+            }
+        }
+    }
+}

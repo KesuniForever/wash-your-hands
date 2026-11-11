@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 693d9cceaff0d2d45bf5d2308bde7666, type: 3}
+  m_Name: PengemudiOjol_Resep
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.Customers.CustomerData
+  SpeakerKey: speaker.driver
+  RequiredItem: {fileID: 11400000, guid: 11255a7c94bb50b46a8f9604ca8aac2c, type: 2}
+  AlsoAccepts: []
+  PrescriptionKey: rx.driver
+  AsksPrice: 0
+  PriceNormalKey: 
+  PriceMarkupKey: 
+  MarkupReaction: 
+  RefusalChoiceKey: 
+  RefusedReply: 
+  NeverLeaves: 1
+  ImpatientAfter: 50
+  AnnoyedAfter: 100
+  LeavesAfter: 160
+  StallSeconds: 12
+  StallLimit: 3
+  HearRunningMetres: 0
+  StallChoiceKey: stall.driver
+  Greet: line.driver.greet
+  Impatient: line.driver.impatient
+  Annoyed: line.driver.annoyed
+  Leaves: line.driver.leaves
+  Thanks: line.driver.thanks
+  WrongItem: line.driver.wrong
+  StallAccepted: line.driver.stall_ok
+  StallSuspicious: line.driver.stall_sus
+  HeardRunning: 
+  ServedLines:
+  - Who: 1
+    TextKey: line.driver.hand
+  - Who: 0
+    TextKey: line.driver.thanks
+  - Who: 1
+    TextKey: line.driver.close
+  MarkupLines: []
+  RefusedLines: []
+  WrongItemLines:
+  - Who: 0
+    TextKey: line.driver.wrong
+  - Who: 1
+    TextKey: line.driver.wrong_reply
+  StallSuspiciousLines:
+  - Who: 0
+    TextKey: line.driver.stall_sus
+  - Who: 1
+    TextKey: line.driver.sus_reply
