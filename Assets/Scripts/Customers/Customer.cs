@@ -246,7 +246,14 @@ namespace WashYourHands.Customers
                 _ui.Say(_data.SpeakerKey, _data.Impatient);
             }
 
-            if (_stage == 1 && _waited >= _data.AnnoyedAfter) { _stage = 2; _ui.Say(_data.SpeakerKey, _data.Annoyed); }
+            if (_stage == 1 && _waited >= _data.AnnoyedAfter)
+            {
+                // Annoyed: the bell again and again ("ting-ting-ting"), never a knock on the
+                // counter (Khelda, 22 Nov 2026: customers only ever use the bell).
+                _stage = 2;
+                if (_bell != null) _bell.Ring(3);
+                _ui.Say(_data.SpeakerKey, _data.Annoyed);
+            }
             if (!_data.NeverLeaves && _waited >= _data.LeavesAfter) { Finish(Outcome.LeftAngry, null, _data.Leaves); return; }
 
             if (!_heardRunning && _data.HearRunningMetres > 0f && !string.IsNullOrEmpty(_data.HeardRunning) &&

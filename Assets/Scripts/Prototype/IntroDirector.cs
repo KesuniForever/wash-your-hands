@@ -1,0 +1,1222 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using WashYourHands.Localization;
+using WashYourHands.Player;
+using WashYourHands.UI;
+using WashYourHands.World;
+
+namespace WashYourHands.Prototype
+{
+    /// <summary>
+    /// The intro cutscene, shop part: shots 6–12 of the approved previs (v6c,
+    /// design/narrative/storyboard/intro-shot-list.md). Bauica rides in, the parking attendant
+    /// stares and greets her, she walks to the swing door while Kate looks up from the handover
+    /// book, the pen passes from Kate's hand to hers, Kate nods and leaves through the swing door,
+    /// CAM 02 sees the attendant go home at nine, and the camera tracks back from Bauica alone
+    /// behind the counter until the title cuts in. Kate moves on her recorded takes (A19 writing,
+    /// A04 the pen, A06 the exit; production/art/mocap/take-log.md). Bauica has her own body
+    /// from shot 10 on (A05 at the counter, A07 alone, 25 Nov 2026); before that, and the
+    /// attendant and the bike, are grey-box stand-ins moved by code until they have takes.
+    /// Shots 1–5 (the road) have no level yet. Every shot moves and is shot on 35 mm (Khelda,
+    /// 14 Nov 2026). Hold the left button to skip, like the other cutscenes.
+    /// </summary>
+    public sealed class IntroDirector : MonoBehaviour
+    {
+        /// <summary>One shot: the camera glides from one mark to another (or arcs round a pivot).</summary>
+        [Serializable]
+        public sealed class CameraMove
+        {
+            [Tooltip("Camera pose when the shot cuts in.")]
+            public Transform From;
+
+            [Tooltip("Camera pose when the shot ends.")]
+            public Transform To;
+
+            [Tooltip("Optional: the camera arcs round this point instead of gliding straight.")]
+            public Transform Pivot;
+
+            [Min(0.1f), Tooltip("Length of the shot in seconds.")]
+            public float Seconds = 4f;
+
+            [Min(0f), Tooltip("Hand-held drift, times the base amount (0 = rails).")]
+            public float Handheld = 0.4f;
+        }
+
+        private enum PenHolder { None, Kate, Bauica }
+
+        [SerializeField] private Localizer _localizer;
+        [SerializeField] private PrototypeUI _ui;
+        [SerializeField] private FirstPersonController _player;
+        [SerializeField, Tooltip("The shared cutscene camera; its own pose and lens are put back afterwards.")]
+        private Camera _camera;
+        [SerializeField, Min(10f), Tooltip("Lens of every shot (full-frame mm).")]
+        private float _focalLength = 35f;
+        [SerializeField, Tooltip("Gameplay starts here, first person, facing the shutters (intro v4).")]
+        private Transform _playerStart;
+        [SerializeField, Tooltip("Everything only the intro shows: the stand-ins, the bike, the book and pen.")]
+        private GameObject _cast;
+        [SerializeField, Tooltip("Background behind the open sky at night (the shared camera is also used by day).")]
+        private Color _nightSky = new Color(0.01f, 0.012f, 0.02f);
+
+        [Header("Kate's takes")]
+        [SerializeField] private MocapActor _kate;
+        [SerializeField, Tooltip("A19: writing in the handover book, then a look up toward the door.")]
+        private MocapTake _writeTake = new MocapTake();
+        [SerializeField, Tooltip("A04: she signs, pushes the book over and holds the pen out.")]
+        private MocapTake _penTake = new MocapTake();
+        [SerializeField, Tooltip("A06: a nod, then out through the swing door.")]
+        private MocapTake _leaveTake = new MocapTake();
+        [SerializeField, Tooltip("Where Kate writes and hands over the pen (faces the street).")]
+        private Transform _kateDesk;
+        [SerializeField, Tooltip("Where A06 starts (faces Bauica, the swing door ahead).")]
+        private Transform _kateLeave;
+        [SerializeField, Tooltip("Second of A19 when her head comes up from the book.")]
+        private float _writeLookUp = 13.8f;
+        [SerializeField, Tooltip("Seconds into shot 9 when she looks up (Bauica is on her way to the door).")]
+        private float _lookUpIntoShot = 0.8f;
+        [SerializeField, Tooltip("Second of A04 when the insert cuts in.")]
+        private float _penStart = 2f;
+        [SerializeField, Tooltip("Second of A06 when shot 10 cuts in (just before the nod).")]
+        private float _leaveStart = 1.6f;
+
+        [Header("Pen pass (seconds of A04)")]
+        [SerializeField] private float _kateSigns = 2.6f;
+        [SerializeField] private float _bookPushFrom = 2.8f;
+        [SerializeField] private float _bookPushTo = 3.3f;
+        [SerializeField, Tooltip("How far the book slides toward Bauica.")]
+        private Vector3 _bookPush = new Vector3(0.15f, 0f, 0f);
+        [SerializeField] private float _handReaches = 3.6f;
+        [SerializeField] private float _handGrips = 4.2f;
+        [SerializeField, Tooltip("Kate opens her fingers: the pen is Bauica's.")]
+        private float _kateLetsGo = 5.2f;
+        [SerializeField] private float _handSigns = 5.9f;
+        [SerializeField] private float _handLifts = 6.5f;
+
+        [Header("Kate leaves (seconds of A06)")]
+        [SerializeField] private float _nod = 2f;
+        [SerializeField, Tooltip("Bauica looks back at the road once Kate is behind her.")]
+        private float _bauicaLooksBack = 6.6f;
+        [SerializeField, Tooltip("Her right hand pushes the swing door: it starts opening outward at once.")]
+        private float _doorPush = 7.3f;
+        [SerializeField, Tooltip("She is past the leaf: the door swings shut behind her.")]
+        private float _doorShut = 10.9f;
+        [SerializeField, Tooltip("Kate has left the frame: Bauica's last line comes.")]
+        private float _kateGone = 11.9f;
+
+        [Header("Bauica's takes")]
+        [SerializeField, Tooltip("Bauica's cutscene body (Char_Bauica). While one of her takes plays, the grey stand-in hides. Empty: the stand-in plays every shot.")]
+        private MocapActor _bauicaBody;
+        [SerializeField, Tooltip("A05: she answers Kate's nod, looks down at the book, then up at the road (shot 10).")]
+        private MocapTake _bauicaWatchTake = new MocapTake();
+        [SerializeField, Tooltip("Second of A05 when shot 10 cuts in: her nod lands just after Kate's.")]
+        private float _bauicaWatchStart = 7.7f;
+        [SerializeField, Tooltip("A07: she watches the attendant go, then stares at the road (shots 11 and 12).")]
+        private MocapTake _bauicaAloneTake = new MocapTake();
+        [SerializeField, Tooltip("Second of A07 held while CAM 02 runs (she faces the shop front, where he stands).")]
+        private float _bauicaCctvPose = 1f;
+        [SerializeField, Tooltip("Second of A07 when the last shot cuts in: still watching him, she turns to the road 2.3 s later.")]
+        private float _bauicaAloneStart = 12.6f;
+
+        [Header("Stand-ins and props")]
+        [SerializeField, Tooltip("Bauica's stand-in (pivot on the ground).")]
+        private Transform _bauica;
+        [SerializeField, Tooltip("Her helmet, a child of the stand-in, on her head at the start.")]
+        private Transform _helmet;
+        [SerializeField, Tooltip("Where the helmet ends up, in her hand (a child of the stand-in).")]
+        private Transform _helmetInHand;
+        [SerializeField] private Transform _attendant;
+        [SerializeField, Tooltip("The broom, a child of the attendant, pivoting at his hands.")]
+        private Transform _broom;
+        [SerializeField] private Transform _bike;
+        [SerializeField, Tooltip("A child of the bike: where the rider's pivot sits.")]
+        private Transform _seat;
+        [SerializeField, Tooltip("Bauica's grey hand in the insert (the hand is at the pivot, the arm behind it).")]
+        private Transform _bauicaHand;
+        [SerializeField, Tooltip("The arm points from here to the hand.")]
+        private Transform _handElbow;
+        [SerializeField] private Transform _pen;
+        [SerializeField] private Transform _book;
+        [SerializeField] private GameObject _kateSignature;
+        [SerializeField] private GameObject _bauicaSignature;
+        [SerializeField, Tooltip("The swing door's hinge (it swings out for Kate, in for Bauica).")]
+        private Transform _swingDoorHinge;
+        [SerializeField, Min(0f)] private float _swingOutAngle = 80f;
+        [SerializeField, Min(0f)] private float _swingInAngle = 70f;
+        [SerializeField, Min(0.05f), Tooltip("A pushed door: fast at first, then slowing (seconds).")]
+        private float _doorOpenSeconds = 0.6f;
+        [SerializeField, Min(0.05f), Tooltip("The spring hinge pulls it shut (seconds).")]
+        private float _doorShutSeconds = 0.8f;
+        [SerializeField, Tooltip("Furthest the leaf can swing out: past this it would go into the counter end.")]
+        private float _doorMaxAngle = 90f;
+        [SerializeField, Tooltip("Leaf length from the hinge, and its top above the hinge (m).")]
+        private Vector2 _doorLeafSize = new Vector2(0.84f, 1.0f);
+        [SerializeField, Tooltip("CAM 02, the terrace camera facing the road.")]
+        private Camera _cctvCamera;
+
+        [Header("Marks")]
+        [SerializeField] private Transform _bikeFrom;
+        [SerializeField] private Transform _bikePark;
+        [SerializeField, Min(0.1f)] private float _bikeSeconds = 3.6f;
+        [SerializeField, Tooltip("Bauica standing by the bike, after the cut to the attendant.")]
+        private Transform _bauicaOffBike;
+        [SerializeField, Tooltip("Her walk from the bike to the swing door.")]
+        private Transform[] _toDoorPath = new Transform[0];
+        [SerializeField, Tooltip("Her place behind the counter, on Kate's left.")]
+        private Transform _bauicaCounter;
+        [SerializeField, Tooltip("Where she stands alone in the last shot; gameplay starts there.")]
+        private Transform _bauicaAlone;
+        [SerializeField] private Transform _attendantSweep;
+        [SerializeField, Tooltip("The attendant's walk under CAM 02: to the shop front, then away.")]
+        private Transform[] _attendantToShop = new Transform[0];
+        [SerializeField] private Transform[] _attendantAway = new Transform[0];
+        [SerializeField, Tooltip("His walk across the last shot, out of frame left.")]
+        private Transform[] _attendantOut = new Transform[0];
+        [SerializeField, Tooltip("A point on the road: where Bauica stares at the end.")]
+        private Transform _roadAhead;
+
+        [Header("Shots")]
+        [SerializeField, Tooltip("6 Tiba: crane down from the sign as she parks.")]
+        private CameraMove _arrive = new CameraMove { Seconds = 4.5f };
+        [SerializeField, Tooltip("7: slow push-in on the attendant as he stops and turns.")]
+        private CameraMove _stare = new CameraMove { Seconds = 2.5f };
+        [SerializeField, Tooltip("8 Sapaan: arc round her as the helmet comes off.")]
+        private CameraMove _greet = new CameraMove { Seconds = 6f };
+        [SerializeField, Tooltip("9: over Kate's shoulder, a slow pull back as Bauica walks to the door.")]
+        private CameraMove _toDoor = new CameraMove { Seconds = 3.5f };
+        [SerializeField, Tooltip("9b: insert on the counter, a slow push down onto the book.")]
+        private CameraMove _insert = new CameraMove { Seconds = 5f, Handheld = 0.25f };
+        [SerializeField, Tooltip("10 Etalase: slow push from the road toward the counter.")]
+        private CameraMove _counter = new CameraMove { Seconds = 13f };
+        [SerializeField, Min(0f), Tooltip("11: CAM 02 (static, its own lens) holds this long after he turns to go.")]
+        private float _cctvTail = 0.5f;
+        [SerializeField, Tooltip("12 Sendiri: long track back across the road with a slight rise.")]
+        private CameraMove _alone = new CameraMove { Seconds = 9f, Handheld = 0.2f };
+
+        [Header("Timing inside shots")]
+        [SerializeField] private float _greetLineAt = 1.6f;
+        [SerializeField] private float _monoLineAt = 0.4f;
+        [SerializeField, Min(0.1f), Tooltip("The attendant's walking speed (Bauica's walk is timed to her shot).")]
+        private float _walkSpeed = 1f;
+        [SerializeField] private float _titleAt = 3f;
+        [SerializeField] private float _blackAt = 6.5f;
+        [SerializeField] private float _titleGoneAt = 8.5f;
+        [SerializeField, Range(0f, 1f), Tooltip("The shot is dimmed under the title so the small lines read.")]
+        private float _titleDim = 0.5f;
+        [SerializeField] private Color _titleColor = new Color(0.949f, 0.788f, 0.298f);
+
+        [Header("CAM 02 look")]
+        [SerializeField, Min(1f)] private float _cctvFps = 8f;
+        [SerializeField, Range(0f, 1f)] private float _grain = 0.16f;
+
+        [Header("Feel")]
+        [SerializeField, Min(0f)] private float _handheldMetres = 0.012f;
+        [SerializeField, Min(0f)] private float _handheldDegrees = 0.35f;
+        [SerializeField, Min(0.01f)] private float _handheldSpeed = 0.35f;
+        [SerializeField, Min(0.1f)] private float _skipHoldSeconds = 1f;
+
+        private const string AttendantSpeaker = "speaker.parking_attendant";
+
+        private bool _skipped;
+        private float _skipHeld;
+        private bool _locked;
+        private bool _running;
+
+        private CameraMove _shot;
+        private float _shotStart;
+        private float _shotSeconds;
+        private bool _cameraKnown;
+        private Vector3 _cameraHomePos;
+        private Quaternion _cameraHomeRot;
+        private float _cameraHomeFov;
+        private bool _cameraHomeEnabled;
+        private CameraClearFlags _cameraHomeClear;
+        private Color _cameraHomeBackground;
+
+        private bool _riding;
+        private bool _sweeping;
+        private Quaternion _broomRest;
+        private Vector3 _helmetOnHead;
+        private Quaternion _helmetOnHeadRot;
+        private Vector3 _bookRest;
+        private Quaternion _bookRestRot;
+        private Quaternion _doorClosed;
+        private Vector3 _doorLeafLocal = Vector3.right;
+        private float _doorScripted;
+        private float _doorAngle;
+        private bool _doorFollowsKate;
+        private bool _restKnown;
+
+        // Kate's parts the swing door's leaf must not pass through: bone to bone, with a radius (m).
+        private static readonly (HumanBodyBones from, HumanBodyBones to, float radius)[] DoorBody =
+        {
+            (HumanBodyBones.Hips, HumanBodyBones.Hips, 0.13f),
+            (HumanBodyBones.LeftUpperLeg, HumanBodyBones.LeftLowerLeg, 0.08f),
+            (HumanBodyBones.RightUpperLeg, HumanBodyBones.RightLowerLeg, 0.08f),
+            (HumanBodyBones.LeftLowerLeg, HumanBodyBones.LeftFoot, 0.055f),
+            (HumanBodyBones.RightLowerLeg, HumanBodyBones.RightFoot, 0.055f),
+            (HumanBodyBones.LeftFoot, HumanBodyBones.LeftToes, 0.045f),
+            (HumanBodyBones.RightFoot, HumanBodyBones.RightToes, 0.045f),
+            (HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, 0.04f),
+            (HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, 0.04f),
+            (HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleDistal, 0.02f),
+            (HumanBodyBones.RightHand, HumanBodyBones.RightMiddleDistal, 0.02f),
+        };
+
+        private const float DoorHalfThickness = 0.02f;
+        private PenHolder _penHolder;
+
+        private bool _cctvOn;
+        private bool _micOn;
+        private bool _cctvWasEnabled;
+        private RenderTexture _ownFeed;
+        private RenderTexture _held;
+        private float _nextFrame;
+        private Texture2D _grainTexture;
+
+        private bool _black;
+        private float _dim;
+        private bool _titleOn;
+        private GUIStyle _titleStyle;
+        private GUIStyle _taglineStyle;
+        private GUIStyle _estStyle;
+        private GUIStyle _osdStyle;
+
+        /// <summary>True when every piece the intro needs is assigned (else Night 1 opens the old way).</summary>
+        public bool IsReady =>
+            _ui != null && _localizer != null && _player != null && _camera != null && _cast != null &&
+            _kate != null && _writeTake.IsSet && _penTake.IsSet && _leaveTake.IsSet &&
+            _kateDesk != null && _kateLeave != null && _bauica != null && _attendant != null && _bike != null &&
+            _bauicaCounter != null && _bauicaAlone != null && _playerStart != null &&
+            _arrive.From != null && _stare.From != null && _greet.From != null && _toDoor.From != null &&
+            _insert.From != null && _counter.From != null && _alone.From != null;
+
+        /// <summary>True while the intro runs.</summary>
+        public bool Running => _running;
+
+        /// <summary>True when the player skipped the last run.</summary>
+        public bool Skipped => _skipped;
+
+        private void Awake()
+        {
+            RememberRest();
+            if (_cast != null) _cast.SetActive(false);
+        }
+
+        /// <summary>
+        /// Plays the intro from shot 6 to the title, then leaves the screen black with the player
+        /// placed behind the counter. Call <see cref="ClearBlack"/> once something else covers it
+        /// (the shift card).
+        /// </summary>
+        public IEnumerator Play()
+        {
+            if (!IsReady) yield break;
+            Begin();
+            yield return Arrive();
+            if (!_skipped) yield return Stare();
+            if (!_skipped) yield return Greet();
+            if (!_skipped) yield return ToDoor();
+            if (!_skipped) yield return PenPass();
+            if (!_skipped) yield return KateLeaves();
+            if (!_skipped) yield return Cctv();
+            if (!_skipped) yield return Alone();
+            Finish(true);
+        }
+
+        /// <summary>Lifts the black the intro ends on.</summary>
+        public void ClearBlack()
+        {
+            _black = false;
+            _titleOn = false;
+        }
+
+        /// <summary>Stops the intro where it is and puts everything back (playtest jumps).</summary>
+        public void Abort()
+        {
+            if (!_running) return;
+            Finish(false);
+            _black = false;
+        }
+
+        // ------------------------------------------------------------------ shots
+
+        private void Begin()
+        {
+            RememberRest();
+            _running = true;
+            _skipped = false;
+            _skipHeld = 0f;
+            _player.BeginScripted();
+            _locked = true;
+            _ui.SetCinematic(true);
+            _ui.SetSkipProgress(0f);
+
+            _cameraHomePos = _camera.transform.position;
+            _cameraHomeRot = _camera.transform.rotation;
+            _cameraHomeFov = _camera.fieldOfView;
+            _cameraHomeEnabled = _camera.enabled;
+            _cameraHomeClear = _camera.clearFlags;
+            _cameraHomeBackground = _camera.backgroundColor;
+            _cameraKnown = true;
+            _camera.clearFlags = CameraClearFlags.SolidColor;
+            _camera.backgroundColor = _nightSky;
+            _camera.enabled = true;
+
+            _black = false;
+            _dim = 0f;
+            _titleOn = false;
+            _cctvOn = false;
+
+            _cast.SetActive(true);
+            Place(_bike, _bikeFrom);
+            _bauica.gameObject.SetActive(true);
+            HideBauicaBody();
+            _riding = true;
+            FollowSeat();
+            if (_helmet != null) _helmet.SetLocalPositionAndRotation(_helmetOnHead, _helmetOnHeadRot);
+            Place(_attendant, _attendantSweep);
+            _sweeping = true;
+            if (_bauicaHand != null) _bauicaHand.gameObject.SetActive(false);
+            if (_book != null) _book.SetLocalPositionAndRotation(_bookRest, _bookRestRot);
+            if (_kateSignature != null) _kateSignature.SetActive(false);
+            if (_bauicaSignature != null) _bauicaSignature.SetActive(false);
+            _penHolder = PenHolder.Kate;
+            SetDoor(0f);
+
+            // A19 starts so that her head comes up in shot 9, as Bauica walks to the door.
+            float before = _arrive.Seconds + _stare.Seconds + _greet.Seconds;
+            _kate.Play(_writeTake, _kateDesk, Mathf.Max(0f, _writeLookUp - _lookUpIntoShot - before));
+            Cut(_arrive);
+        }
+
+        private IEnumerator Arrive()
+        {
+            StartCoroutine(Glide(_bike, _bikeFrom, _bikePark, _bikeSeconds, true));
+            yield return HoldShot(_arrive.Seconds);
+        }
+
+        private IEnumerator Stare()
+        {
+            Cut(_stare);
+            // Off screen, she gets off the bike; the cut to him hides it (previs v1).
+            _riding = false;
+            Place(_bauica, _bauicaOffBike);
+            yield return HoldShot(0.3f);
+            _sweeping = false;
+            StartCoroutine(TurnTo(_attendant, _bauica.position, 1.4f));
+            yield return HoldShot(_stare.Seconds);
+        }
+
+        private IEnumerator Greet()
+        {
+            Cut(_greet);
+            yield return HoldShot(0.5f);
+            StartCoroutine(HelmetOff(1f));
+            yield return HoldShot(_greetLineAt);
+            const string greet = "line.intro.attendant_greet";
+            float reading = _ui.ReadingSeconds(greet);
+            _ui.Say(AttendantSpeaker, greet, reading + 1.2f);
+            yield return Hold(reading * 0.85f);
+            if (!_skipped) _ui.Say("speaker.bauica", "line.intro.bauica_yes", 2.2f);
+            yield return HoldShot(_greet.Seconds);
+        }
+
+        private IEnumerator ToDoor()
+        {
+            Cut(_toDoor);
+            StartCoroutine(Walk(_bauica, _toDoorPath, PathSpeed(_bauica.position, _toDoorPath, _toDoor.Seconds - 0.3f)));
+            yield return HoldShot(_monoLineAt);
+            _ui.Say("speaker.bauica_thought", "mono.n1.2", _ui.ReadingSeconds("mono.n1.2") + 0.6f);
+            yield return HoldShot(_toDoor.Seconds - 0.45f);
+            StartCoroutine(SwingDoor(-_swingInAngle, 0.4f));
+            yield return HoldShot(_toDoor.Seconds);
+        }
+
+        private IEnumerator PenPass()
+        {
+            StopHelpers();
+            SetDoor(0f);
+            // Only hands in the insert: her stand-in waits, hidden, at her place behind the counter.
+            Place(_bauica, _bauicaCounter);
+            _bauica.gameObject.SetActive(false);
+            _kate.Play(_penTake, _kateDesk, _penStart);
+            _penHolder = PenHolder.Kate;
+            Transform hand = _bauicaHand;
+            if (hand != null)
+            {
+                hand.gameObject.SetActive(true);
+                AimArm(hand.position);
+            }
+
+            Cut(_insert);
+            yield return HoldUntilTake(_kateSigns);
+            if (_kateSignature != null) _kateSignature.SetActive(true);
+            yield return HoldUntilTake(_bookPushFrom);
+            if (_book != null)
+                StartCoroutine(GlideLocal(_book, _bookRest, _bookRest + _book.parent.InverseTransformVector(_bookPush), _bookPushTo - _bookPushFrom));
+            yield return HoldUntilTake(_handReaches);
+            if (hand != null && _pen != null)
+                StartCoroutine(MoveHand(hand.position, _pen.position - _pen.up * 0.035f, _handGrips - _handReaches));
+            yield return HoldUntilTake(_kateLetsGo);
+            _penHolder = PenHolder.Bauica;
+            yield return HoldUntilTake(_kateLetsGo + 0.15f);
+            if (hand != null) StartCoroutine(MoveHand(hand.position, SignaturePoint(), _handSigns - _kateLetsGo - 0.15f));
+            yield return HoldUntilTake(_handSigns);
+            if (hand != null) StartCoroutine(Scribble(hand, 0.6f));
+            yield return HoldUntilTake(_handSigns + 0.5f);
+            if (_bauicaSignature != null) _bauicaSignature.SetActive(true);
+            yield return HoldUntilTake(_handLifts);
+            if (hand != null) StartCoroutine(MoveHand(hand.position, hand.position + new Vector3(0.12f, 0.16f, 0.12f), 0.6f));
+            yield return HoldUntilTake(_penStart + _insert.Seconds);
+        }
+
+        private IEnumerator KateLeaves()
+        {
+            StopHelpers();
+            if (_bauicaHand != null) _bauicaHand.gameObject.SetActive(false);
+            LayPenOnBook();
+            Place(_bauica, _bauicaCounter);
+            // With her body, A05 carries the nod and the look back; the stand-in only turns.
+            bool body = PlayBauica(_bauicaWatchTake, _bauicaCounter, _bauicaWatchStart);
+            _bauica.gameObject.SetActive(!body);
+            _kate.Play(_leaveTake, _kateLeave, _leaveStart);
+            _doorFollowsKate = true;
+            Cut(_counter, (_kateGone - _leaveStart) + _ui.ReadingSeconds("mono.n1.3") + 0.6f);
+
+            yield return HoldUntilTake(_nod);
+            Transform hips = _kate.Bone(HumanBodyBones.Hips);
+            if (!body && hips != null) StartCoroutine(TurnTo(_bauica, hips.position, 0.5f));
+            yield return HoldUntilTake(_bauicaLooksBack);
+            if (!body && _roadAhead != null) StartCoroutine(TurnTo(_bauica, _roadAhead.position, 0.9f));
+            // The door moves with her hand; where her legs or hips reach the leaf, they push it on.
+            yield return HoldUntilTake(_doorPush);
+            StartCoroutine(SwingDoor(_swingOutAngle, _doorOpenSeconds, true));
+            yield return HoldUntilTake(_doorShut);
+            StartCoroutine(SwingDoor(0f, _doorShutSeconds));
+            yield return HoldUntilTake(_kateGone);
+            _ui.Say("speaker.bauica_thought", "mono.n1.3", _ui.ReadingSeconds("mono.n1.3") + 0.6f);
+            yield return HoldShot(_shotSeconds);
+            _doorFollowsKate = false;
+            _kate.Stop();
+            _kate.gameObject.SetActive(false);
+        }
+
+        private IEnumerator Cctv()
+        {
+            if (_cctvCamera == null) yield break;
+            StopHelpers();
+            SetDoor(0f);
+            _shot = null;
+            _shotStart = Time.time;
+            StartFeed();
+            // The recorder's own 4:3 picture, without the film bars.
+            _ui.SetCinematic(false);
+            if (_bauicaAlone != null) Place(_bauica, _bauicaAlone);
+            // A07 holds one pose here (toward the attendant); the last shot picks the take up later on.
+            if (_bauicaAlone != null && PlayBauica(_bauicaAloneTake, _bauicaAlone, _bauicaCctvPose)) _bauicaBody.Freeze(true);
+
+            // He walks to the shop front, looks up at the counter and says goodbye; she answers off
+            // screen. He turns to go just before the cut, so the last shot picks up his walk.
+            if (_attendantToShop.Length > 0)
+            {
+                Place(_attendant, _attendantToShop[0]);
+                Coroutine walk = StartCoroutine(Walk(_attendant, _attendantToShop, _walkSpeed, 1));
+                yield return walk;
+            }
+
+            if (_bauicaAlone != null) yield return Hold(0.2f);
+            if (_bauicaAlone != null && !_skipped) StartCoroutine(TurnTo(_attendant, _bauicaAlone.position, 0.5f));
+            yield return Hold(0.5f);
+            const string bye = "line.intro.attendant_bye";
+            float reading = _ui.ReadingSeconds(bye);
+            _micOn = true;
+            if (!_skipped) _ui.Say(AttendantSpeaker, bye, reading + 1.2f);
+            yield return Hold(reading * 0.85f);
+            _micOn = false;
+            if (!_skipped) _ui.Say("speaker.bauica", "line.intro.bauica_yes", 2.2f);
+            yield return Hold(0.7f);
+            if (_attendantAway.Length > 0) StartCoroutine(Walk(_attendant, _attendantAway, _walkSpeed));
+            yield return Hold(_cctvTail);
+
+            StopFeed();
+            _ui.SetCinematic(true);
+        }
+
+        private IEnumerator Alone()
+        {
+            StopHelpers();
+            Place(_bauica, _bauicaAlone);
+            bool body = _bauicaBody != null && _bauicaAloneTake.IsSet;
+            if (body && _bauicaBody.Current == _bauicaAloneTake)
+            {
+                // Same take as on CAM 02: jump to her watching him go (the cut hides the jump).
+                _bauicaBody.Seek(_bauicaAloneStart);
+                _bauicaBody.Freeze(false);
+            }
+            else if (body)
+            {
+                body = PlayBauica(_bauicaAloneTake, _bauicaAlone, _bauicaAloneStart);
+            }
+
+            Cut(_alone);
+            // He carries on from where CAM 02 left him and walks out of frame left.
+            if (_attendantOut.Length > 0) StartCoroutine(Walk(_attendant, _attendantOut, _walkSpeed));
+
+            // She watches him go, then stares ahead (previs v3); the title cuts in on the track out.
+            // With her body, A07 does both: Lia watches to her right, then looks back at the road.
+            yield return HoldShot(0.3f);
+            if (!body) StartCoroutine(Watch(_bauica, _attendant, 1.9f));
+            yield return HoldShot(2.3f);
+            if (!body && _roadAhead != null) StartCoroutine(TurnTo(_bauica, _roadAhead.position, 0.8f));
+            yield return HoldShot(_titleAt);
+            _titleOn = true;
+            _dim = _titleDim;
+            yield return HoldShot(_blackAt);
+            _black = true;
+            yield return HoldShot(_titleGoneAt);
+            _titleOn = false;
+            yield return HoldShot(_alone.Seconds);
+        }
+
+        /// <summary>
+        /// Plays a Bauica take on her cutscene body at <paramref name="anchor"/> and hides the grey
+        /// stand-in. False (stand-in kept, body hidden) when there is no body or the take is empty.
+        /// </summary>
+        private bool PlayBauica(MocapTake take, Transform anchor, float startSeconds)
+        {
+            if (_bauicaBody == null || take == null || !take.IsSet)
+            {
+                HideBauicaBody();
+                return false;
+            }
+
+            _bauicaBody.Play(take, anchor, startSeconds);
+            _bauica.gameObject.SetActive(false);
+            return true;
+        }
+
+        private void HideBauicaBody()
+        {
+            if (_bauicaBody == null) return;
+            _bauicaBody.Stop();
+            _bauicaBody.gameObject.SetActive(false);
+        }
+
+        private void Finish(bool placePlayer)
+        {
+            StopAllCoroutines();
+            _shot = null;
+            StopFeed();
+            if (_cameraKnown)
+            {
+                _camera.transform.SetPositionAndRotation(_cameraHomePos, _cameraHomeRot);
+                _camera.fieldOfView = _cameraHomeFov;
+                _camera.clearFlags = _cameraHomeClear;
+                _camera.backgroundColor = _cameraHomeBackground;
+                _camera.enabled = _cameraHomeEnabled;
+            }
+
+            if (_kate != null)
+            {
+                _kate.Stop();
+                _kate.gameObject.SetActive(false);
+            }
+
+            HideBauicaBody();
+            _doorFollowsKate = false;
+            SetDoor(0f);
+            _riding = false;
+            _sweeping = false;
+            if (_cast != null) _cast.SetActive(false);
+            _ui.SetCinematic(false);
+            _ui.SetSkipProgress(0f);
+            _dim = 0f;
+            _titleOn = false;
+            _black = true;
+            if (placePlayer && _playerStart != null) _player.PlaceAt(_playerStart.position, _playerStart.eulerAngles.y);
+            if (_locked)
+            {
+                _player.EndScripted();
+                _locked = false;
+            }
+
+            _running = false;
+        }
+
+        // ------------------------------------------------------------------ helpers
+
+        private void RememberRest()
+        {
+            if (_restKnown) return;
+            _restKnown = true;
+            if (_broom != null) _broomRest = _broom.localRotation;
+            if (_helmet != null)
+            {
+                _helmetOnHead = _helmet.localPosition;
+                _helmetOnHeadRot = _helmet.localRotation;
+            }
+
+            if (_book != null)
+            {
+                _bookRest = _book.localPosition;
+                _bookRestRot = _book.localRotation;
+            }
+
+            if (_swingDoorHinge != null)
+            {
+                _doorClosed = _swingDoorHinge.localRotation;
+                // Which way the closed leaf points from the hinge, in the hinge's own axes.
+                Renderer leaf = _swingDoorHinge.GetComponentInChildren<Renderer>();
+                if (leaf != null)
+                {
+                    Vector3 local = _swingDoorHinge.InverseTransformPoint(leaf.bounds.center);
+                    local.y = 0f;
+                    if (local.sqrMagnitude > 0.0001f) _doorLeafLocal = local.normalized;
+                }
+            }
+        }
+
+        /// <summary>Stops the moves of the last shot (people keep where they are).</summary>
+        private void StopHelpers()
+        {
+            StopAllCoroutines();
+            _micOn = false;
+        }
+
+        private void Cut(CameraMove move) => Cut(move, move.Seconds);
+
+        private void Cut(CameraMove move, float seconds)
+        {
+            _shot = move;
+            _shotStart = Time.time;
+            _shotSeconds = seconds;
+            ApplyCamera();
+        }
+
+        private void LateUpdate()
+        {
+            if (!_running) return;
+            if (_riding) FollowSeat();
+            if (_sweeping && _broom != null)
+                _broom.localRotation = _broomRest * Quaternion.Euler(0f, Mathf.Sin(Time.time * 5.2f) * 22f, 0f);
+            UpdatePen();
+            if (_doorFollowsKate) TurnDoor(Mathf.Min(Mathf.Max(_doorScripted, DoorClearance(_doorAngle)), _doorMaxAngle));
+            ApplyCamera();
+            if (_cctvOn && Time.time >= _nextFrame) GrabFrame();
+        }
+
+        private void FollowSeat()
+        {
+            if (_seat != null) _bauica.SetPositionAndRotation(_seat.position, _seat.rotation);
+        }
+
+        /// <summary>The shot's glide at this moment, with a hand-held drift on top (level horizon, no roll).</summary>
+        private void ApplyCamera()
+        {
+            if (_shot == null || _shot.From == null || _camera == null) return;
+            float u = Mathf.Clamp01((Time.time - _shotStart) / Mathf.Max(0.1f, _shotSeconds));
+            float e = Mathf.SmoothStep(0f, 1f, u);
+            Transform to = _shot.To != null ? _shot.To : _shot.From;
+            Vector3 pos;
+            if (_shot.Pivot != null)
+            {
+                Vector3 pivot = _shot.Pivot.position;
+                pos = pivot + Vector3.Slerp(_shot.From.position - pivot, to.position - pivot, e);
+            }
+            else
+            {
+                pos = Vector3.Lerp(_shot.From.position, to.position, e);
+            }
+
+            // An arc keeps its eye on the pivot; a glide turns from one framing to the other.
+            Quaternion rot = _shot.Pivot != null && (_shot.Pivot.position - pos).sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(_shot.Pivot.position - pos, Vector3.up)
+                : Quaternion.Slerp(_shot.From.rotation, to.rotation, e);
+            float t = Time.time * _handheldSpeed;
+            float Noise(float seed) => (Mathf.PerlinNoise(t, seed) - 0.5f) * 2f;
+            float amount = _shot.Handheld;
+            Vector3 drift = new Vector3(Noise(3.1f), Noise(17.7f), 0f) * (_handheldMetres * amount);
+            Quaternion sway = Quaternion.Euler(Noise(41.3f) * _handheldDegrees * amount, Noise(59.9f) * _handheldDegrees * amount, 0f);
+            _camera.transform.SetPositionAndRotation(pos + rot * drift, rot * sway);
+
+            // 35 mm on a full-frame sensor: the horizontal view stays the same on any screen.
+            float aspect = Mathf.Max(0.5f, _camera.aspect);
+            float halfH = Mathf.Atan(18f / _focalLength);
+            _camera.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(halfH) / aspect) * Mathf.Rad2Deg;
+        }
+
+        private void UpdatePen()
+        {
+            if (_pen == null) return;
+            if (_penHolder == PenHolder.Kate)
+            {
+                Transform hand = _kate.Bone(HumanBodyBones.RightHand);
+                Transform index = _kate.Bone(HumanBodyBones.RightIndexProximal);
+                if (hand == null || index == null) return;
+                Vector3 along = (index.position - hand.position).normalized;
+                Vector3 up = Vector3.Slerp(along, Vector3.down, 0.35f).normalized;
+                _pen.position = index.position + along * 0.01f + Vector3.down * 0.012f;
+                _pen.rotation = Quaternion.FromToRotation(Vector3.up, -up);
+            }
+            else if (_penHolder == PenHolder.Bauica && _bauicaHand != null)
+            {
+                Vector3 forward = _bauicaHand.forward;
+                Vector3 up = Vector3.Slerp(forward, Vector3.down, 0.45f).normalized;
+                _pen.position = _bauicaHand.position + Vector3.down * 0.012f;
+                _pen.rotation = Quaternion.FromToRotation(Vector3.up, -up);
+            }
+        }
+
+        private void LayPenOnBook()
+        {
+            _penHolder = PenHolder.None;
+            if (_pen == null || _book == null) return;
+            // Left lying on the page by her signature.
+            Vector3 by = _bauicaSignature != null ? _bauicaSignature.transform.position : _book.position;
+            _pen.position = by + new Vector3(-0.06f, 0.006f, -0.03f);
+            _pen.rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(0.35f, 0f, -1f).normalized);
+        }
+
+        /// <summary>Where Bauica's hand signs: just above the "Received by" line.</summary>
+        private Vector3 SignaturePoint()
+        {
+            Transform line = _bauicaSignature != null ? _bauicaSignature.transform : _kateSignature != null ? _kateSignature.transform : _book;
+            return line != null ? line.position + new Vector3(0.02f, 0.05f, 0.03f) : Vector3.zero;
+        }
+
+        private void AimArm(Vector3 handPosition)
+        {
+            if (_bauicaHand == null) return;
+            _bauicaHand.position = handPosition;
+            if (_handElbow == null) return;
+            Vector3 along = handPosition - _handElbow.position;
+            if (along.sqrMagnitude > 0.0001f) _bauicaHand.rotation = Quaternion.LookRotation(along.normalized, Vector3.up);
+        }
+
+        private IEnumerator MoveHand(Vector3 from, Vector3 to, float seconds)
+        {
+            seconds = Mathf.Max(0.05f, seconds);
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                AimArm(Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / seconds)));
+                yield return null;
+            }
+
+            AimArm(to);
+        }
+
+        private IEnumerator Scribble(Transform hand, float seconds)
+        {
+            Vector3 start = hand.position;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                AimArm(start + new Vector3(-0.05f * k, 0f, Mathf.Sin(k * Mathf.PI * 6f) * 0.006f));
+                yield return null;
+            }
+        }
+
+        private IEnumerator HelmetOff(float seconds)
+        {
+            if (_helmet == null || _helmetInHand == null) yield break;
+            Vector3 from = _helmet.localPosition;
+            Quaternion fromRot = _helmet.localRotation;
+            Vector3 lift = from + new Vector3(0f, 0.18f, 0.05f);
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / seconds);
+                Vector3 a = Vector3.Lerp(from, lift, k);
+                Vector3 b = Vector3.Lerp(lift, _helmetInHand.localPosition, k);
+                _helmet.localPosition = Vector3.Lerp(a, b, k);
+                _helmet.localRotation = Quaternion.Slerp(fromRot, _helmetInHand.localRotation, k);
+                yield return null;
+            }
+
+            _helmet.SetLocalPositionAndRotation(_helmetInHand.localPosition, _helmetInHand.localRotation);
+        }
+
+        /// <summary>Sets the angle the director asks for (positive swings out to the street).</summary>
+        private void SetDoor(float angle)
+        {
+            _doorScripted = angle;
+            TurnDoor(angle);
+        }
+
+        private void TurnDoor(float angle)
+        {
+            _doorAngle = angle;
+            if (_swingDoorHinge != null) _swingDoorHinge.localRotation = _doorClosed * Quaternion.Euler(0f, angle, 0f);
+        }
+
+        /// <summary>
+        /// Swings the door from where it is. <paramref name="pushed"/>: it moves at once and slows down,
+        /// like a door a hand shoves; otherwise it eases in and out (the spring hinge, or Bauica's hand).
+        /// </summary>
+        private IEnumerator SwingDoor(float toAngle, float seconds, bool pushed = false)
+        {
+            if (_swingDoorHinge == null) yield break;
+            float from = _doorAngle;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float u = t / seconds;
+                float k = pushed ? 1f - (1f - u) * (1f - u) * (1f - u) : Mathf.SmoothStep(0f, 1f, u);
+                SetDoor(Mathf.Lerp(from, toAngle, k));
+                yield return null;
+            }
+
+            SetDoor(toAngle);
+        }
+
+        /// <summary>
+        /// The least swing-out angle that keeps the leaf off Kate: a part of her touching the leaf's
+        /// inner face pushes it further, a part already past the leaf lets it close. float.MinValue
+        /// while nothing of her touches it.
+        /// </summary>
+        private float DoorClearance(float angle)
+        {
+            float need = float.MinValue;
+            if (_kate == null || !_kate.IsPlaying || _swingDoorHinge == null) return need;
+            Transform parent = _swingDoorHinge.parent;
+            Quaternion closed = (parent != null ? parent.rotation : Quaternion.identity) * _doorClosed;
+            Vector3 along = closed * _doorLeafLocal;
+            Vector3 opens = closed * (Quaternion.Euler(0f, 90f, 0f) * _doorLeafLocal);
+            Vector3 hinge = _swingDoorHinge.position;
+            foreach (var (from, to, radius) in DoorBody)
+            {
+                Transform a = _kate.Bone(from);
+                Transform b = _kate.Bone(to);
+                if (a == null || b == null) continue;
+                for (int i = 0; i <= 2; i++)
+                {
+                    Vector3 d = Vector3.Lerp(a.position, b.position, i * 0.5f) - hinge;
+                    if (d.y < -radius || d.y > _doorLeafSize.y + radius) continue;
+                    float x = Vector3.Dot(d, along);
+                    float z = Vector3.Dot(d, opens);
+                    float r = Mathf.Sqrt(x * x + z * z);
+                    if (r < 0.1f || r > _doorLeafSize.x + radius) continue;
+                    float phi = Mathf.Atan2(z, x) * Mathf.Rad2Deg;
+                    float margin = Mathf.Asin(Mathf.Min(1f, (DoorHalfThickness + radius) / r)) * Mathf.Rad2Deg;
+                    // Still inside the shop, or already past the leaf: no push.
+                    if (phi + margin <= 0f || phi > angle + margin) continue;
+                    need = Mathf.Max(need, phi + margin);
+                }
+            }
+
+            return need;
+        }
+
+        private static void Place(Transform who, Transform mark)
+        {
+            if (who != null && mark != null) who.SetPositionAndRotation(mark.position, mark.rotation);
+        }
+
+        private static IEnumerator Glide(Transform who, Transform from, Transform to, float seconds, bool easeOutOnly)
+        {
+            if (who == null || from == null || to == null) yield break;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float u = t / seconds;
+                float e = easeOutOnly ? 1f - (1f - u) * (1f - u) : Mathf.SmoothStep(0f, 1f, u);
+                who.SetPositionAndRotation(Vector3.Lerp(from.position, to.position, e), Quaternion.Slerp(from.rotation, to.rotation, e));
+                yield return null;
+            }
+
+            Place(who, to);
+        }
+
+        private static IEnumerator GlideLocal(Transform who, Vector3 from, Vector3 to, float seconds)
+        {
+            seconds = Mathf.Max(0.05f, seconds);
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                who.localPosition = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, t / seconds));
+                yield return null;
+            }
+
+            who.localPosition = to;
+        }
+
+        /// <summary>Walks along the marks from <paramref name="first"/> on, turning to face the way.</summary>
+        private static IEnumerator Walk(Transform who, Transform[] path, float speed, int first = 0)
+        {
+            if (who == null || path == null) yield break;
+            for (int i = first; i < path.Length; i++)
+            {
+                if (path[i] == null) continue;
+                Vector3 goal = path[i].position;
+                goal.y = who.position.y;
+                while ((goal - who.position).sqrMagnitude > 0.0004f)
+                {
+                    Vector3 step = Vector3.MoveTowards(who.position, goal, speed * Time.deltaTime);
+                    Vector3 dir = step - who.position;
+                    dir.y = 0f;
+                    if (dir.sqrMagnitude > 0.000001f)
+                        who.rotation = Quaternion.RotateTowards(who.rotation, Quaternion.LookRotation(dir.normalized), 360f * Time.deltaTime);
+                    who.position = step;
+                    yield return null;
+                }
+            }
+        }
+
+        /// <summary>The speed that walks the path in <paramref name="seconds"/>.</summary>
+        private static float PathSpeed(Vector3 start, Transform[] path, float seconds)
+        {
+            float length = 0f;
+            Vector3 at = start;
+            foreach (Transform mark in path)
+            {
+                if (mark == null) continue;
+                Vector3 p = mark.position;
+                p.y = at.y;
+                length += Vector3.Distance(at, p);
+                at = p;
+            }
+
+            return Mathf.Max(0.3f, length / Mathf.Max(0.5f, seconds));
+        }
+
+        private static IEnumerator TurnTo(Transform who, Vector3 point, float seconds)
+        {
+            if (who == null) yield break;
+            Vector3 dir = point - who.position;
+            dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) yield break;
+            Quaternion from = who.rotation;
+            Quaternion goal = Quaternion.LookRotation(dir.normalized, Vector3.up);
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                who.rotation = Quaternion.Slerp(from, goal, Mathf.SmoothStep(0f, 1f, t / seconds));
+                yield return null;
+            }
+
+            who.rotation = goal;
+        }
+
+        /// <summary>Keeps <paramref name="who"/> turned toward <paramref name="target"/> for a while.</summary>
+        private static IEnumerator Watch(Transform who, Transform target, float seconds)
+        {
+            if (who == null || target == null) yield break;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                Vector3 dir = target.position - who.position;
+                dir.y = 0f;
+                if (dir.sqrMagnitude > 0.0001f)
+                    who.rotation = Quaternion.RotateTowards(who.rotation, Quaternion.LookRotation(dir.normalized), 120f * Time.deltaTime);
+                yield return null;
+            }
+        }
+
+        private IEnumerator HoldShot(float seconds)
+        {
+            float wait = seconds - (Time.time - _shotStart);
+            if (wait > 0f) yield return Hold(wait);
+        }
+
+        private IEnumerator HoldUntilTake(float seconds)
+        {
+            float wait = seconds - _kate.Seconds;
+            if (wait > 0f) yield return Hold(wait);
+        }
+
+        /// <summary>Waits, unless the player holds the left button long enough to skip.</summary>
+        private IEnumerator Hold(float seconds)
+        {
+            for (float t = 0f; t < seconds && !_skipped; t += Time.deltaTime)
+            {
+                bool held = Mouse.current != null && Mouse.current.leftButton.isPressed;
+                _skipHeld = held ? _skipHeld + Time.deltaTime : 0f;
+                _ui.SetSkipProgress(_skipHeld / _skipHoldSeconds);
+                if (_skipHeld >= _skipHoldSeconds) _skipped = true;
+                yield return null;
+            }
+        }
+
+        // ------------------------------------------------------------------ CAM 02 and the title
+
+        private void StartFeed()
+        {
+            _cctvWasEnabled = _cctvCamera.enabled;
+            if (_cctvCamera.targetTexture == null)
+            {
+                _ownFeed = new RenderTexture(640, 480, 16);
+                _cctvCamera.targetTexture = _ownFeed;
+            }
+
+            RenderTexture src = _cctvCamera.targetTexture;
+            if (_held == null || _held.width != src.width || _held.height != src.height)
+            {
+                if (_held != null) _held.Release();
+                _held = new RenderTexture(src.width, src.height, 0);
+            }
+
+            _cctvCamera.enabled = true;
+            _nextFrame = 0f;
+            _cctvOn = true;
+        }
+
+        private void StopFeed()
+        {
+            if (!_cctvOn) return;
+            _cctvOn = false;
+            _micOn = false;
+            if (_cctvCamera != null)
+            {
+                _cctvCamera.enabled = _cctvWasEnabled;
+                if (_ownFeed != null && _cctvCamera.targetTexture == _ownFeed) _cctvCamera.targetTexture = null;
+            }
+
+            if (_ownFeed != null)
+            {
+                _ownFeed.Release();
+                _ownFeed = null;
+            }
+        }
+
+        /// <summary>A security recorder's frame rate: the picture only changes a few times a second.</summary>
+        private void GrabFrame()
+        {
+            _nextFrame = Time.time + 1f / _cctvFps;
+            if (_cctvCamera != null && _cctvCamera.targetTexture != null && _held != null)
+                Graphics.Blit(_cctvCamera.targetTexture, _held);
+        }
+
+        private void OnDestroy()
+        {
+            if (_held != null) _held.Release();
+            if (_ownFeed != null) _ownFeed.Release();
+            if (_grainTexture != null) Destroy(_grainTexture);
+        }
+
+        private void OnGUI()
+        {
+            // Drawn under the prototype UI, so subtitles and the letterbox stay on top.
+            GUI.depth = 10;
+            if (!_cctvOn && !_black && _dim <= 0f && !_titleOn) return;
+            if (Event.current.type != EventType.Repaint) return;
+            BuildStyles();
+            float w = Screen.width;
+            float h = Screen.height;
+
+            if (_cctvOn) DrawFeed(w, h);
+            if (_dim > 0f) Fill(new Rect(0f, 0f, w, h), new Color(0f, 0f, 0f, _dim));
+            if (_black) Fill(new Rect(0f, 0f, w, h), Color.black);
+            if (_titleOn) DrawTitle(w, h);
+            GUI.color = Color.white;
+        }
+
+        private void DrawFeed(float w, float h)
+        {
+            Fill(new Rect(0f, 0f, w, h), Color.black);
+            float fh = h;
+            float fw = h * 4f / 3f;
+            if (fw > w)
+            {
+                fw = w;
+                fh = w * 3f / 4f;
+            }
+
+            var frame = new Rect((w - fw) * 0.5f, (h - fh) * 0.5f, fw, fh);
+            if (_held != null)
+            {
+                GUI.color = new Color(0.82f, 0.92f, 0.84f);
+                GUI.DrawTexture(frame, _held, ScaleMode.ScaleAndCrop, false);
+            }
+
+            if (_grainTexture == null) BuildGrain();
+            GUI.color = new Color(1f, 1f, 1f, _grain);
+            float ox = Mathf.Floor(Time.time * _cctvFps) * 0.371f % 1f;
+            float oy = Mathf.Floor(Time.time * _cctvFps) * 0.613f % 1f;
+            GUI.DrawTextureWithTexCoords(frame, _grainTexture, new Rect(ox, oy, fw / 160f, fh / 160f));
+
+            GUI.color = Color.white;
+            float pad = fh * 0.04f;
+            GUI.Label(new Rect(frame.x + pad, frame.y + pad, fw - pad * 2f, fh * 0.08f), _localizer.Get("intro.cctv.stamp"), _osdStyle);
+            if (_micOn && Mathf.FloorToInt(Time.time * 2.5f) % 2 == 0)
+            {
+                var right = new GUIStyle(_osdStyle) { alignment = TextAnchor.UpperRight };
+                GUI.Label(new Rect(frame.x + pad, frame.y + pad, fw - pad * 2f, fh * 0.08f), _localizer.Get("intro.cctv.mic"), right);
+            }
+        }
+
+        private void DrawTitle(float w, float h)
+        {
+            GUI.color = _titleColor;
+            string title = _localizer.Get("title.game").ToUpperInvariant();
+            float titleH = _titleStyle.fontSize * 1.25f;
+            float y = h * 0.5f - titleH * 0.75f;
+            GUI.Label(new Rect(0f, y, w, titleH), title, _titleStyle);
+            y += titleH;
+            float tagH = _taglineStyle.fontSize * 1.6f;
+            GUI.Label(new Rect(0f, y, w, tagH), Spaced(_localizer.Get("intro.title.tagline")), _taglineStyle);
+            y += tagH;
+            GUI.Label(new Rect(0f, y, w, _estStyle.fontSize * 1.6f), Spaced(_localizer.Get("intro.title.est")), _estStyle);
+        }
+
+        private void BuildStyles()
+        {
+            int h = Screen.height;
+            if (_titleStyle == null || _titleStyle.fontSize != Mathf.RoundToInt(h * 0.13f))
+            {
+                _titleStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = Mathf.RoundToInt(h * 0.13f),
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter,
+                    wordWrap = false,
+                    clipping = TextClipping.Overflow,
+                };
+                _titleStyle.normal.textColor = Color.white;
+                _taglineStyle = new GUIStyle(_titleStyle) { fontSize = Mathf.RoundToInt(h * 0.032f) };
+                _estStyle = new GUIStyle(_titleStyle) { fontSize = Mathf.RoundToInt(h * 0.022f), fontStyle = FontStyle.Normal };
+                _osdStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = Mathf.Max(14, Mathf.RoundToInt(h * 0.03f)),
+                    fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.UpperLeft,
+                    wordWrap = false,
+                };
+                _osdStyle.normal.textColor = new Color(0.92f, 0.95f, 0.92f);
+            }
+        }
+
+        private void BuildGrain()
+        {
+            const int size = 128;
+            _grainTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Repeat,
+            };
+            var random = new System.Random(9032100);
+            var pixels = new Color32[size * size];
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                byte v = (byte)random.Next(0, 256);
+                pixels[i] = new Color32(v, v, v, (byte)random.Next(60, 256));
+            }
+
+            _grainTexture.SetPixels32(pixels);
+            _grainTexture.Apply();
+        }
+
+        private static void Fill(Rect rect, Color color)
+        {
+            GUI.color = color;
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+        }
+
+        /// <summary>"So they're clean" → "S O   T H E Y ' R E   C L E A N" (the previs title's small lines).</summary>
+        private static string Spaced(string text)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in text.ToUpperInvariant())
+            {
+                if (sb.Length > 0) sb.Append(' ');
+                sb.Append(c == ' ' ? "  " : c.ToString());
+            }
+
+            return sb.ToString();
+        }
+    }
+}

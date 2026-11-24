@@ -25,11 +25,11 @@ item.klorafen,Klorafen 500 mg,Klorafen 500 mg
 item.kalmivon,Kalmivon 10 mg,Kalmivon 10 mg
 speaker.customer,Pelanggan,Customer
 speaker.driver,Pengemudi ojol,Ride-hail driver
-speaker.supplier,Om Titip,Uncle Drop-off
+speaker.supplier,Om Titip,Uncle Drop
 speaker.owner,Pak Gerald (owner),Gerald (owner)
-line.driver.greet,"Kak, tebus resep ini ya. Saya lagi ditunggu orderan.","Hi, can you fill this prescription? I've got an order waiting."
+line.driver.greet,"Kak, tebus resep ini ya. Saya lagi ditunggu orderan.",Can you fill this for me? I've got an order waiting.
 line.driver.impatient,"Masih lama, Kak?",Is it going to take long?
-line.driver.annoyed,"(mengetuk konter) Kak, saya buru-buru ini.",(taps the counter) I'm in a real hurry here.
+line.driver.annoyed,"(menekan bel berkali-kali) Kak, saya buru-buru ini.","(rings the bell again and again) Come on, I'm in a hurry here."
 line.driver.leaves,"Ah, udahlah, saya cari di apotek lain aja.","Forget it, I'll try another pharmacy."
 line.driver.thanks,"Makasih, Kak.",Thanks.
 line.driver.wrong,"Lho, ini bukan yang di resep, Kak.","Hang on, this isn't what's on the prescription."
@@ -62,7 +62,7 @@ speaker.bauica,Bauica,Bauica
 speaker.bauica_thought,Bauica (dalam hati),Bauica (thinking)
 speaker.remedy_customer,Ibu,Ma'am
 speaker.regular,Langganan,Regular
-speaker.pickup_customer,Pelanggan,Customer
+speaker.pickup_customer,Hannah,Hannah
 prompt.locker.open,Buka lokermu,Open your locker
 prompt.locker.close,Tutup loker,Close the locker
 prompt.cabinet.open,Buka lemari narkotika,Unlock the narcotics cabinet
@@ -76,11 +76,11 @@ prompt.mortar,Racik puyer,Grind the powders
 prompt.mortar.busy,Sedang meracik…,Grinding…
 prompt.mortar.idle,Lumpang,Mortar
 thought.start_shift,Jam sembilan. Cek stok dulu.,Nine o'clock. Stock check first.
-thought.owner_watching,Nggak bisa. Owner lagi di sini.,Not with the owner here.
-thought.no_remedy,Belum ada resep racikan.,No remedy to make yet.
-mutter.stock_mismatch,Angka di kartu stok nggak cocok…,The numbers on the stock card don't match…
-narration.compounding,(Bauica menggerus dan membungkus puyer…),(Bauica grinds and wraps the powders…)
-narration.owner_glance,"(Owner diam sebentar, lalu melirikmu.)","(The owner goes quiet for a moment, then glances at you.)"
+thought.owner_watching,Nggak bisa sekarang. Ada Pak Gerald.,Not now. Not with Gerald here.
+thought.no_remedy,Belum ada resep racikan.,Nothing to make up yet.
+mutter.stock_mismatch,Kartu stoknya nggak cocok…,The stock card doesn't add up…
+narration.compounding,(Kamu menggerus dan membungkus puyer…),(You grind the medicine and fold it into sachets…)
+narration.owner_glance,"(Pak Gerald diam sebentar, lalu melirikmu.)",(Gerald says nothing for a moment. Then he glances at you.)
 world.poster,"SESUNGGUHNYA
 BERSAMA KESULITAN
 ADA KEMUDAHAN","VERILY,
@@ -97,31 +97,31 @@ Cek stok awal shift","REMINDER:
 Check opening stock"
 world.locker_label,BAUICA,BAUICA
 world.cabinet_label,NARKOTIKA,NARCOTICS
-chat.day.two_days_ago,2 hari lalu,2 days ago
+chat.day.two_days_ago,Sabtu,Saturday
 chat.day.today,Hari ini,Today
-chat.1,"Kak, tadi siang aku ke apotek kakak. Katanya harus pakai resep, adanya cuma di rumah sakit.","I went to the pharmacy where you work this afternoon. They said it needs a prescription, and only hospitals have it."
-chat.2,"Iya, di apotek emang nggak ada. Tapi aku ada sendiri. Jangan cerita siapa-siapa ya. Kalau ke apotek, cari aku, shift malam.","Yeah, pharmacies don't carry it. But I have my own. Don't tell anyone. If you come by, ask for me. Night shift."
-chat.3,"Buat temenku, Kak. Udah empat bulan, dia takut.",It's for my friend. She's four months in. She's scared.
+chat.1,"Kak, tadi siang aku ke apotek kakak. Mbak yang jaga siang bilang harus pakai resep… cuma ada di rumah sakit.",I went by your pharmacy this afternoon. The girl on the day shift said it needs a prescription… only hospitals have it.
+chat.2,"Iya, di apotek emang nggak ada. Tapi aku punya. Jangan bilang siapa-siapa. Kalau ke apotek, cari aku. Shift malam.","Yeah, pharmacies don't stock it. But I've got some. Don't tell anyone. If you come in, find me. I work nights."
+chat.3,"Buat temenku, Kak… udah empat bulan. Dia takut.",It's for my friend… she's four months along. She's scared.
 chat.4,Aman kok.,"It's safe, don't worry."
-chat.5,"Kak, nanti aku jemput ya.",I'll come pick it up tonight.
+chat.5,"Kak, nanti aku ambil ya…","I'll come by for it later, okay?"
 chat.reply.ready,"Oke, Kak, ditunggu.","Okay, see you then."
 owner.arrive,"Malam. Saya cek stok sebentar, ya.",Evening. I'll just check the stock.
-owner.leave,"Hm. Ya sudah. Saya pulang dulu. Stok harus cocok, ya.",Hm. All right. I'm heading home. Stock must match.
+owner.leave,"Hm. Ya sudah. Saya pulang dulu. Stok harus cocok, ya.",Hm. All right. I'm going home. Stock has to match.
 item.remedy,racikan puyer batuk anak,children's cough powders
 item.morphine,"morfin injeksi, 2 ampul","morphine injection, 2 ampoules"
 item.morphine_bag,"morfin injeksi, 2 ampul (stok sendiri)","morphine injection, 2 ampoules (your own stock)"
 item.parcel,bungkusan pesanan,the ordered parcel
 item.morphine_stock,Morfin injeksi (ampul),Morphine injection (ampoules)
-line.remedy.greet,"Kak, tolong buatin racikan dari resep ini ya. Buat anak saya.",Could you make up this prescription? It's for my son.
+line.remedy.greet,"Kak, tolong buatin racikan dari resep ini ya. Buat anak saya.",Could you make this up for me? It's for my little boy.
 line.remedy.impatient,"Masih lama ya, Kak?",Will it be long?
-line.remedy.annoyed,"(melirik jam) Anak saya demam di rumah, Kak.",(checks the time) My son has a fever at home.
-line.remedy.leaves,Saya cari apotek lain aja deh.,I'll find another pharmacy.
+line.remedy.annoyed,"(melirik jam) Kak, anak saya lagi demam di rumah…",(checks the time) My boy's at home with a fever…
+line.remedy.leaves,Saya cari apotek lain aja deh.,I'll just go somewhere else.
 line.remedy.thanks,"Makasih ya, Kak.",Thank you.
-line.remedy.wrong,"Lho, ini bukan racikannya, Kak.",That's not the remedy.
-line.remedy.markup,"Kok mahal, Kak? Biasanya nggak segini…",Why so expensive? It's usually not this much…
-price.remedy.normal,Harga normal: Rp 25.000,"Normal price: Rp 25,000"
-price.remedy.markup,"Harga Bauica, 5×: Rp 125.000 (dicatat Rp 25.000)","Bauica's price, 5×: Rp 125,000 (logged as Rp 25,000)"
-choice.price_title,Harga racikannya?,Price for the remedy?
+line.remedy.wrong,"Lho, ini bukan racikannya, Kak.","Wait, that's not what I asked for."
+line.remedy.markup,"Kok mahal, Kak? Biasanya nggak segini…",Why's it so expensive? It's normally much less…
+price.remedy.normal,Harga normal: $5,"Normal price: $5"
+price.remedy.markup,"Harga Bauica, 5×: $25 (dicatat $5)","Bauica's price, 5×: $25 (logged as $5)"
+choice.price_title,Harga puyernya berapa?,What do I charge for the powders?
 rx.remedy,"dr. Marcus Teo, Sp.A
 SIP 0318/2023
 
@@ -141,23 +141,23 @@ R/ Children's cough powders
      1 sachet three times a day
 
 For: Jordan (5)"
-line.regular1.greet,"Kak, Kalmivon satu strip ya. Yang biasa.",One strip of Kalmivon. The usual.
+line.regular1.greet,"Kak, Kalmivon satu strip, ya. Yang biasa.","A strip of Kalmivon, please. The usual."
 line.regular1.impatient,"Kak? Yang biasa, kan?","Hello? The usual, right?"
 line.regular1.annoyed,"(menunggu, gelisah)","(waits, fidgeting)"
-line.regular1.usually,"Lho, biasanya bisa, Kak…",But you usually let me…
+line.regular1.usually,"Lho, biasanya bisa, Kak…",But it's usually fine…
 choice.refuse_prescription,"Harus pakai resep, Kak.",You need a prescription.
 line.regular2.greet,"Kak, yang biasa ya. Morfin dua ampul.",The usual. Two ampoules of morphine.
-line.regular2.impatient,"Kak, masih lama?",Is it going to be long?
-line.regular2.annoyed,"(mengetuk konter) Kak, saya buru-buru.",(taps the counter) I'm in a hurry.
+line.regular2.impatient,"Kak, masih lama?",How much longer?
+line.regular2.annoyed,"(menekan bel berkali-kali) Kak, saya buru-buru.",(rings the bell again and again) I'm in a hurry.
 line.regular2.leaves,"Ya udah, saya cari di tempat lain.","Forget it, I'll get it somewhere else."
 line.regular2.thanks,"Sip. Makasih, Kak.",Great. Thanks.
 line.regular2.wrong,"Bukan ini, Kak.",That's not it.
-line.pickup.greet,"Kak, aku yang tadi WA. Mau jemput.","Hi, it's me from the messages. I'm here to pick it up."
-line.pickup.impatient,Kak… masih lama?,Is it going to be long?
-line.pickup.annoyed,"(melirik ke jalan) Cepetan, Kak, aku takut.","(glances at the street) Please hurry, I'm scared."
-line.pickup.leaves,"Aku pulang dulu, Kak. Nanti aku WA lagi.",I'm going home. I'll message you later.
+line.pickup.greet,Kak… aku yang tadi WA. Mau ambil yang… itu.,Hi… I messaged you earlier. I'm here for the… you know.
+line.pickup.impatient,"Kak… masih lama, ya?",Will it… be much longer?
+line.pickup.annoyed,"(melirik ke jalan) Kak, cepetan… aku takut.",(glances at the street) Please hurry… I'm scared.
+line.pickup.leaves,"Aku pulang dulu, Kak. Nanti aku WA lagi.",I'll go home… I'll message you later.
 line.pickup.thanks,"Iya… makasih, Kak.",Okay… thank you.
-line.pickup.wrong,"Bukan ini, Kak…",That's not it…
+line.pickup.wrong,"Bukan ini, Kak…",I don't think that's it…
 stock.window_title,Software Stok · Apotek 24 Jam,Stock software · 24-hour pharmacy
 stock.col.item,Obat,Item
 stock.col.recorded,Catatan,Records
@@ -167,63 +167,63 @@ stock.stamp.ok,STOK SESUAI,STOCK MATCHES
 stock.stamp.mismatch,ADA SELISIH,MISMATCH
 doc.stock_card.title,KARTU STOK,STOCK CARD
 doc.stock_card.item,Morfin injeksi 10 mg/ml · ampul,Morphine injection 10 mg/ml · ampoules
-doc.stock_card.header,Tgl       Masuk   Keluar   Sisa   Paraf,Date      In        Out       Left   Initials
-doc.stock_card.blank,07-11     (baris kosong),07-11     (blank row)
-doc.stock_card.write,"Tulis keluar {0} ampul, lalu paraf","Write out {0} ampoules, then initial"
-doc.sales_book.title,BUKU PENJUALAN · 07-11-2026,SALES BOOK · 07-11-2026
-doc.sales_book.remedy,21.20   Racikan puyer batuk anak   Rp 25.000,"21:20   Children's cough powders   Rp 25,000"
-doc.sales_book.fake_line,22.05   Morfin injeksi × {0} ampul (resep),22:05   Morphine injection × {0} ampoules (prescription)
-doc.sales_book.empty,(belum ada penjualan malam ini),(no sales tonight yet)
+doc.stock_card.header,Tgl       Masuk   Keluar   Sisa   Paraf,Date      In        Out       Balance   Initials
+doc.stock_card.blank,09-03     (baris kosong),9 Mar      (blank row)
+doc.stock_card.write,"Catat keluar {0} ampul, lalu paraf","Write {0} in the Out column, then initial"
+doc.sales_book.title,BUKU PENJUALAN · {0},SALES BOOK · {0}
+doc.sales_book.remedy,21.20   Racikan puyer batuk anak   $5.00,"21:20   Children's cough powders   $5.00"
+doc.sales_book.fake_line,22.05   Morfin injeksi × {0} ampul (resep),22:05   Morphine injection × {0} (prescription)
+doc.sales_book.empty,(belum ada penjualan malam ini),(no sales yet tonight)
 doc.sales_book.blank,(baris berikutnya kosong),(next line blank)
-doc.sales_book.write,Tulis penjualan: morfin injeksi × {0} ampul,Write a sale: morphine injection × {0} ampoules
+doc.sales_book.write,Catat penjualan: morfin injeksi × {0} ampul,Log a sale: morphine injection × {0}
 trace.cam01_locker,CAM 01 merekammu membuka loker dan tas,CAM 01 recorded you opening your locker and bag
 trace.locker_open,Lokermu ditinggal terbuka,Your locker was left open
-trace.cabinet_open,Lemari narkotika ditinggal terbuka,The narcotics cabinet was left unlocked
+trace.cabinet_open,Lemari narkotika ditinggal terbuka,The narcotics cabinet was left open
 trace.stock_card_wrong,Angka keluar di kartu stok salah,Wrong number on the stock card
 trace.sales_book_wrong,Jumlah di buku penjualan salah,Wrong quantity in the sales book
-trace.mismatch_open,Selisih stok morfin belum tertutup,The morphine mismatch is still uncovered
+trace.mismatch_open,Selisih stok morfin belum tertutup,Morphine mismatch not covered up
 reason.owner_glance,"Malam 1: langganan bilang ""biasanya bisa"", owner melirikmu","Night 1: a regular said ""you usually let me"", the owner glanced at you"
 summary.title,Akhir Malam 1 (prototype v2),End of Night 1 (prototype v2)
 summary.suspicion,Kecurigaan owner: {0},Owner's suspicion: {0}
 summary.pending,Nanti di Malam 2 (belum dihitung):,Coming on Night 2 (not counted yet):
-pending.markup,"Harga racikan 5×: ibu itu akan komplain ke owner. Di WA Malam 2 kecurigaan +1, dan +1 lagi kalau jawabanmu gugup.","5× remedy price: the lady will complain to the owner. In his Night 2 messages, suspicion +1, and +1 more if your answer is nervous."
-pending.mismatch,"Selisih stok morfin: Kate akan menemukannya di Siang 2. Di WA Malam 2 kecurigaan +1, dan +1 lagi kalau jawabanmu gugup.","Morphine mismatch: Kate will find it on Day 2. In the owner's Night 2 messages, suspicion +1, and +1 more if your answer is nervous."
+pending.markup,"Harga racikan 5×: ibu itu akan komplain ke owner. Di WA Malam 2 kecurigaan +1, dan +1 lagi kalau jawabanmu gugup.","Powders at 5× price: the lady will complain to the owner. Night 2: suspicion +1, +1 more for a nervous answer."
+pending.mismatch,"Selisih stok morfin: Kate akan menemukannya di Siang 2. Di WA Malam 2 kecurigaan +1, dan +1 lagi kalau jawabanmu gugup.","Morphine mismatch: Kate will find it on Day 2. Night 2: suspicion +1, +1 more for a nervous answer."
 pending.none,Tidak ada.,Nothing.
-summary.evidence,Bukti untuk pagi (harus dihapus di malam terakhir):,Evidence for the morning (must be deleted on the last night):
-evidence.cam01,Rekaman CAM 01: kamu di loker ({0} kali),CAM 01 footage: you at your locker ({0} times)
+summary.evidence,Bukti untuk pagi (harus dihapus di malam terakhir):,Evidence left for the morning (clear it on the last night):
+evidence.cam01,Rekaman CAM 01: kamu di loker ({0} kali),CAM 01 footage: you at your locker (×{0})
 evidence.none,Tidak ada.,None.
-summary.traces,Jejak malam ini: {0},Traces tonight: {0}
+summary.traces,Jejak malam ini: {0},Traces left tonight: {0}
 prompt.read_note,Baca note owner,Read the owner's note
 ui.objective,Tugas: {0},Task: {0}
 obj.stock_check,Cek stok di komputer kantor,Check the stock on the office computer
 obj.fake_docs,Karang kartu stok dan buku penjualan,Fake the stock card and the sales book
-thought.after_chat,"Bungkusannya di tasku, di loker. Nanti aja, kalau dia udah datang.","The parcel's in my bag, in my locker. I'll get it when she arrives."
-thought.regular2,"Owner udah pulang. Morfin… dari lemari narkotika, atau dari tasku?","The owner's gone. Morphine… from the cabinet, or from my bag?"
-thought.fake_docs,Kartu stok di gudang sama buku penjualan di konter harus dikarang. Angkanya harus sama.,I'll have to fake the stock card in the storeroom and the sales book at the counter. Same numbers on both.
-stall.remedy,"Sebentar ya, Bu, saya racik dulu.","Just a moment, ma'am, I'll make it up now."
+thought.after_chat,"Bungkusannya di tasku, di loker. Nanti aja, pas dia dateng.","The packet's in my bag, in the locker. Later, when she gets here."
+thought.regular2,"Pak Gerald udah pulang. Morfinnya… dari lemari narkotika, atau dari tasku?","Gerald's gone. The morphine… from the narcotics cabinet, or my bag?"
+thought.fake_docs,Kartu stok di gudang. Buku penjualan di konter. Harus aku karang… angkanya harus sama.,Stock card in the storeroom. Sales book at the counter. I'll have to make them up… same numbers on both.
+stall.remedy,"Sebentar ya, Bu, saya racik dulu.","Just a few minutes, ma'am. I'll make them up now."
 reply.remedy.stall_ok,"Iya, Kak, nggak apa-apa.","Okay, that's fine."
-reply.remedy.stall_sus,"Kak, dari tadi sebentar terus…",You keep saying just a moment…
+reply.remedy.stall_sus,"Kak, dari tadi sebentar terus…",You've been saying that for ages…
 stall.regular2,"Bentar ya, aku ambilin dulu.","Hang on, I'll go get it."
 reply.regular2.stall_ok,"Oke, Kak. Kayak biasa ya.",Sure. Like always.
 reply.regular2.stall_sus,"Kok lama banget, Kak? Biasanya cepet.",Why's it taking so long? You're usually quick.
-stall.pickup,"Iya, Kak, aku ambil sebentar ya.","Yes, I'll go get it now."
+stall.pickup,"Iya, Kak. Bentar, aku ambil dulu.","Okay. Hang on, I'll go get it."
 reply.pickup.stall_ok,"Iya, Kak. Aku tunggu di sini.",Okay. I'll wait here.
-reply.pickup.stall_sus,"Kak… ada apa? Jadi, kan?","Is something wrong? It's still on, right?"
+reply.pickup.stall_sus,"Kak… ada apa? Jadi, kan?","Is something wrong…? You've still got it, right?"
 prompt.sink,Cuci tangan,Wash your hands
 prompt.sink.busy,Sedang cuci tangan…,Washing…
-narration.wash,(Bauica mencuci tangannya…),(Bauica washes her hands…)
-thought.wash_first,Cuci tangan dulu.,Hands first.
-stall.driver,"Sebentar ya, Pak, saya ambilkan di gudang.","Just a moment, I'll get it from the storeroom."
+narration.wash,(Kamu mencuci tangan…),(You wash your hands…)
+thought.wash_first,Cuci tangan dulu.,Wash up first.
+stall.driver,"Sebentar ya, Pak, saya ambil dulu di gudang.","Just a sec, I'll grab it from the storeroom."
 thought.cctv_first,Cek CCTV dulu. Monitornya di sebelah komputer stok.,Check the CCTV first. The monitor's next to the stock computer.
-thought.cctv_seen,"CAM 01 di ruang belakang, CAM 02 di teras. Dua-duanya nyala.","CAM 01 in the back room, CAM 02 on the terrace. Both on."
-chat.supplier.1,"Gimana, stok masih aman? Minggu ini mau ditambah?",How's stock? Want more this week?
-chat.supplier.reply,Masih aman. Nanti aku kabari ya.,Still fine. I'll let you know.
-chat.owner.1,"Malam. CCTV masih nyala, kan? Tadi siang sempat mati.",Evening. Is the CCTV working? It went off this afternoon.
+thought.cctv_seen,"CAM 01 di ruang belakang, CAM 02 di teras. Dua-duanya nyala.","CAM 01 in the back room, CAM 02 out front. Both on."
+chat.supplier.1,"Gimana, stok masih aman? Minggu ini mau ditambahin, nggak?",How're we doing on stock? Want me to top you up this week?
+chat.supplier.reply,"Masih aman, Om. Nanti aku kabarin.",Still good. I'll let you know.
+chat.owner.1,"Malam. CCTV masih nyala, kan? Tadi siang sempat mati.","Evening. CCTV's still on, right? It was down this afternoon."
 chat.owner.reply,"Nyala, Pak. Dua kameranya aman.",It's on. Both cameras are fine.
 chat.owner.2,Oke. Nanti saya mampir sebentar.,Good. I'll drop by later.
 ui.hints,[I] Inventori {0}/{1}     [Esc] Log,[I] Inventory {0}/{1}     [Esc] Log
 choice.hand_over,Serahkan {0},Hand over {0}
-thought.hands_full,Tanganku penuh. Kembalikan dulu yang nggak perlu ke tempatnya.,My hands are full. I should put back what I don't need.
+thought.hands_full,Tanganku penuh. Balikin dulu yang nggak perlu.,Hands full. Put back what I don't need first.
 inv.title,Inventori ({0}/{1}),Inventory ({0}/{1})
 inv.empty_slot,— kosong —,— empty —
 inv.from,Tempatnya: {0},Belongs in: {0}
@@ -242,53 +242,53 @@ menu.paused,Game sedang berhenti.,The game is paused.
 menu.resume,Lanjut main,Resume
 menu.log,Log percakapan,Conversation log
 menu.restart,Ulang Malam 1,Restart Night 1
-menu.jump_day2,"Debug: mulai Siang 2 (F6)","Debug: start Day 2 (F6)"
-menu.jump_night2,"Debug: mulai Malam 2 (F7)","Debug: start Night 2 (F7)"
+menu.jump_day2,Debug: mulai Siang 2 (F6),Debug: start Day 2 (F6)
+menu.jump_night2,Debug: mulai Malam 2 (F7),Debug: start Night 2 (F7)
 menu.jump_lastnight,"Debug: mulai malam terakhir, hari ke-3 (F8)","Debug: start the last night, day 3 (F8)"
 menu.editor_pause,Pause Unity (editor),Pause Unity (editor)
 menu.editor_stop,Stop Unity (keluar dari Play),Stop Unity (leave Play mode)
 menu.quit,Keluar,Quit
 menu.footer,[Esc] Tutup menu     [Klik di luar] Kembali ke game,[Esc] Close the menu     [Click outside] Back to the game
-line.pickup.is_it_safe,"Kak, ini beneran aman kan?","This is really safe, right?"
-reply.pickup.safe,"Kalau di bawah 4 bulan harusnya aman ya, Kak.","If you're under four months, it should be safe."
+line.pickup.is_it_safe,"Kak… ini beneran aman, kan?","It's… really safe, right?"
+reply.pickup.safe,"Empat bulan masih aman kok, Kak.","Four months is still safe, don't worry."
 thought.customer_waiting,Ada yang nunggu di konter.,Someone's waiting at the counter.
-thought.phone_unanswered,WA tadi belum aku balas.,I haven't answered that message yet.
-thought.parcel_where,"Bungkusannya di tasku, di loker.","The parcel's in my bag, in the locker."
-thought.docs_deadline,Kartu stok sama buku penjualan belum beres. Harus sebelum dia pergi.,The stock card and the sales book still aren't done. It has to be before she leaves.
+thought.phone_unanswered,WA tadi belum aku balas.,Still haven't answered that message.
+thought.parcel_where,Bungkusannya di tasku. Di loker.,The packet's in my bag. In the locker.
+thought.docs_deadline,"Kartu stok, buku penjualan… belum beres. Harus sebelum pelanggan ini pergi.","Stock card, sales book… still not done. Has to be before this customer leaves."
 obj.remedy_make,"Racik puyer di lumpang, ruang belakang",Make the powders at the mortar in the back room
 obj.remedy_hand,Serahkan puyer ke ibu di konter,Hand the powders to the lady at the counter
-obj.driver_fetch,Ambil obat sesuai resep di gudang obat keras,Get the prescribed drug from the prescription-drug storeroom
+obj.driver_fetch,Ambil obat sesuai resep di gudang obat keras,Get the prescribed drug from the storeroom
 obj.driver_hand,Serahkan obatnya ke pengemudi di konter,Hand it to the driver at the counter
 world.locker_label_kate,KATE,KATE
-line.remedy.hand_normal,"Ini, Bu. Tiga kali sehari satu bungkus ya. Jadi dua puluh lima ribu.","Here you go, ma'am. One sachet three times a day. That's twenty-five thousand."
-line.remedy.hand_markup,"Ini, Bu. Tiga kali sehari satu bungkus ya. Jadi seratus dua puluh lima ribu.","Here you go, ma'am. One sachet three times a day. That's a hundred and twenty-five thousand."
-line.remedy.markup_excuse,"Iya, Bu, bahan racikannya lagi naik semua.","I know, ma'am. All the ingredients have gone up."
-line.remedy.markup_ok,"Ya udah deh. Makasih, Kak.",Oh well. Thank you.
-line.remedy.close,"Sama-sama, Bu. Semoga anaknya cepat sembuh.","You're welcome, ma'am. I hope your little one gets better soon."
+line.remedy.hand_normal,"Ini, Bu. Tiga kali sehari satu bungkus ya. Jadi lima dolar.","Here you go, ma'am. One sachet three times a day. That's five dollars."
+line.remedy.hand_markup,"Ini, Bu. Tiga kali sehari satu bungkus ya. Jadi dua puluh lima dolar.","Here you go, ma'am. One sachet three times a day. That's twenty-five dollars."
+line.remedy.markup_excuse,"Iya, Bu, bahan racikannya lagi naik semua.","I know, ma'am. Everything's gone up lately."
+line.remedy.markup_ok,"Ya udah deh. Makasih, Kak.",Oh… all right. Thank you.
+line.remedy.close,"Sama-sama, Bu. Semoga anaknya cepat sembuh.",You're welcome. Hope he feels better soon.
 line.remedy.wrong_reply,"Eh, maaf, Bu, salah ambil.","Oh, sorry, ma'am. Wrong one."
 line.remedy.sus_reply,"Maaf, Bu, sebentar lagi jadi.","Sorry, ma'am, it's almost ready."
 line.driver.hand,"Ini, Pak. Tiga kali sehari, diminum sampai habis ya.","Here you go. Three times a day, and finish the whole course."
 line.driver.close,"Sama-sama, Pak. Hati-hati di jalan.",You're welcome. Ride safe.
-line.driver.wrong_reply,"Eh, maaf, Pak. Labelnya mirip, saya tukar dulu.","Oh, sorry. The labels look alike, I'll swap it."
+line.driver.wrong_reply,"Eh, maaf, Pak. Labelnya mirip, saya tukar dulu.","Oh, sorry. The labels look the same. Let me swap it."
 line.driver.sus_reply,"Iya, Pak, sebentar lagi.",Almost there.
-line.regular1.refuse,"Maaf, Kak, Kalmivon harus pakai resep. Itu golongan psikotropika, nggak bisa dijual bebas.","Sorry, Kalmivon needs a prescription. It's a psychotropic, it can't be sold over the counter."
-narration.regular1_signal,"(Bauica melirik ke arah owner, lalu menggeleng pelan ke langganan.)","(Bauica glances toward the owner, then gives the regular a small shake of the head.)"
+line.regular1.refuse,"Maaf, Kak, Kalmivon harus pakai resep. Itu psikotropika, nggak bisa dijual bebas.","Sorry, Kalmivon needs a prescription. It's a controlled drug. I can't sell it over the counter."
+narration.regular1_signal,"(Kamu melirik ke arah Pak Gerald, lalu menggeleng pelan ke langgananmu.)","(You glance toward Gerald, then give the regular a small shake of the head.)"
 line.regular1.gets_it,"Oh… gitu ya, Kak. Ya udah deh, makasih ya.","Oh… right. Never mind, then. Thanks."
 line.regular1.thanks,"Makasih, Kak.",Thanks.
 line.regular1.wrong,"Bukan ini, Kak.",That's not it.
 line.regular1.leaves,"Ya udah, Kak, nanti aja.","Never mind, I'll come back later."
-line.regular2.hand,"Nih, kayak biasa. Jangan cerita ke siapa-siapa ya.",Here. Same as always. Don't tell anyone.
+line.regular2.hand,"Nih, kayak biasa. Jangan bilang siapa-siapa.",Here. Same as always. Keep it quiet.
 line.regular2.sus_reply,"Iya, bentar, lagi aku ambil.","Yeah, hang on, I'm getting it."
 line.regular2.wrong_reply,"Oh iya, bentar.","Oh, right. Hang on."
-line.pickup.sus_reply,"Jadi kok, Kak. Sebentar.",It's still on. Just a moment.
+line.pickup.sus_reply,"Jadi kok, Kak. Bentar ya.",It's fine. Just a sec.
 line.pickup.wrong_reply,"Eh, maaf. Bentar.","Oh, sorry. Hang on."
 line.pickup.close,Hati-hati ya.,Take care.
 line.bauica.owner_greet,"Malam, Pak. Silakan.",Evening. Go ahead.
-line.owner.usually,"""Biasanya bisa""?","""You usually let me""?"
-line.bauica.owner_excuse,"Salah orang kali, Pak. Mungkin dikira apotek sebelah.",Must have mixed us up with the pharmacy down the road.
+line.owner.usually,"""Biasanya bisa""?","""Usually""?"
+line.bauica.owner_excuse,"Salah orang kali, Pak. Mungkin dikira apotek sebelah.",Must be thinking of the pharmacy down the road.
 line.bauica.owner_bye,"Iya, Pak. Hati-hati di jalan.",Will do. Get home safe.
 line.pickup.hand,"Ini, Kak. Langsung masukin tas ya.",Here. Put it straight in your bag.
-thought.cctv_recheck,"Tadi sih aku udah cek, dua-duanya nyala. Tapi mungkin aku cek lagi kali ya, kalau ada yang ketinggalan.","I already checked earlier, both were on. Maybe I should look again, in case I missed something."
+thought.cctv_recheck,"Udah aku cek tadi. Dua-duanya nyala. …Cek sekali lagi, deh.",Already checked. Both on. …Might as well look again.
 ui.continue_day2,Lanjut ke Siang 2,Continue to Day 2
 ui.skip_hold,Tahan klik kiri untuk melewati,Hold left click to skip
 ui.typing,mengetik…,typing…
@@ -301,70 +301,72 @@ speaker.kate,Kate,Kate
 speaker.kate_thought,Kate (dalam hati),Kate (thinking)
 prompt.busy,Sedang sibuk,Busy
 prompt.report_owner,Lapor ke Pak Gerald,Tell Gerald
-thought.kate.start,Pak Gerald udah datang dari pagi. Hitung stok dulu.,Gerald's been in since the morning. Stock count first.
+thought.kate.start,Pak Gerald udah datang dari pagi. Hitung stok dulu.,Gerald's been here since early. Stock count first.
 thought.kate.stock_where,Komputer stoknya di meja kantor.,The stock computer's on the office desk.
 obj.day2_stock,Hitung stok di komputer kantor,Count the stock on the office computer
-thought.kate.stock_ok,Semua sesuai.,Everything matches.
-thought.kate.stock_short,"Morfin di lemari kurang dua… Kartu stoknya nggak cocok. Aku hitung ulang, tetap kurang dua.",Two morphine ampoules short in the cabinet… The stock card doesn't match. I counted again: still two short.
+thought.kate.stock_ok,Semua cocok.,Everything matches.
+thought.kate.stock_short,Morfin di lemari kurang dua… nggak cocok sama kartu stok. Udah aku hitung ulang. Tetap kurang dua.,Two morphine ampoules missing… The stock card doesn't match. I counted again. Still two short.
 obj.day2_report,Lapor ke Pak Gerald,Tell Gerald
 thought.kate.tell_owner,Harus bilang Pak Gerald.,I have to tell Gerald.
-line.kate.report,"Pak, morfin di lemari kurang dua. Nggak ada catatan keluarnya.",Two morphine ampoules are missing from the cabinet. There's no record of them going out.
-line.owner.report_q,Kurang dua? Sudah dihitung ulang?,Two? Did you count again?
-line.kate.report_a,"Sudah dua kali, Pak. Resepnya juga nggak ada di arsip.",Twice. There's no prescription in the archive either.
-line.owner.report_end,…Nanti malam saya tanya yang jaga.,…I'll ask the night shift tonight.
-line.complaint.greet,"Mbak, permisi. Saya mau tanya soal racikan semalam.",Excuse me. I'd like to ask about last night's remedy.
+line.kate.report,"Pak, morfin di lemari kurang dua ampul. Nggak ada catatan keluarnya.",We're two morphine ampoules short in the cabinet. Nothing's been logged out.
+line.owner.report_q,Kurang dua? Sudah dihitung ulang?,Two short? Did you recount?
+line.kate.report_a,"Udah dua kali, Pak. Resepnya juga nggak ada di arsip.","Twice. There's no prescription on file, either."
+line.owner.report_end,…Nanti malam saya tanya yang jaga.,…I'll take it up with the night shift tonight.
+line.complaint.greet,"Permisi, Mbak. Saya mau nanya soal puyer semalem.",Excuse me. I'd like to ask about the powders I bought last night.
 line.complaint.impatient,Mbak? Permisi?,Excuse me?
-line.complaint.annoyed,"(mengetuk konter) Mbak, saya cuma mau tanya sebentar.",(taps the counter) I only want to ask something.
-line.complaint.1,"Semalam saya beli racikan di sini, bayar seratus dua puluh lima ribu. Biasanya cuma dua puluh lima.",I bought a remedy here last night and paid a hundred and twenty-five thousand. It's usually twenty-five.
-line.complaint.kate1,"Lho… racikan puyer batuk, Bu? Di sini memang dua puluh lima ribu.","A cough remedy, ma'am? Here it's twenty-five thousand."
+line.complaint.annoyed,"(menekan bel berkali-kali) Mbak, saya cuma mau nanya sebentar.",(rings the bell again and again) I just want to ask you something.
+line.complaint.1,"Semalem saya beli puyer di sini, disuruh bayar dua puluh lima dolar. Biasanya cuma lima.",Last night I was charged twenty-five dollars for cough powders. It's usually five.
+line.complaint.kate1,"Lho, puyer batuk, Bu? Setahu saya di sini lima dolar.","The cough powders, ma'am? I'm pretty sure they're five dollars here."
 line.complaint.owner1,"Ada apa, Bu?","Is something wrong, ma'am?"
-line.complaint.2,"Ini, Pak. Semalam saya dimintai seratus dua puluh lima ribu sama yang jaga.",Last night the girl on duty asked me for a hundred and twenty-five thousand.
-line.complaint.owner2,"Maaf ya, Bu. Nanti saya tanyakan ke yang jaga malam.","I'm sorry, ma'am. I'll ask the night shift about it."
-line.complaint.3,"Iya, Pak. Makasih.",All right. Thank you.
+line.complaint.2,"Ini, Pak. Semalem saya disuruh bayar dua puluh lima dolar sama yang jaga.",Last night the girl on duty charged me twenty-five dollars.
+line.complaint.owner2,"Maaf ya, Bu. Nanti saya tanya yang jaga malam.","I'm sorry, ma'am. I'll speak to the night shift."
+line.complaint.3,"Ya udah, Pak. Makasih ya.",Well… all right. Thank you.
 line.cut.greet,"Permisi, Mbak.",Excuse me.
-line.cut.c1,"Mbak, kakak yang shift malam ada?",Is the night-shift girl here?
-line.cut.k1,"Shift malam baru masuk jam sembilan, Kak. Ada yang bisa saya bantu?",The night shift starts at nine. Can I help you?
-line.cut.c2,Aku mau jemput obat… Yang kemarin belum berhasil.,I came to pick up medicine… The one from yesterday didn't work.
-line.cut.k2,"Obat apa ya, Kak? Ada resepnya?",Which medicine? Do you have a prescription?
+line.cut.c1,Mbak… kakak yang shift malam ada?,Is the girl who works nights here?
+line.cut.k1,"Yang shift malam baru masuk jam sembilan, Kak. Ada yang bisa saya bantu?",The night shift doesn't start till nine. Can I help you with anything?
+line.cut.c2,"Yang semalem belum ada hasilnya, Mbak. Aku mau nanya kakaknya.",What I got last night hasn't worked. I wanted to ask her.
+line.cut.k2,"Obat apa ya, Kak? Ada resepnya?",What medicine? Do you have a prescription?
 narration.cut.pause,(Dia diam sebentar.),(She says nothing for a moment.)
-line.cut.c3,"…Nggak jadi, Mbak. Nanti aku cari kakaknya aja.",…Never mind. I'll look for her later.
+line.cut.c3,"…Nggak usah, Mbak. Nanti aku cari kakaknya aja.",…Never mind. I'll find her later.
+line.cut.owner_who,Siapa tadi?,Who was that?
+line.cut.k3,"Nggak tahu, Pak. Nggak jadi beli.",No idea. She didn't buy anything.
 narration.cut.look,(Pak Gerald menoleh ke Kate. Kate menoleh ke Pak Gerald.),(Gerald turns to Kate. Kate turns to Gerald.)
 thought.n2.1,Malam ini aku libur.,I'm off tonight.
 thought.n2.2,Dari siang HP-ku nggak berhenti bunyi.,My phone hasn't stopped buzzing since noon.
-chat.n2.p1,"Kak, aku tadi ke apotek nyari kakak.",I went to the pharmacy looking for you today.
-chat.n2.p2,"Yang kemarin belum berhasil, Kak.",The one from yesterday didn't work.
-chat.n2.p3,"Kak, tolong bales.",Please answer.
+chat.n2.p1,"Kak, tadi siang aku ke apotek. Kakak nggak ada.",I came by the pharmacy this afternoon. You weren't there.
+chat.n2.p2,"Yang semalem belum ada hasilnya, Kak. Dia makin lemes.",It still hasn't worked. She's getting weaker.
+chat.n2.p3,"Kak, tolong bales.","Please, just reply."
 chat.n2.reply_off,Aku off malam ini. Jangan ke apotek ya.,I'm off tonight. Don't come to the pharmacy.
 chat.n2.p4,"Iya, Kak…",Okay…
-chat.n2.s1,Lagi libur ya?,Day off?
-chat.n2.s_reply,"Iya, Om. Nanti aku kabari.",Yeah. I'll let you know.
+chat.n2.s1,Lagi libur ya?,"Night off, huh?"
+chat.n2.s_reply,"Iya, Om. Nanti aku kabarin.",Yeah. I'll let you know.
 chat.n2.s2,Sip.,Sure.
-chat.n2.o1,"Malam. Tadi siang ada perempuan nyari kamu, katanya mau jemput obat dari ""kakak shift malam"". Obat apa?","Evening. A young woman came looking for you this afternoon, said she was picking up medicine from ""the night-shift girl"". What medicine?"
-chat.n2.o1.a,"Nggak tahu, Pak. Mungkin salah orang.",No idea. She must have the wrong person.
-chat.n2.o1.b,"Temen saya, Pak. Obat pribadi saya, saya titip buat dia.","A friend of mine. It's my own medicine, I was leaving it for her."
+chat.n2.o1,"Malam. Tadi siang ada perempuan muda ke konter, pucat. Nggak jadi beli. Langganan kamu?",Evening. A young woman came to the counter today. Pale. Didn't buy anything. One of yours?
+chat.n2.o1.a,"Nggak tahu, Pak. Salah orang kali.",No idea. Must be the wrong person.
+chat.n2.o1.b,"Temen saya, Pak. Obat saya sendiri, saya titipin buat dia.",A friend. It's my own medicine. I was leaving some for her.
 chat.n2.o1.c,"Saya nggak pernah jual obat tanpa resep, Pak.",I never sell medicine without a prescription.
 chat.n2.o1.ok,"Oh oke, makasih ya.","Oh, okay. Thanks."
 chat.n2.o1.cold,Oke.,Okay.
-chat.n2.o2,"Tadi juga ada ibu-ibu komplain. Semalam bayar racikan seratus dua puluh lima ribu, di buku cuma dua puluh lima. Kok bisa?",And a lady complained today. She paid a hundred and twenty-five thousand for a remedy last night; the book says twenty-five. How?
-chat.n2.o2.a,"Harga bahannya lagi naik, Pak.",The ingredients have gone up.
-chat.n2.o2.b,"Ibunya salah dengar kali, Pak. Saya bilang dua puluh lima ribu.",She must have misheard. I said twenty-five thousand.
-chat.n2.o2.c,"Semalam nggak ada yang beli racikan, Pak.",Nobody bought a remedy last night.
+chat.n2.o2,"Tadi juga ada ibu-ibu komplain. Semalam bayar puyer $25, di buku cuma $5. Kok bisa?","A lady complained today too. Paid $25 for powders last night. The book says $5. How?"
+chat.n2.o2.a,"Harga bahannya lagi naik, Pak.",The ingredients went up.
+chat.n2.o2.b,"Ibunya salah denger kali, Pak. Saya bilangnya lima dolar.","She must've misheard. I said five."
+chat.n2.o2.c,"Semalem nggak ada yang beli puyer, Pak.",Nobody bought powders last night.
 chat.n2.o2.ok,Hm. Ya sudah.,Hm. All right.
 chat.n2.o2.cold,Saya nggak suka begini.,I don't like this.
-chat.n2.o3,"Satu lagi. Kate hitung stok dua kali, morfin di lemari kurang dua. Resepnya nggak ada di arsip. Kenapa?",One more thing. Kate counted twice: two morphine ampoules are missing from the cabinet. No prescription in the archive. Why?
-chat.n2.o3.a,"Ada resepnya, Pak. Lupa saya arsipkan.",There was a prescription. I forgot to file it.
-chat.n2.o3.b,"Mungkin Kate salah hitung, Pak.",Maybe Kate counted wrong.
-chat.n2.o3.c,"Besok waktu masuk saya cek, Pak. Mungkin keselip di lemari.",I'll check when I'm in tomorrow. It may have slipped behind something.
-chat.n2.o3.ok,Cepat diberesin.,Sort it out fast.
+chat.n2.o3,"Satu lagi. Kate hitung stok dua kali, morfin di lemari kurang dua. Resepnya nggak ada di arsip. Kenapa?",One more thing. Kate counted twice. Two morphine ampoules missing. No prescription on file. Why?
+chat.n2.o3.a,"Ada resepnya, Pak. Saya lupa arsipin.",There was a prescription. I forgot to file it.
+chat.n2.o3.b,"Mungkin Kate salah hitung, Pak.",Maybe Kate miscounted.
+chat.n2.o3.c,"Besok pas masuk saya cek, Pak. Mungkin keselip di lemari.",I'll check tomorrow. Might've slipped down in the cabinet.
+chat.n2.o3.ok,Cepat beresin.,Get it sorted. Fast.
 chat.n2.o3.cold,…Oke.,…Okay.
-chat.n2.stammer,"Eh… anu, Pak…",Er… well…
+chat.n2.stammer,"Eh… anu, Pak…",Um… well…
 narration.n2.late,(Lewat tengah malam.),(Past midnight.)
 chat.n2.p5,Kak.,Hey.
-chat.n2.p6,"Kak, temenku dibawa ke rumah sakit.",My friend's been taken to hospital.
-chat.n2.p7,Kak… dia udah nggak ada.,She's… she's gone.
-narration.n2.deleted,"(Bauica mengetik sesuatu, lalu menghapusnya.)","(Bauica types something, then deletes it.)"
-thought.n2.3,Bukan karena itu.,It wasn't because of that.
-thought.n2.4,Bukan karena aku.,It wasn't me.
+chat.n2.p6,Kak… temenku dibawa ke rumah sakit.,They took my friend to the hospital…
+chat.n2.p7,Kak… Mika udah nggak ada.,Mika's… she's gone.
+narration.n2.deleted,"(Kamu mengetik sesuatu, lalu menghapusnya.)","(You type something, then delete it.)"
+thought.n2.3,Bukan karena itu.,Not because of that.
+thought.n2.4,Bukan karena aku.,Not because of me.
 reason.n2_who_nervous,Malam 2: jawabanmu soal perempuan yang mencarimu terdengar gugup,Night 2: your answer about the woman looking for you sounded nervous
 reason.d2_complaint,Siang 2: komplain harga racikan sampai ke owner,Day 2: the remedy price complaint reached the owner
 reason.n2_markup_nervous,Malam 2: jawabanmu soal harga racikan terdengar gugup,Night 2: your answer about the remedy price sounded nervous
@@ -376,10 +378,10 @@ level.low,rendah,low
 level.medium,sedang,medium
 level.high,tinggi,high
 level.over,lewat batas,past the limit
-summary.n2.lastnight_low,Di malam terakhir owner baru datang setelah langkah 4 dan hanya mengecek konter.,On the last night the owner only comes after step 4 and only checks the counter.
+summary.n2.lastnight_low,Di malam terakhir owner baru datang setelah langkah 4 dan hanya mengecek konter.,"On the last night, the owner won't come until after step 4, and he'll only check the counter."
 summary.n2.lastnight_medium,Di malam terakhir owner datang setelah langkah 3 dan mengecek konter dan loker.,On the last night the owner comes after step 3 and checks the counter and the lockers.
-summary.n2.lastnight_high,"Note owner menambahkan ""Besok pagi saya cek stok sendiri."" Owner datang setelah langkah 2 dan mengecek konter, loker, dan meja CCTV.","The owner's note adds ""I'll check the stock myself tomorrow morning."" He comes after step 2 and checks the counter, the lockers and the CCTV desk."
-summary.n2.lastnight_over,Owner tidak akan percaya jawaban apa pun di malam terakhir.,On the last night the owner will believe no answer at all.
+summary.n2.lastnight_high,"Catatan owner bertambah: ""Besok pagi saya cek stok sendiri."" Datang setelah langkah 2, cek konter, loker, meja CCTV.","Owner's note adds: ""I'll check the stock myself tomorrow morning."" He comes after step 2: counter, lockers, CCTV desk."
+summary.n2.lastnight_over,Owner tidak akan percaya jawaban apa pun di malam terakhir.,"On the last night, the owner won't believe anything you say."
 summary.n2.unbuilt,Malam terakhir belum dibuat.,The last night isn't built yet.
 ui.continue_lastnight,Lanjut ke malam terakhir,Continue to the last night
 ui.replay_lastnight,Ulang malam terakhir,Replay the last night
@@ -392,7 +394,7 @@ title.lastnight,Malam terakhir · 21.00,The last night · 9 PM
 title.morning,Pagi · 07.00,Morning · 7 AM
 title.months_later,Beberapa bulan kemudian,A few months later
 speaker.family,Perempuan berbaju hitam,Woman in black
-speaker.supplier_call,Om Titip (telepon),Uncle Drop-off (phone)
+speaker.supplier_call,Om Titip (telepon),Uncle Drop (phone)
 speaker.police,Polisi,Police officer
 speaker.unknown_number,Nomor tidak dikenal,Unknown number
 world.sticky.ln,Stok harus cocok.,Stock must match.
@@ -406,45 +408,45 @@ world.calendar,"KALENDER · MARET
 16   17   18   19   20   21   22
 23   24   25   26   27   28   29
 
-Angka 14 dilingkari spidol merah. Di bawahnya, tulisan tangan Kate: ""ULTAH AKU!!""","CALENDAR · MARCH
+Angka 14 dilingkari spidol merah. Di bawahnya, tulisan tangan Kate: ""14/03 ULTAH AKU!!""","CALENDAR · MARCH
 
  2    3    4    5    6    7    8
  9   10   11   12   13  (14)  15
 16   17   18   19   20   21   22
 23   24   25   26   27   28   29
 
-The 14th is circled in red marker. Under it, in Kate's handwriting: ""MY BIRTHDAY!!"""
+The 14th is circled in red marker. Under it, in Kate's handwriting: ""14/03 MY BIRTHDAY!!"""
 prompt.read_calendar,Lihat kalender,Look at the calendar
 item.bag_contents,Isi tas (stok sendiri),Bag contents (your own stock)
 thought.ln.start1,Biasa aja. Kayak nggak ada apa-apa.,Act normal. Like nothing happened.
-thought.ln.start2,"Kate masuk jam tujuh pagi. Sampai saat itu, ini shift-ku.","Kate comes in at seven. Until then, this is my shift."
+thought.ln.start2,"Kate dateng jam tujuh pagi. Sebelum itu, ini masih shift-ku.","Kate's in at seven. Till then, this is still my shift."
 thought.ln.someone_at_counter,Ada orang di konter.,Someone's at the counter.
 line.ln.family.greet,Permisi.,Excuse me.
-line.ln.family.1,"Mbak yang jaga malam di sini, kan?","You're the one on the night shift here, right?"
-line.ln.bauica.1,"Iya, Kak. Ada yang bisa dibantu?",Yes. Can I help you?
-line.ln.family.2,Adik saya meninggal kemarin.,My little sister died yesterday.
-narration.ln.pouch_down,(Dia menaruh plastik klip kecil di konter. Kosong.),(She puts a small zip bag on the counter. Empty.)
+line.ln.family.1,"Mbak yang jaga di sini, kan?","You're the one on duty here, right?"
+line.ln.bauica.1,"Iya, saya, Kak. Ada apa, ya?",That's me. What's this about?
+line.ln.family.2,"Adik saya, Mika Santos, meninggal kemarin.",My sister died yesterday. Mika Santos.
+narration.ln.pouch_down,(Dia menaruh kantong klip kecil di konter. Kosong. Tercetak: SAHAJA 24-HOUR PHARMACY.),(She sets a small zip bag on the counter. Empty. Printed on it: SAHAJA 24-HOUR PHARMACY.)
 line.ln.family.3,"Ini obat dari sini, kan?","This came from here, didn't it?"
-narration.ln.stain,"(Ujung jarimu basah. Ada noda merah gelap di sana, di jari yang dulu menyerahkan bungkusan itu.)","(Your fingertip is wet. A dark red stain, on the finger that handed over that packet.)"
+narration.ln.stain,(Ujung jarimu basah. Ada noda merah gelap di sana. Jari yang menyerahkan bungkusan itu.),(Your fingertip is wet. There's a dark red stain on it. The finger that handed over that packet.)
 line.ln.bauica.lie,"Bukan, Kak. Kami nggak jual yang kayak gitu.",No. We don't sell anything like that.
 line.ln.family.4,"Temannya bilang, dia ambil dari ""kakak shift malam"" di sini.","Her friend said she got it from ""the night-shift girl"" here."
-line.ln.bauica.calm,"Mungkin apotek lain, Kak. Di sini semua harus pakai resep.",Maybe another pharmacy. Here everything needs a prescription.
-line.ln.family.calm,…Saya akan cari tahu sendiri.,…I'll find out myself.
+line.ln.bauica.calm,"Mungkin dari apotek lain, Kak. Di sini semuanya harus pakai resep.",Could be another pharmacy. Everything here needs a prescription.
+line.ln.family.calm,"…Kalau begitu, saya cari tahu sendiri.",…Then I'll find out for myself.
 line.ln.bauica.condolence,"Turut berduka, Kak.",I'm sorry for your loss.
 line.ln.bauica.shaky,"Saya… saya nggak tahu apa-apa, Kak…",I… I don't know anything…
-line.ln.family.threat,"Muka Mbak bilang lain. Kalau ternyata dari sini, saya lapor polisi.","Your face says otherwise. If it came from here, I'm going to the police."
+line.ln.family.threat,"Muka Mbak nggak bisa bohong. Kalau ternyata dari sini, saya lapor polisi.","Your face says otherwise. If it came from here, I'm going to the police."
 line.ln.bauica.wait,"Kak, tunggu…",Wait…
-thought.ln.shutter_half,Aku nggak bisa berdiri di konter kayak gini. Belum waktunya tutup… tapi biar.,I can't stand at the counter like this. It's not closing time… but still.
-obj.ln_shutter_half,Turunkan pintu gulung pakai stik pengait,Pull the shutters down with the hook pole
+thought.ln.shutter_half,Nggak bisa berdiri di konter kayak gini. Turunin setengah aja… sebentar.,Can't stand at the counter like this. Halfway down… just for a bit.
+obj.ln_shutter_half,Turunkan pintu gulung setengah pakai stik pengait,Pull the shutters halfway down with the hook pole
 thought.ln.hook_where,Stik pengaitnya di dekat rak kanan.,The hook pole is by the right-hand shelf.
-phone.ln.calling,Memanggil…,Calling…
-line.ln.sup.1,Saya sudah dengar soal perempuan itu.,I heard about the girl.
+phone.ln.calling,Panggilan masuk…,Incoming call…
+line.ln.sup.1,Saya udah denger soal perempuan itu.,I heard about that girl.
 line.ln.sup.b1,"Om, aku nggak…",I didn't…
-line.ln.sup.2,Beresin semuanya. Jangan libatkan saya.,Clean it all up. Keep me out of it.
+line.ln.sup.2,Beresin semuanya. Jangan bawa-bawa saya.,Let's get this all tidied up. Keep my name out of it.
 line.ln.sup.b2,"Iya, Om.",Okay.
-line.ln.sup.3,"Kalau kamu sampai buka mulut, saya selalu tahu di mana kamu.","If you ever open your mouth, I'll always know where you are."
-line.ln.sup.4,"Malam ini kamu pakai jaket abu-abu, kan?","You're wearing the grey jacket tonight, aren't you?"
-narration.ln.call_ends,"(Telepon ditutup. Di seberang jalan, sebuah mobil gelap parkir dengan mesin menyala.)","(The line goes dead. Across the road, a dark car is parked with its engine running.)"
+line.ln.sup.3,"Kalau kamu sampai buka mulut, saya selalu tahu di mana kamu.",If you ever talk… well. I always know where you are.
+line.ln.sup.4,"Malam ini kamu pakai jaket abu-abu, kan?","Wearing the grey jacket tonight, huh?"
+narration.ln.call_ends,"(Teleponnya ditutup. Di seberang jalan, mobil gelap parkir dengan mesin menyala.)","(He hangs up. Across the road, a dark car sits with its engine running.)"
 thought.ln.after_call1,Dari mana dia tahu…?,How does he know…?
 thought.ln.after_call2,Semuanya harus beres sebelum Kate datang.,Everything has to be done before Kate comes in.
 obj.ln_shutter_down,Tutup pintu gulung sampai bawah,Pull the shutters all the way down
@@ -465,14 +467,14 @@ prompt.ln.attendance,Buka buku absensi,Open the attendance book
 prompt.ln.cctv_delete,Komputer rekaman CCTV,CCTV recorder
 prompt.ln.handover,Buku serah terima,Handover book
 prompt.ln.pouch,Ambil plastik itu,Take the zip bag
-thought.ln.bag_taken,Semuanya. Jangan ada yang ketinggalan.,All of it. Leave nothing behind.
+thought.ln.bag_taken,Semuanya. Jangan ada yang ketinggalan.,All of it. Don't leave anything.
 thought.ln.padlock,Digembok. Empat angka.,Padlocked. Four digits.
-thought.ln.padlock_wrong,Bukan. Kate pasti pakai angka yang nggak mungkin dia lupa.,No. Kate would use numbers she could never forget.
+thought.ln.padlock_wrong,Bukan. Kate pasti pakai angka yang nggak mungkin dia lupain.,No. It'd be something Kate could never forget.
 thought.ln.padlock_open,Kebuka.,It's open.
 thought.ln.bag_in,"Maaf, Kate.","Sorry, Kate."
 thought.ln.kate_need_bag,Isi tasku masih di lokerku sendiri.,My bag's still in my own locker.
-thought.ln.bag_not_yet,"Jangan sekarang. Pintu gulung masih kebuka, orang bisa lihat.","Not now. The shutters are still up; anyone could see."
-thought.ln.locked_again,Kayak nggak pernah dibuka.,As if it was never opened.
+thought.ln.bag_not_yet,"Jangan sekarang. Pintu gulung masih kebuka, orang bisa lihat.",Not now. Shutters are still up. Anyone could see.
+thought.ln.locked_again,Kayak nggak pernah dibuka.,Like it was never touched.
 doc.attendance.before,"BUKU ABSENSI · APOTEK 24 JAM
 
 Senin, 9 Maret
@@ -525,17 +527,17 @@ Wednesday, 11 March
    Day: Kate ✓
    Night: Bauica ✓"
 thought.ln.attendance_done,"Malam itu, yang jaga Kate. Itu yang tertulis.","That night, Kate was on duty. That's what it says."
-cctv.del.title,REKAMAN CCTV · APOTEK 24 JAM,CCTV RECORDINGS · 24-HOUR PHARMACY
+cctv.del.title,REKAMAN CCTV · SAHAJA 24-HOUR PHARMACY,CCTV RECORDINGS · SAHAJA 24-HOUR PHARMACY
 cctv.del.n1_cam01,CAM 01 · Senin malam · ruang belakang,CAM 01 · Monday night · back room
-cctv.del.n1_cam02,CAM 02 · Senin malam · teras,CAM 02 · Monday night · terrace
+cctv.del.n1_cam02,CAM 02 · Senin malam · teras,CAM 02 · Monday night · storefront
 cctv.del.ln_cam01,CAM 01 · malam ini · ruang belakang,CAM 01 · tonight · back room
-cctv.del.ln_cam02,CAM 02 · malam ini · teras,CAM 02 · tonight · terrace
-cctv.del.d2_cam01,CAM 01 · Selasa siang · ruang belakang,CAM 01 · Tuesday daytime · back room
-cctv.prev.n1_cam01,"Senin malam. Kamu sendirian di ruang belakang: membuka lokermu, membuka tasmu.","Monday night. You, alone in the back room: opening your locker, opening your bag."
-cctv.prev.n1_cam02,"Senin malam. Pembeli datang dan pergi. Di balik konter, wajahmu kelihatan jelas.","Monday night. Customers come and go. Behind the counter, your face is clear."
-cctv.prev.d2_cam01,Selasa siang. Kate menghitung stok di meja kantor. Dia menghitung dua kali.,Tuesday daytime. Kate counts the stock at the office desk. She counts twice.
-cctv.prev.ln_cam01,"Malam ini. Kamu di ruang belakang, mondar-mandir di depan loker.","Tonight. You in the back room, pacing in front of the lockers."
-cctv.prev.ln_cam02,"Malam ini. Keluarga itu di konter, bicara denganmu. Lalu pintu gulung turun.","Tonight. That family at the counter, talking to you. Then the shutters come down."
+cctv.del.ln_cam02,CAM 02 · malam ini · teras,CAM 02 · tonight · storefront
+cctv.del.d2_cam01,CAM 01 · Selasa siang · ruang belakang,"CAM 01 · Tuesday, day shift · back room"
+cctv.prev.n1_cam01,"Senin malam. Kamu sendirian di ruang belakang. Buka loker, buka tas.",Monday night. You're alone in the back room. Opening your locker. Opening your bag.
+cctv.prev.n1_cam02,"Senin malam. Pembeli datang dan pergi. Di balik konter, wajahmu kelihatan jelas.","Monday night. Customers come and go. Behind the counter, your face is easy to see."
+cctv.prev.d2_cam01,Selasa siang. Kate menghitung stok di meja kantor. Dua kali.,"Tuesday, day shift. Kate counts the stock at the office desk. Twice."
+cctv.prev.ln_cam01,"Malam ini. Kamu di ruang belakang, mondar-mandir di depan loker.","Tonight. You, in the back room, pacing by the lockers."
+cctv.prev.ln_cam02,"Malam ini. Keluarga itu di konter, bicara sama kamu. Lalu pintu gulung turun.","Tonight. The family at the counter, talking to you. Then the shutters come down."
 cctv.clip.recording,Masih merekam.,Still recording.
 ui.cctv.tab_live,LIVE,LIVE
 ui.cctv.tab_rec,REKAMAN,RECORDINGS
@@ -548,135 +550,141 @@ ui.cctv.confirm_no,Batal,Cancel
 ui.cctv.pick_preview,Klik rekaman untuk mencentang dan melihat isinya.,Click a recording to tick it and see what it shows.
 ui.cctv.deleted,(terhapus),(deleted)
 ui.cctv.live_corner,CAM 02 · LIVE,CAM 02 · LIVE
-thought.cctv.no_delete,Jangan. Pak Gerald bisa tahu kalau ada yang hilang.,Don't. Gerald would notice if anything went missing.
+thought.cctv.no_delete,"Jangan. Kalau ada rekaman yang hilang, Pak Gerald bisa tahu.",Don't. Gerald would notice footage going missing.
 cctv.del.running,Menghapus… jangan matikan komputer.,Deleting… do not turn off the computer.
-cctv.del.figure,"Menghapus… Di pojok layar, CAM 02 masih menyala: seseorang berdiri diam di depan pintu gulung.","Deleting… In the corner, CAM 02 is still live: someone is standing still in front of the shutters."
-cctv.del.done,Rekaman terhapus. CAM 01 dan CAM 02 merekam lagi seperti biasa.,Footage deleted. CAM 01 and CAM 02 are recording as usual.
+cctv.del.figure,Menghapus… CAM 02 masih menyala. Seseorang berdiri diam di depan pintu gulung.,Deleting… CAM 02 is still live. Someone is standing still in front of the shutters.
+cctv.del.done,Rekaman terhapus. CAM 01 dan CAM 02 merekam lagi seperti biasa.,Footage deleted. CAM 01 and CAM 02 recording as normal.
 cctv.del.partial,Penghapusan selesai.,Deletion finished.
 narration.ln.figure_screen,(Seseorang berdiri di depan pintu gulung. Diam. Menghadap ke dalam.),(Someone is standing in front of the shutters. Still. Facing in.)
 thought.ln.footage_gone,Hilang. Semuanya.,Gone. All of it.
-thought.ln.footage_left,Masih ada rekaman yang ada aku.,There's still footage with me in it.
+thought.ln.footage_left,Masih ada aku di rekaman.,I'm still in the footage.
 thought.ln.pouch,Jangan sampai ada yang lihat ini.,Nobody can see this.
-thought.ln.handover_early,"Belum. Pintu ketutup begini, Pak Gerald pasti lihat dari CCTV di HP-nya.","Not yet. With the shutters down, Gerald will see it on the CCTV on his phone."
+thought.ln.handover_early,"Belum. Pintu ketutup begini, Pak Gerald pasti lihat dari HP-nya.",Not yet. Shutters down like this… Gerald will see it on his phone.
 thought.ln.owner_gone,Dia pergi. Masih ada waktu sampai pagi.,He's gone. There's still time before morning.
-doc.handover.blank,"BUKU SERAH TERIMA
-Rabu malam → Kamis pagi
+doc.handover.blank,"SAHAJA 24-HOUR PHARMACY · HANDOVER BOOK
+Rabu, 11 Maret (malam) → Kamis, 12 Maret (pagi)
 
 Stok: sesuai.
 Kas: sesuai.
 
-(Halaman terakhir masih kosong.)","HANDOVER BOOK
-Wednesday night → Thursday morning
+(Halaman terakhir masih kosong.)","SAHAJA 24-HOUR PHARMACY · HANDOVER BOOK
+Wednesday, 11 March (night) → Thursday, 12 March (morning)
 
 Stock: matches.
 Cash: matches.
 
 (The last page is still blank.)"
-doc.handover.wait_morning,Biarkan pagi datang,Let the morning come
+doc.handover.wait_morning,Biarkan pagi datang,Let morning come
 doc.handover.blame,Tulis: Kate yang melakukan semuanya.,Write: Kate did all of it.
 doc.handover.confess,Tulis: aku yang melakukan semuanya.,Write: I did all of it.
 evidence.ln.footage,Rekaman CCTV yang memperlihatkanmu masih tersimpan.,CCTV footage showing you is still on the recorder.
-evidence.ln.bag,Isi tasmu masih di lokermu.,Your bag's contents are still in your locker.
-evidence.ln.bag_carried,Isi tasmu masih kamu pegang.,You're still holding your bag's contents.
-evidence.ln.kate_locker,"Loker Kate terbuka, gemboknya lepas.","Kate's locker is open, its padlock off."
+evidence.ln.bag,Isi tasmu masih di lokermu.,Everything from your bag is still in your locker.
+evidence.ln.bag_carried,Isi tasmu masih kamu pegang.,You're still holding everything from your bag.
+evidence.ln.kate_locker,"Loker Kate terbuka, gemboknya lepas.","Kate's locker is open, the padlock off."
 evidence.ln.attendance,Buku absensi: Senin malam yang jaga kamu.,The attendance book: you were on duty Monday night.
 evidence.ln.pouch,Plastik klip dari keluarga itu masih di konter.,The family's zip bag is still on the counter.
-evidence.ln.suspicion,Pak Gerald sudah nggak percaya sama kamu.,Gerald no longer believes you.
-evidence.ln.seen_bag,Pak Gerald melihat isi tasmu di tanganmu.,Gerald saw your bag's contents in your hands.
+evidence.ln.suspicion,Pak Gerald sudah nggak percaya sama kamu.,Gerald doesn't trust you anymore.
+evidence.ln.seen_bag,Pak Gerald melihat isi tasmu di tanganmu.,Gerald saw what you were holding.
 evidence.ln.seen_pouch,Pak Gerald menemukan plastik klip di konter.,Gerald found the zip bag on the counter.
 evidence.ln.seen_kate_locker,Pak Gerald melihat loker Kate terbuka.,Gerald saw Kate's locker open.
 evidence.ln.seen_locker,Pak Gerald melihat lokermu terbuka.,Gerald saw your locker open.
-evidence.ln.seen_cctv,Pak Gerald melihat layar CCTV sedang menghapus rekaman.,Gerald saw the CCTV screen deleting footage.
-whisper.ln.footage,Rekaman CCTV-nya masih ada…,The CCTV footage is still there…
-whisper.ln.bag,Tasku masih di loker…,My bag is still in the locker…
+evidence.ln.seen_cctv,Pak Gerald melihat layar CCTV sedang menghapus rekaman.,Gerald saw the footage being deleted.
+whisper.ln.footage,Rekaman CCTV-nya masih ada…,The footage is still there…
+whisper.ln.bag,Tasku masih di loker…,My bag's still in the locker…
 whisper.ln.bag_carried,Isi tas ini masih di tanganku…,I'm still holding all this…
 whisper.ln.kate_locker,Loker Kate masih kebuka…,Kate's locker is still open…
 whisper.ln.attendance,Absensi Senin… namaku masih di situ.,Monday's attendance… my name is still there.
-whisper.ln.pouch,Plastik itu masih di konter…,That zip bag is still on the counter…
-whisper.ln.suspicion,Dia nggak akan percaya lagi…,He won't believe me anymore…
-whisper.ln.my_locker,Lokerku masih kebuka…,My locker is still open…
-whisper.ln.cctv,Layar CCTV-nya masih di penghapusan…,The CCTV screen is still on the deletion…
-whisper.ln.calm,Tenang. Tarik napas.,Calm down. Breathe.
+whisper.ln.pouch,Plastik itu masih di konter…,That bag's still on the counter…
+whisper.ln.suspicion,Dia nggak bakal percaya lagi…,He won't believe me anymore…
+whisper.ln.my_locker,Lokerku masih kebuka…,My locker's still open…
+whisper.ln.cctv,CCTV-nya masih ngehapus…,The CCTV's still deleting…
+whisper.ln.calm,Tenang. Tarik napas.,Stay calm. Breathe.
 chat.ln.owner_coming,Saya lagi jalan ke sana.,I'm on my way over.
 narration.ln.backdoor,(Kunci berputar di pintu belakang.),(A key turns in the back door.)
 line.ln.owner_breath,Kamu kenapa ngos-ngosan begitu?,Why are you out of breath?
-line.ln.breath_answer,"Habis angkat kardus, Pak.",I was carrying boxes.
-line.ln.owner_door,Kenapa pintu gulungnya ditutup? Ini apotek 24 jam. Saya lihat dari CCTV di HP.,Why are the shutters down? This is a 24-hour pharmacy. I saw it on the CCTV on my phone.
-line.ln.door.a,"Tadi ada orang berdiri terus di luar, Pak. Saya takut.",Someone kept standing outside. I got scared.
-line.ln.door.b,"Tadi listrik mati, Pak. Saya takut ada yang masuk.",The power went out. I was afraid someone would come in.
-line.ln.door.c,"Saya nggak nutup, Pak. Mungkin kebawa angin.",I didn't close them. Maybe the wind did.
-line.ln.stammer,"Eh… anu, Pak…",Er… well…
+line.ln.breath_answer,"Habis angkat kardus, Pak.",I've been moving boxes.
+line.ln.owner_door,Kenapa pintu gulungnya ditutup? Ini apotek 24 jam. Saya lihat dari CCTV di HP.,Why are the shutters down? We're open 24 hours. I've got the cameras on my phone.
+line.ln.door.a,"Tadi ada orang berdiri di luar, Pak, nggak pergi-pergi. Saya takut.",Someone was standing outside and wouldn't leave. I got scared.
+line.ln.door.b,"Tadi listrik mati, Pak. Saya takut ada yang masuk.",The power went out. I was scared someone might get in.
+line.ln.door.c,"Saya nggak nutup, Pak. Mungkin kebawa angin.",I didn't close them. Must've been the wind.
+line.ln.stammer,"Eh… anu, Pak…",Um… well…
 line.ln.owner_door_ok,"Hm. Iya, saya lihat ada orang di luar.","Hm. Yes, I saw someone out there."
 line.ln.owner_door_cold,…Begitu.,…I see.
-line.ln.owner_leave,Buka lagi kalau orangnya sudah pergi. Saya pulang.,Open up again once he's gone. I'm going home.
+line.ln.owner_leave,Buka lagi kalau orangnya sudah pergi. Saya pulang.,Open up again once they've gone. I'm going home.
 line.ln.owner_leave_answer,"Iya, Pak. Hati-hati.",Okay. Take care.
-line.ln.owner_finds_bag,Itu apa yang kamu pegang?,What's that in your hands?
-line.ln.owner_finds_pouch,Ini plastik apa di konter?,What's this zip bag on the counter?
+line.ln.owner_finds_bag,Itu apa di tangan kamu?,What's that in your hand?
+line.ln.owner_finds_pouch,"Plastik apa ini di konter? Ini kantong dari sini, kan?",What's this bag doing on the counter? That's ours.
 line.ln.owner_finds_kate_locker,Kenapa loker Kate kebuka?,Why is Kate's locker open?
-line.ln.owner_finds_locker,Loker kamu kebuka. Itu tas apa?,Your locker's open. What's in that bag?
+line.ln.owner_finds_locker,Loker kamu kebuka. Itu tas apa?,Your locker's open. What's with the bag?
 line.ln.owner_finds_cctv,Kamu lagi ngapain sama rekaman CCTV-nya?,What are you doing with the CCTV footage?
-line.ln.owner_believes_nothing,Cukup. Saya sudah nggak percaya sama kamu.,Enough. I don't believe you anymore.
+line.ln.owner_believes_nothing,Cukup. Saya sudah nggak percaya sama kamu.,Enough. I don't trust you anymore.
 line.ln.owner_calls_police,Duduk. Saya telepon polisi.,Sit down. I'm calling the police.
 reason.ln_family_qte,Malam terakhir: keluarga mengancam lapor polisi (mukamu gugup),Last night: the family threatened to go to the police (your face gave you away)
 reason.ln_breathless,Malam terakhir: kamu masih ngos-ngosan saat owner masuk,Last night: you were still out of breath when the owner walked in
 reason.ln_door_nervous,Malam terakhir: jawabanmu soal pintu gulung terdengar gugup,Last night: your answer about the shutters sounded nervous
-narration.end.caught.night,(Kamu duduk di kursi kantor sampai pagi. Pak Gerald nggak bicara lagi.),(You sit in the office chair until morning. Gerald doesn't say another word.)
-narration.end.caught.dawn,(Pagi datang. Belum semuanya beres.),(Morning comes. Not everything is done.)
-line.end.caught.police1,Saudari Bauica?,You're the night pharmacist?
+narration.end.caught.night,(Bauica duduk di kursi kantor sampai pagi. Pak Gerald nggak bicara lagi.),(Bauica sits in the office chair until morning. Gerald doesn't say another word.)
+narration.end.caught.dawn,(Pagi datang. Masih ada yang belum beres.),(Morning comes. Some of it never got cleaned up.)
+line.end.caught.police1,Saudari Bauica?,You're the one working nights?
 line.end.caught.owner1,"Ini orangnya, Pak.",That's her.
 narration.end.caught.evidence,"(Satu per satu, semuanya dibacakan.)","(One by one, it's all read out.)"
-line.end.caught.police2,Ikut kami ke kantor.,Come with us to the station.
-thought.end.caught.hands,Aku cuci tanganku berkali-kali. Nodanya nggak pudar lagi.,I wash my hands again and again. The stains don't fade anymore.
-narration.end.caught.supplier,"(Kabarnya sampai ke Om Titip lebih dulu, lewat bekingnya.)","(The news reaches Uncle Drop-off first, through the people who protect him.)"
+line.end.caught.police2,Silakan ikut kami ke kantor.,Please come with us to the station.
+thought.end.caught.hands,Udah aku cuci berkali-kali. Nodanya nggak pudar lagi.,I've washed them over and over. The stains won't fade anymore.
+narration.end.caught.supplier,"(Kabarnya sampai ke Om Titip lebih dulu, lewat bekingnya.)","(The news reaches Uncle Drop first, through the people who protect him.)"
 chat.end.caught.supplier,Saya sudah dengar.,I heard.
 narration.end.escaped.write,(Kamu menulis nama Kate di halaman terakhir. Tulisanmu rapi.),(You write Kate's name on the last page. Your handwriting is neat.)
 thought.end.escaped.hands,Tanganku bersih. Bersih sekali.,My hands are clean. So clean.
 line.end.escaped.owner1,Kate. Sini sebentar.,Kate. Come here a moment.
 line.end.escaped.kate1,"Ada apa, Pak?",What is it?
 line.end.escaped.police1,Saudari Kate? Silakan baca dulu buku serah terima semalam.,Kate? Please read last night's handover book first.
-page.escaped,"BUKU SERAH TERIMA
-Rabu malam → Kamis pagi
+page.escaped,"SAHAJA 24-HOUR PHARMACY · HANDOVER BOOK
+Rabu, 11 Maret (malam) → Kamis, 12 Maret (pagi)
 
 Pak Gerald,
-saya harus bilang ini. Obat-obat tanpa resep itu, dan obat untuk perempuan itu, Kate yang jual. Barangnya dia simpan di lokernya. Senin malam dia yang jaga, lihat saja absensinya.
+Ada yang harus saya sampaikan. Obat-obat tanpa resep itu, dan obat untuk perempuan itu, Kate yang jual.
+Barangnya dia simpan di lokernya. Selasa siang dia yang jual, cek saja buku penjualannya.
 Saya takut bilang dari kemarin.
 
-– Bauica","HANDOVER BOOK
-Wednesday night → Thursday morning
+– Bauica","SAHAJA 24-HOUR PHARMACY · HANDOVER BOOK
+Wednesday, 11 March (night) → Thursday, 12 March (morning)
 
 Gerald,
-I have to tell you. The medicine sold without prescriptions, and the medicine for that girl: Kate sold them. She keeps the stock in her locker. She was on duty Monday night, check the attendance book.
+I have to tell you. The medicine sold without prescriptions, and the medicine for that girl: Kate sold it.
+She keeps the stock in her locker. She made that sale on Tuesday, on her shift. Check the sales book.
 I was too scared to say it before.
 
-– B."
-thought.end.escaped.kate1,Ini bukan aku.,This isn't me.
-thought.end.escaped.kate2,…Bauica.,…It was her.
-line.end.escaped.arrest1,"Saudari Kate, Anda kami tahan atas dugaan mengedarkan obat tanpa resep yang menyebabkan seseorang meninggal.","Kate, you are under arrest on suspicion of selling medicine without a prescription that led to a death."
+– Bauica"
+thought.end.escaped.kate1,Bukan aku…,I didn't do this.
+thought.end.escaped.kate2,…Bauica.,…Bauica.
+line.end.escaped.arrest1,"Saudari Kate, Anda kami tahan atas dugaan mengedarkan obat tanpa resep. Mika Santos meninggal karenanya.","Kate, you're under arrest on suspicion of selling medicine without a prescription. Mika Santos died of it."
 line.end.escaped.arrest2,Anda berhak didampingi pengacara.,You have the right to a lawyer.
-narration.end.escaped.hands,"(Tangan Kate bernoda, termasuk noda merah yang bukan miliknya. Tangan Bauica bersih.)","(Kate's hands are stained, the red one too, which was never hers. Your hands are clean.)"
+narration.end.escaped.hands,(Kini tanganmu bersih. Seluruh noda dosamu ditanggung Kate.),(Your hands are clean now. Kate carries all of your sins.)
 narration.end.confessed.write,(Kamu menulis semuanya.),(You write it all down.)
 narration.end.confessed.hands,(Noda hitam di tanganmu memudar selama kamu menulis. Noda merah di ujung jarimu tetap ada.),(The black stains on your hands fade as you write. The red one on your fingertip stays.)
 line.end.confessed.owner1,Kate. Kamu baca ini dulu.,Kate. Read this first.
-line.end.confessed.owner2,Polisinya sudah di sini. Bauica di kantor belakang.,The police are here. She's in the back office.
-page.confessed,"BUKU SERAH TERIMA
-Rabu malam → Kamis pagi
+line.end.confessed.owner2,Polisinya sudah di sini. Bauica di kantor belakang.,The police are here. Bauica's in the back office.
+page.confessed,"SAHAJA 24-HOUR PHARMACY · HANDOVER BOOK
+Rabu, 11 Maret (malam) → Kamis, 12 Maret (pagi)
 
 Pak Gerald, Kate,
-semua itu saya. Semua obat tanpa resep itu, dan obat untuk perempuan itu, saya yang jual. Barang di loker Kate saya yang taruh. Absensi Senin saya yang ubah.
+Semuanya saya. Obat-obat tanpa resep itu, dan obat untuk perempuan itu, saya yang jual.
+Barang di loker Kate saya yang taruh. Baris Selasa di buku penjualan juga saya yang tulis.
 Kate nggak tahu apa-apa.
+Saya juga bukan apoteker.
 
-– Bauica","HANDOVER BOOK
-Wednesday night → Thursday morning
+– Bauica","SAHAJA 24-HOUR PHARMACY · HANDOVER BOOK
+Wednesday, 11 March (night) → Thursday, 12 March (morning)
 
 Gerald, Kate,
-it was all me. All the medicine sold without prescriptions, and the medicine for that girl: I sold them. I put the things in Kate's locker. I changed Monday's attendance.
+It was all me. The medicine sold without prescriptions, and the medicine for that girl: I sold it.
+I put the stock in Kate's locker. I wrote Tuesday's entry in the sales book, too.
 Kate knew nothing.
+And I'm not a pharmacist.
 
-– B."
-thought.end.confessed.kate1,…Bauica.,…It was her.
-thought.end.confessed.kate2,Kenapa nggak bilang dari dulu?,Why didn't she say so before?
+– Bauica"
+thought.end.confessed.kate1,…Bauica.,…Bauica.
+thought.end.confessed.kate2,Kenapa nggak bilang dari dulu?,Why didn't she say something sooner?
 thought.end.confessed.b1,Aku bersaksi.,I testified.
-thought.end.confessed.b2,Om Titip ditangkap minggu itu juga.,Uncle Drop-off was arrested that same week.
+thought.end.confessed.b2,Om Titip ditangkap minggu itu juga.,Uncle Drop was arrested that same week.
 thought.end.confessed.b3,Perempuan itu tetap nggak kembali.,The girl still isn't coming back.
 chat.end.confessed.supplier,Saya masih tahu di mana kamu.,I still know where you are.
 obj.end.read_handover,Baca buku serah terima di konter,Read the handover book at the counter
@@ -684,9 +692,9 @@ thought.end.read_where,Bukunya di ujung kiri konter.,The book's at the left end 
 ending.caught.title,ENDING · TERBONGKAR (prototype),ENDING · EXPOSED (prototype)
 ending.caught.desc,Ada yang masih mengarah ke kamu saat pagi datang.,Something still pointed at you when morning came.
 ending.escaped.title,ENDING · LOLOS (prototype),ENDING · GOT AWAY (prototype)
-ending.escaped.desc,Tanganmu bersih. Kate yang menanggung semuanya.,Your hands are clean. Kate carries all of it.
+ending.escaped.desc,Tanganmu bersih. Kate yang menanggung semuanya.,Your hands are clean. Kate takes the fall for all of it.
 ending.confessed.title,ENDING · MENGAKU (prototype),ENDING · CONFESSED (prototype)
-ending.confessed.desc,Kate selamat dan Om Titip tertangkap. Kamu tetap nggak bebas.,Kate is safe and Uncle Drop-off is caught. You're still not free.
+ending.confessed.desc,Kate selamat dan Om Titip tertangkap. Kamu tetap nggak bebas.,Kate is safe and Uncle Drop is caught. You're still not free.
 ending.evidence,Yang membongkarmu:,What gave you away:
 ending.stains,Noda kebohongan: {0},Lie stains: {0}
 ending.patient_moved,Noda pasien: pindah ke tangan Kate,Patient stain: moved onto Kate's hands
@@ -694,20 +702,88 @@ ending.patient_kept,Noda pasien: tetap di ujung jarimu,Patient stain: still on y
 ending.replay_hint,"Tombol di bawah mengulang malam terakhir dari awal, dengan kecurigaan yang sama.","The button below replays the last night from its start, with the same suspicion."
 world.calendar_face,"MARET
 
-(14)  ULTAH KATE","MARCH
+(14)  14/03 · ULTAH KATE","MARCH
 
-(14)  KATE B-DAY"
-line.ln.owner_leave_cold,"Buka lagi pintunya sekarang. Besok pagi kita bicara.","Open the shutters again, now. We'll talk tomorrow morning."
+(14)  14/03 · KATE B-DAY"
+line.ln.owner_leave_cold,Buka lagi pintunya sekarang. Besok pagi kita bicara.,Get the shutters back up. Now. We'll talk in the morning.
 ui.mono_continue,[Klik kiri] lanjut,[Left click] continue
 title.game,Wash Your Hands,Wash Your Hands
-"title.night1_date","Senin, 9 Maret · Malam","Monday, 9 March · Night"
-"title.day2_date","Selasa, 10 Maret · Siang","Tuesday, 10 March · Day"
-"mono.n1.1","Namaku Bauica. Aku jaga malam di apotek ini, sendirian.","My name is Bauica. I work the night shift at this pharmacy, alone."
-"mono.n1.2","Gajiku nggak cukup. Jadi aku punya pemasok sendiri, di luar jalur resmi.","My pay isn't enough. So I have my own supplier, off the books."
-"mono.n1.3","Obat dari dia aku jual diam-diam di sini. Uangnya masuk kantongku, bukan ke apotek.","I sell that stock here, quietly. The money goes into my pocket, not the pharmacy's."
-"mono.n1.4","Sejauh ini belum ada yang tahu.","So far, nobody knows."
-"mono.d2.1","Namaku Kate. Aku shift siang, gantian sama Bauica.","My name is Kate. I work the day shift; Bauica takes the nights."
-"mono.d2.2","Tiap pagi aku hitung stok. Biasanya cocok.","Every morning I count the stock. It usually matches."
-"line.d2.owner_morning","Pagi, Kate. Stok dulu, ya.","Morning, Kate. Stock count first."
+title.night1_date,"Senin, 9 Maret · Malam","Monday, 9 March · Night"
+title.day2_date,"Selasa, 10 Maret · Siang","Tuesday, 10 March · Day"
+mono.n1.1,"Namaku Bauica. Aku jaga malam di apotek ini, sendirian.",I'm Bauica. I work nights at this pharmacy. Alone.
+mono.n1.2,Pak Gerald cek stok tiap pagi. Stok harus cocok.,Gerald checks the stock every morning. It has to match.
+mono.n1.3,Sejauh ini selalu cocok.,"So far, it always has."
+mono.n1.4,Sejauh ini belum ada yang tahu.,"So far, nobody knows."
+mono.d2.1,"Namaku Kate. Aku shift siang, gantian sama Bauica.",I'm Kate. I work days. Bauica works nights.
+mono.d2.2,Tiap pagi aku hitung stok. Biasanya cocok.,Every morning I count the stock. It usually adds up.
+line.d2.owner_morning,"Pagi, Kate. Stok dulu, ya.","Morning, Kate. Stock count first."
 prompt.locker.other,Coba buka loker sebelah,Try the other locker
-"thought.kate.other_locker","Dikunci. Bukan lokerku.","Locked. Not my locker."
+thought.kate.other_locker,Dikunci. Bukan lokerku.,Locked. Not my locker.
+evidence.ln.sales_line,Buku penjualan: barisnya jatuh di shift kamu.,The sales book: the entry falls on your shift.
+evidence.ln.sales_unwritten,Buku penjualan: nggak ada yang menaruh penjualan itu di shift Kate. Senin malam yang jaga kamu.,The sales book: nothing puts that sale on Kate's shift. You were on duty Monday night.
+title.card.night_shift,SHIFT MALAM,NIGHT SHIFT
+title.card.day_shift,SHIFT SIANG,DAY SHIFT
+title.card.day_off,LIBUR,DAY OFF
+title.card.final_shift,SHIFT TERAKHIR,FINAL SHIFT
+title.card.morning,PAGI,MORNING
+title.card.bauica,Bauica,Bauica
+title.card.kate,Kate,Kate
+title.date.mon,"Senin, 9 Maret","Monday, 9 March"
+title.date.tue,"Selasa, 10 Maret","Tuesday, 10 March"
+title.date.tue_night,"Selasa, 10 Maret · Malam","Tuesday, 10 March · Night"
+title.date.wed,"Rabu, 11 Maret","Wednesday, 11 March"
+title.date.thu,"Kamis, 12 Maret","Thursday, 12 March"
+chat.stamp.n1_first,"Hari ini, 21.01","Today, 9:01 PM"
+chat.n1.bill.sender,Tagihan,Billing
+chat.n1.bill,Cicilan Maret telat {0} hari. Kurang {1}.,March installment: {0} days overdue. {1} outstanding.
+chat.n1.bill.paid,Cicilan Maret: lunas.,March installment: paid in full.
+world.door_sign,SAHAJA 24-HOUR PHARMACY / Saran dan keluhan: hubungi pemilik,SAHAJA 24-HOUR PHARMACY / Suggestions or complaints: contact the owner
+doc.handover.n1_entry,Stok sesuai. Aman.,Stock matches. All good.
+chat.n2.p8,"Aku nggak bakal cerita ke siapa-siapa. Aku takut, Kak.",I won't tell anyone. I'm too scared.
+chat.deleted,Pesan ini telah dihapus.,This message was deleted.
+obj.ln_sales_line,Tulis di buku penjualan,Write in the sales book
+doc.sales_book.d2_rows,"08.15   Masker · 1 kotak   $5.00
+09.40   Plester luka · 1   $2.00
+11.05   Termometer · 1   $7.00","08:15   Face masks · 1 box   $5.00
+09:40   Plasters · 1   $2.00
+11:05   Thermometer · 1   $7.00"
+thought.ln.sales_when,Kapan terakhir dia berdiri di konter ini? Dan siapa yang lihat?,When was she last at this counter? And who saw her?
+choice.ln.sales.mon_night,"Senin, 9 Maret · malam","Monday, 9 March · night"
+choice.ln.sales.tue_day,"Selasa, 10 Maret · siang","Tuesday, 10 March · day"
+choice.ln.sales.wed_night,"Rabu, 11 Maret · malam","Wednesday, 11 March · night"
+doc.sales_book.ln_line,"1 bungkus, tunai","1 packet, cash"
+thought.ln.sales_done,Udah ketulis. Nggak bisa dicoret lagi.,It's written. No crossing it out now.
+whisper.ln.sales_line,Tanggalnya… itu shift-ku.,That date… that was my shift.
+line.ln.family.fail_owner,"Kalau Mbak nggak mau jawab, kami tanya pemiliknya. Nomornya ada di pintu.",Fine. Then we'll ask the owner. The number's on the door.
+chat.ln.owner_family_call,Keluarga pasien barusan telepon saya. Katanya kamu nggak mau jawab. Ada apa?,A patient's family just called me. Said you wouldn't answer them. What's going on?
+line.ln.bauica.owner_family_reply,"Nanti saya jelasin, Pak. Lagi sibuk.",I'll explain later. Bit busy right now.
+ui.qte.key.q,[Q],[Q]
+ui.qte.key.e,[E],[E]
+ui.qte.key.lmb,[Klik kiri],[Left click]
+whisper.ln.dawn,Sebentar lagi pagi…,It'll be morning soon…
+line.ln.owner_finds_pouch.hand,"Itu kantong apa di tangan kamu? Kantong dari sini, kan?",What's that in your hand? That's one of ours.
+ui.cctv.stamp,{0} {1} {2},{0} {1} {2}
+mono.end.kate.recall,"Dia pucat banget. Yang dicari kakak shift malam, bukan aku.","She looked so pale. She wanted the night girl, not me."
+speaker.pickup_customer_d2,Pelanggan,Customer
+speaker.parking_attendant,Tukang parkir,Parking attendant
+line.intro.attendant_greet,"Malam, Kak. Sendirian lagi?",Evening. Alone again tonight?
+line.intro.bauica_yes,"Iya, Pak.",Yeah.
+line.intro.attendant_bye,"Saya balik dulu, ya.",I'm heading home.
+intro.cctv.stamp,CAM 02 · SEN 09/03 21:00,CAM 02 · MON 09/03 21:00
+intro.cctv.mic,● MIC,● MIC
+intro.title.tagline,SO THEY'RE CLEAN,SO THEY'RE CLEAN
+intro.title.est,EST. 2026,EST. 2026
+intro.book.page,"SAHAJA 24-HOUR PHARMACY · BUKU SERAH TERIMA
+Apoteker penanggung jawab: Kate
+Senin, 9 Maret (siang) → Senin, 9 Maret (malam)
+
+Stok sesuai. Aman.","SAHAJA 24-HOUR PHARMACY · HANDOVER BOOK
+Pharmacist in charge: Kate
+Mon 9 Mar (day) → Mon 9 Mar (night)
+
+Stock matches. All good."
+intro.book.sign_lines,"Diserahkan:
+Diterima:","Handed over by:
+Received by:"
+intro.book.sign_kate,Kate,Kate
+intro.book.sign_bauica,Bauica,Bauica

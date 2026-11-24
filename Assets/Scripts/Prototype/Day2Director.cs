@@ -49,6 +49,18 @@ namespace WashYourHands.Prototype
         private Transform _kateBody;
         [SerializeField, Min(0.2f)] private float _skipHoldSeconds = 1f;
 
+        [Header("Cutscene take (mocap B06, take-log 24 Nov 2026)")]
+        [SerializeField, Tooltip("Plays Kate's recorded take on the cutscene body. Empty: she stands still and lines follow reading time.")]
+        private MocapActor _kateActor;
+        [SerializeField, Tooltip("B06: Kate answers, asks, then turns to the owner.")]
+        private MocapTake _kateTake = new MocapTake();
+        [SerializeField, Tooltip("Where Kate stands for the take; its forward faces the customer.")]
+        private Transform _kateAnchor;
+        [SerializeField, Tooltip("Where the owner stands when he comes out and sees her go: in Kate's eyeline at the end of the take.")]
+        private Transform _ownerWitnessSpot;
+        [SerializeField, Tooltip("Seconds into the take for each beat: c1, k1, c2, k2, pause, c3, she leaves, owner_who, k3, look, end. From the B06 recording's audio.")]
+        private float[] _takeCues = { 0.3f, 2.6f, 8.6f, 14.6f, 18.0f, 19.8f, 25.6f, 30.6f, 34.6f, 38.0f, 42.8f };
+
         [Header("Cutscene shots (Khelda, 10 Nov 2026)")]
         [SerializeField, Tooltip("Behind Kate's shoulder, on the customer's face (she speaks).")]
         private Transform _shotOverKate;
@@ -60,6 +72,9 @@ namespace WashYourHands.Prototype
         [SerializeField, Range(10f, 80f), Tooltip("\"The one from yesterday didn't work\": closer on her face.")]
         private float _closeUpFov = 27f;
         [SerializeField, Range(10f, 80f)] private float _twoShotFov = 50f;
+        [SerializeField, Tooltip("From the terrace: the customer going, the owner who came out, and Kate turning to him (take only). Empty: the wide shot.")]
+        private Transform _shotEnd;
+        [SerializeField, Range(10f, 80f)] private float _endFov = 45f;
         [SerializeField, Min(0f), Tooltip("The two-shot creeps in this far while it holds, metres.")]
         private float _twoShotPush = 0.3f;
         [SerializeField, Min(0.1f)] private float _twoShotPushSeconds = 8f;
@@ -99,7 +114,7 @@ namespace WashYourHands.Prototype
         /// <summary>Suspicion reason: Kate found the morphine mismatch and told the owner (Day 2).</summary>
         public const string MismatchReason = "reason.d2_mismatch";
 
-        private enum Shot { Wide, OverKate, OverKateClose, OverCustomer, Two }
+        private enum Shot { Wide, OverKate, OverKateClose, OverCustomer, Two, End }
 
         private string _beat = "-";
         private bool _skipped;
@@ -148,6 +163,9 @@ namespace WashYourHands.Prototype
             StartCoroutine(Run());
         }
 
+        /// <summary>Hannah's label on Day 2: Kate does not know her name (Khelda, 12 Nov 2026).</summary>
+        private const string DayCustomer = "speaker.pickup_customer_d2";
+
         private IEnumerator Run()
         {
             _beat = "to day";
@@ -156,7 +174,8 @@ namespace WashYourHands.Prototype
             // Whose day this is, in her own words; then the owner says her name (Khelda, 11 Nov 2026).
             _beat = "kate monologue";
             _ui.SetBlackout(0f);
-            yield return _ui.PlayMonologue(new[] { "mono.d2.1", "mono.d2.2" }, PrototypeUI.KateVoice, null, "title.day2_date");
+            yield return _ui.PlayMonologue(new[] { "mono.d2.1", "mono.d2.2" }, PrototypeUI.KateVoice,
+                "title.card.day_shift", "title.date.tue", "title.card.kate");
 
             // 1. Kate's count, at the same desk Bauica used.
             _beat = "kate counts stock";
@@ -229,7 +248,7 @@ namespace WashYourHands.Prototype
                 new Vector3(0f, 0f, -0.3f), StreetWalk.DefaultSpeed, 3.5f, 10f, null);
             _cutsceneCustomer.Available = true;
             if (_bell != null) _bell.Ring();
-            _ui.Say("speaker.pickup_customer", "line.cut.greet", 4f);
+            _ui.Say(DayCustomer, "line.cut.greet", 4f);
             yield return Nudge(() => clicked, "thought.customer_waiting");
             _cutsceneCustomer.Talked -= onClicked;
             yield return Cutscene();
@@ -312,7 +331,18 @@ namespace WashYourHands.Prototype
             _player.BeginScripted();
             _ui.SetCinematic(true);
             _ui.SetSkipProgress(0f);
-            if (_kateBody != null) _kateBody.gameObject.SetActive(true);
+            bool takePlays = _kateActor != null && _kateTake.IsSet;
+            if (takePlays)
+            {
+                _kateActor.Play(_kateTake, _kateAnchor);
+                // The owner is in the storeroom: he only comes out to see her go (dialogue/siang-2.md, line.cut.owner_who).
+                if (_owner != null && _ownerWitnessSpot != null) _owner.gameObject.SetActive(false);
+            }
+            else if (_kateBody != null)
+            {
+                _kateBody.gameObject.SetActive(true);
+            }
+
             if (_cutsceneCamera != null)
             {
                 RememberWide();
@@ -321,14 +351,110 @@ namespace WashYourHands.Prototype
                 _handheld = StartCoroutine(Handheld());
             }
 
-            var lines = new[]
+            if (takePlays) yield return TakeLines();
+            else yield return ReadingLines();
+
+            yield return _ui.FadeBlackout(1f, 1f);
+            _ui.SetCinematic(false);
+            if (_cutsceneCamera != null)
             {
-                ("speaker.pickup_customer", "line.cut.c1", Shot.OverKate),
+                if (_handheld != null) { StopCoroutine(_handheld); _handheld = null; }
+                Cut(Shot.Wide);
+                _cutsceneCamera.transform.SetPositionAndRotation(_widePosition, _wideRotation);
+                _cutsceneCamera.enabled = false;
+            }
+            if (_kateActor != null) _kateActor.Stop();
+            if (_kateBody != null) _kateBody.gameObject.SetActive(false);
+            _cutsceneCustomer.gameObject.SetActive(false);
+            if (_owner != null) _owner.gameObject.SetActive(false);
+            _player.EndScripted();
+            _ui.SetProtagonist("speaker.bauica", "speaker.bauica_thought");
+        }
+
+        /// <summary>
+        /// The cutscene on Kate's recorded take (B06): every beat starts at the second Lia performed
+        /// it, so the subtitles sit on her body. The customer leaves, the owner comes out and sees
+        /// her go, asks "Siapa tadi?", and the take's own turn carries Kate's answer to him.
+        /// </summary>
+        private IEnumerator TakeLines()
+        {
+            var beats = new (string speaker, string key, Shot shot)[]
+            {
+                (DayCustomer, "line.cut.c1", Shot.OverKate),
                 ("speaker.kate", "line.cut.k1", Shot.OverCustomer),
-                ("speaker.pickup_customer", "line.cut.c2", Shot.OverKateClose),
+                (DayCustomer, "line.cut.c2", Shot.OverKateClose),
                 ("speaker.kate", "line.cut.k2", Shot.OverCustomer),
                 (string.Empty, "narration.cut.pause", Shot.Two),
-                ("speaker.pickup_customer", "line.cut.c3", Shot.Two),
+                (DayCustomer, "line.cut.c3", Shot.Two),
+                (null, null, Shot.End),
+                ("speaker.owner", "line.cut.owner_who", Shot.End),
+                ("speaker.kate", "line.cut.k3", Shot.End),
+                (string.Empty, "narration.cut.look", Shot.End),
+            };
+
+            Shot? current = null;
+            for (int i = 0; i < beats.Length && !_skipped; i++)
+            {
+                yield return HoldUntilTake(TakeCue(i));
+                if (_skipped) break;
+                (string speaker, string key, Shot shot) = beats[i];
+                if (shot != current) { Cut(shot); current = shot; }
+
+                if (key == null)
+                {
+                    // She leaves; the owner comes out and watches her go.
+                    StartCoroutine(WalkOff(_cutsceneCustomer.transform, Vector3.right, 4f));
+                    ShowOwnerWitness();
+                    continue;
+                }
+
+                if (key == "line.cut.owner_who" && _owner != null && _owner.gameObject.activeInHierarchy && _kateBody != null)
+                    StartCoroutine(_owner.TurnToward(_kateBody.position));
+                float gap = TakeCue(i + 1) - TakeCue(i);
+                _ui.Say(speaker, key, Mathf.Max(gap, _ui.ReadingSeconds(key)) + 0.3f);
+            }
+
+            yield return HoldUntilTake(TakeCue(beats.Length));
+        }
+
+        /// <summary>Second <paramref name="index"/> of <see cref="_takeCues"/>; past the end, the take's length.</summary>
+        private float TakeCue(int index)
+        {
+            if (_takeCues != null && index < _takeCues.Length) return _takeCues[index];
+            return _kateActor != null ? _kateActor.Length : 0f;
+        }
+
+        /// <summary>Waits until the take reaches <paramref name="seconds"/> (skippable like any hold).</summary>
+        private IEnumerator HoldUntilTake(float seconds)
+        {
+            float wait = seconds - _kateActor.Seconds;
+            if (wait > 0f) yield return Hold(wait);
+        }
+
+        /// <summary>The owner, out of the storeroom, at the spot in Kate's eyeline, watching the customer leave.</summary>
+        private void ShowOwnerWitness()
+        {
+            if (_owner == null || _ownerWitnessSpot == null) return;
+            Transform owner = _owner.transform;
+            Vector3 spot = _ownerWitnessSpot.position;
+            spot.y = owner.position.y;
+            Vector3 look = _cutsceneCustomer.transform.position - spot;
+            look.y = 0f;
+            owner.SetPositionAndRotation(spot, look.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(look) : _ownerWitnessSpot.rotation);
+            _owner.gameObject.SetActive(true);
+        }
+
+        /// <summary>The cutscene without a take: lines follow reading time and Kate turns by code.</summary>
+        private IEnumerator ReadingLines()
+        {
+            var lines = new[]
+            {
+                (DayCustomer, "line.cut.c1", Shot.OverKate),
+                ("speaker.kate", "line.cut.k1", Shot.OverCustomer),
+                (DayCustomer, "line.cut.c2", Shot.OverKateClose),
+                ("speaker.kate", "line.cut.k2", Shot.OverCustomer),
+                (string.Empty, "narration.cut.pause", Shot.Two),
+                (DayCustomer, "line.cut.c3", Shot.Two),
             };
 
             Shot? current = null;
@@ -357,21 +483,6 @@ namespace WashYourHands.Prototype
                 if (_owner != null && _kateBody != null) yield return TurnBody(_kateBody, _owner.transform.position);
                 yield return Hold(2.5f);
             }
-
-            yield return _ui.FadeBlackout(1f, 1f);
-            _ui.SetCinematic(false);
-            if (_cutsceneCamera != null)
-            {
-                if (_handheld != null) { StopCoroutine(_handheld); _handheld = null; }
-                Cut(Shot.Wide);
-                _cutsceneCamera.transform.SetPositionAndRotation(_widePosition, _wideRotation);
-                _cutsceneCamera.enabled = false;
-            }
-            if (_kateBody != null) _kateBody.gameObject.SetActive(false);
-            _cutsceneCustomer.gameObject.SetActive(false);
-            if (_owner != null) _owner.gameObject.SetActive(false);
-            _player.EndScripted();
-            _ui.SetProtagonist("speaker.bauica", "speaker.bauica_thought");
         }
 
         /// <summary>The cutscene camera's own pose in the scene is the wide shot (Kate, the owner, the counter).</summary>
@@ -394,6 +505,7 @@ namespace WashYourHands.Prototype
             Transform anchor = shot == Shot.OverKate || shot == Shot.OverKateClose ? _shotOverKate
                 : shot == Shot.OverCustomer ? _shotOverCustomer
                 : shot == Shot.Two ? _shotTwo
+                : shot == Shot.End ? _shotEnd
                 : null;
             if (anchor == null)
             {
@@ -407,8 +519,10 @@ namespace WashYourHands.Prototype
 
             _shotPosition = anchor.position;
             _shotRotation = anchor.rotation;
-            _cutsceneCamera.fieldOfView = shot == Shot.OverKateClose ? _closeUpFov : shot == Shot.Two ? _twoShotFov : _overShoulderFov;
-            _shake = shot == Shot.OverKateClose ? _closeUpShake : shot == Shot.Two ? _twoShotShake : 1f;
+            _cutsceneCamera.fieldOfView = shot == Shot.OverKateClose ? _closeUpFov : shot == Shot.Two ? _twoShotFov
+                : shot == Shot.End ? _endFov : _overShoulderFov;
+            _shake = shot == Shot.OverKateClose ? _closeUpShake : shot == Shot.Two ? _twoShotShake
+                : shot == Shot.End ? _wideShake : 1f;
             if (shot == Shot.Two && _twoShotPush > 0f) _push = StartCoroutine(PushIn(_shotRotation * Vector3.forward * _twoShotPush, _twoShotPushSeconds));
             ApplyShot();
         }

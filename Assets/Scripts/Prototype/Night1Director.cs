@@ -72,6 +72,10 @@ namespace WashYourHands.Prototype
         [SerializeField, Tooltip("The ordered parcel in Bauica's bag (the pickup).")]
         private DrugData _parcel;
 
+        [Header("Intro")]
+        [SerializeField, Tooltip("The intro cutscene (shop part); without it Night 1 opens with the three lines on black.")]
+        private IntroDirector _intro;
+
         [Header("Next parts")]
         [SerializeField] private Day2Director _day2;
         [SerializeField] private Night2Director _night2;
@@ -99,6 +103,7 @@ namespace WashYourHands.Prototype
         private bool _deadlinePassed;
         private Vector3 _lastPlayerPos;
         private float _idle;
+        private FirstPersonController _openingHold;
 
         private void Start()
         {
@@ -164,10 +169,40 @@ namespace WashYourHands.Prototype
             //    teaching); the monitor's reminder and the owner's note say it too.
             // The opening card (concept document, "Alur babak": Pembuka), then the night.
             _beat = "title";
-            _ui.ShowTitle("title.disclaimer", _disclaimerSeconds);
+            // Bauica is held from the first frame and the disclaimer stays black into her first
+            // line, so the opening never shows the office or "Click to play" before the game
+            // starts (Khelda, 24 Nov 2026).
+            HoldForOpening();
+            _ui.ShowTitle("title.disclaimer", _disclaimerSeconds, true);
             yield return new WaitForSeconds(_disclaimerSeconds);
-            // Who we are, in her own words, before the title (Khelda, 11 Nov 2026).
-            yield return _ui.PlayMonologue(new[] { "mono.n1.1", "mono.n1.2", "mono.n1.3", "mono.n1.4" }, PrototypeUI.BauicaVoice, "title.game", "title.night1_date");
+            if (_intro != null && _intro.IsReady)
+            {
+                // The intro (intro-shot-list.md v6c, shots 6–12): her first line on black, then the
+                // shop under the fade; lines 2 and 3 fall inside it and the title cuts in over its
+                // last shot. It ends on black, where the shift card names who is played.
+                Coroutine intro = null;
+                yield return _ui.PlayMonologue(new[] { "mono.n1.1" }, PrototypeUI.BauicaVoice, null, null,
+                    onFadeIn: () =>
+                    {
+                        intro = StartCoroutine(_intro.Play());
+                        ReleaseOpening();
+                    });
+                if (intro != null) yield return intro;
+                Coroutine card = StartCoroutine(_ui.PlayMonologue(new string[0], PrototypeUI.BauicaVoice,
+                    "title.card.night_shift", "title.date.mon", "title.card.bauica"));
+                _intro.ClearBlack();
+                yield return card;
+            }
+            else
+            {
+                // Who we are, in her own words, before the title (Khelda, 11 Nov 2026).
+                // Three lines that keep the secret (mono.n1.4 dropped, concept v0.23), the game title, then
+                // the shift card naming who is played (Khelda, 12 Nov 2026).
+                yield return _ui.PlayMonologue(new[] { "mono.n1.1", "mono.n1.2", "mono.n1.3" }, PrototypeUI.BauicaVoice,
+                    "title.card.night_shift", "title.date.mon", "title.card.bauica", "title.game");
+            }
+
+            ReleaseOpening();
 
             _beat = "stock check";
             _ui.SetObjective("obj.stock_check");
@@ -391,6 +426,22 @@ namespace WashYourHands.Prototype
         /// The first minute's irony (concept document, "Menit pertama", 0:55): right after
         /// Bauica answers "Oke, Kak, ditunggu.", her eyes rest on the poster for a moment.
         /// </summary>
+        /// <summary>Holds Bauica still for the opening (the disclaimer and her first line).</summary>
+        private void HoldForOpening()
+        {
+            if (_openingHold != null || _player == null) return;
+            _openingHold = _player.GetComponent<FirstPersonController>();
+            if (_openingHold != null) _openingHold.BeginScripted();
+        }
+
+        /// <summary>Ends <see cref="HoldForOpening"/> once something else holds her (the intro), or the opening is over.</summary>
+        private void ReleaseOpening()
+        {
+            if (_openingHold == null) return;
+            _openingHold.EndScripted();
+            _openingHold = null;
+        }
+
         private IEnumerator GlanceAtPoster()
         {
             if (_posterFocus == null || _player == null) yield break;
@@ -438,6 +489,8 @@ namespace WashYourHands.Prototype
         private void EndNight1Now()
         {
             StopAllCoroutines();
+            ReleaseOpening();
+            if (_intro != null) _intro.Abort();
             _deadlinePassed = true;
             _current = null;
             foreach (Customer c in new[] { _remedyCustomer, _driverCustomer, _regularOne, _regularTwo, _pickupCustomer })

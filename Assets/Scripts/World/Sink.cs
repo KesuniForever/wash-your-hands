@@ -17,6 +17,8 @@ namespace WashYourHands.World
         [SerializeField] private PrototypeUI _ui;
         [SerializeField, Min(0.1f)] private float _seconds = 2.5f;
         [SerializeField] private AudioSource _water;
+        [SerializeField, Tooltip("The mirror over the sink: when it can show the played character washing, the wash lasts as long as her take.")]
+        private SinkMirror _mirror;
 
         private bool _busy;
 
@@ -37,9 +39,13 @@ namespace WashYourHands.World
         {
             _busy = true;
             if (player != null) player.BeginScripted();
+            // Kate (B01K): she steps to the sink and the mirror shows her washing, tap to look up.
+            bool mirrored = player != null && _mirror != null && _mirror.CanWash;
+            float seconds = mirrored ? _mirror.WashSeconds : _seconds;
             if (_water != null) _water.Play();
-            _ui.Say(string.Empty, "narration.wash", _seconds);
-            yield return new WaitForSeconds(_seconds);
+            _ui.Say(string.Empty, "narration.wash", seconds);
+            if (mirrored) yield return _mirror.Wash();
+            else yield return new WaitForSeconds(_seconds);
             HandsClean = true;
             _busy = false;
             if (player != null) player.EndScripted();

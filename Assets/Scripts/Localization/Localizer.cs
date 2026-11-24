@@ -15,8 +15,10 @@ namespace WashYourHands.Localization
         [SerializeField, Tooltip("CSV with header key,id,en.")]
         private TextAsset _csv;
 
-        [SerializeField, Tooltip("Language used at start: \"id\" or \"en\".")]
-        private string _defaultLanguage = "id";
+        // English on screen only (Khelda, 15 Nov 2026: "jangan ada yang bahasa indonesia").
+        // The "id" column stays as the writing source and for the F12 playtest toggle.
+        [SerializeField, Tooltip("Language used at start: \"id\" or \"en\". The game ships in \"en\".")]
+        private string _defaultLanguage = "en";
 
         [NonSerialized] private StringTable _table;
         [NonSerialized] private string _language;

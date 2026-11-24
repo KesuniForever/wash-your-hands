@@ -80,6 +80,24 @@ namespace WashYourHands.Prototype
         [SerializeField, Tooltip("Where Kate stands to read the handover book.")]
         private Transform _morningSpot;
 
+        [Header("Morning take (mocap A16, shots L4/M4, take-log 24 Nov 2026)")]
+        [SerializeField, Tooltip("Plays Kate's recorded take on the morning body. Empty: she stands behind the counter.")]
+        private MocapActor _kateActor;
+        [SerializeField, Tooltip("A16: Kate walks in to the counter and asks \"Ada apa, Pak?\" (Lolos and Mengaku).")]
+        private MocapTake _kateArrives = new MocapTake();
+        [SerializeField, Tooltip("Where Kate starts on the terrace; its forward is the way she walks in.")]
+        private Transform _kateArrivalAnchor;
+        [SerializeField, Tooltip("Where the owner waits for her, behind the counter.")]
+        private Transform _ownerArrivalSpot;
+        [SerializeField, Tooltip("Where the police officer stands while Kate walks in, out of her way.")]
+        private Transform _policeArrivalSpot;
+        [SerializeField, Tooltip("Camera for her arrival: over the owner's shoulder (shot list L4/M4).")]
+        private Transform _arrivalShot;
+        [SerializeField, Min(1f), Tooltip("Arrival shot lens in mm on a 36 mm wide gate (35 mm on every shot, Khelda 14 Nov 2026).")]
+        private float _arrivalFocalLength = 35f;
+        [SerializeField, Tooltip("Seconds into the take for the three lines (the owner calls her, \"Ada apa, Pak?\", the reply), then the take's end. From the A16 recording's audio.")]
+        private float[] _arrivalCues = { 6.0f, 9.6f, 11.6f, 15.0f };
+
         [Header("Tuning")]
         [SerializeField] private string _kateLockerCode = "1403";
         [SerializeField, Min(1)] private int _suspicionLimit = 7;
@@ -121,6 +139,10 @@ namespace WashYourHands.Prototype
         private bool _pageRead;
         private bool _skipped;
         private float _skipHeld;
+        private bool _policeHomeKnown, _endingCameraHomeKnown;
+        private Vector3 _policeHome, _endingCameraHome;
+        private Quaternion _policeHomeRotation, _endingCameraHomeRotation;
+        private float _endingCameraHomeFov;
         private bool _hooked;
         private bool _familyHomeKnown;
         private Vector3 _familyHome;
@@ -188,7 +210,7 @@ namespace WashYourHands.Prototype
             _beat = "to night";
             yield return _ui.FadeBlackout(1f, 0.6f);
             PrepareNight();
-            _ui.ShowTitle("title.lastnight", _titleSeconds);
+            _ui.ShowTitleCard("title.card.final_shift", "title.card.bauica", "title.date.wed", _titleSeconds);
             yield return new WaitForSeconds(0.2f);
             _ui.SetBlackout(0f);
             yield return new WaitForSeconds(_titleSeconds);
@@ -831,7 +853,7 @@ namespace WashYourHands.Prototype
             _ending = Ending.Caught;
             _endReasons.Clear();
             _endReasons.AddRange(reasons);
-            yield return ToMorning(atNight ? "narration.end.caught.night" : "narration.end.caught.dawn", null);
+            yield return ToMorning(atNight ? "narration.end.caught.night" : "narration.end.caught.dawn", null, kateMorning: false);
 
             MorningScene(bauicaAtCounter: true);
             yield return CutsceneLines(new[]
@@ -861,10 +883,10 @@ namespace WashYourHands.Prototype
             _beat = "ending: escaped";
             _ending = Ending.Escaped;
             _ledger.AddLieStain();
-            yield return ToMorning("narration.end.escaped.write", "thought.end.escaped.hands");
+            yield return ToMorning("narration.end.escaped.write", "thought.end.escaped.hands", kateMorning: true);
 
             MorningScene(bauicaAtCounter: false);
-            yield return CutsceneLines(new[]
+            yield return ArrivalLines(new[]
             {
                 ("speaker.owner", "line.end.escaped.owner1"), ("speaker.kate", "line.end.escaped.kate1"), ("speaker.police", "line.end.escaped.police1"),
             });
@@ -887,10 +909,10 @@ namespace WashYourHands.Prototype
             _morning = true;
             _beat = "ending: confessed";
             _ending = Ending.Confessed;
-            yield return ToMorning("narration.end.confessed.write", "narration.end.confessed.hands");
+            yield return ToMorning("narration.end.confessed.write", "narration.end.confessed.hands", kateMorning: true);
 
             MorningScene(bauicaAtCounter: false);
-            yield return CutsceneLines(new[]
+            yield return ArrivalLines(new[]
             {
                 ("speaker.owner", "line.end.confessed.owner1"), ("speaker.kate", "line.end.escaped.kate1"), ("speaker.owner", "line.end.confessed.owner2"),
             });
@@ -918,8 +940,11 @@ namespace WashYourHands.Prototype
             ShowEnding();
         }
 
-        /// <summary>Black, a line over the black, then the morning title card.</summary>
-        private IEnumerator ToMorning(string narrationKey, string secondKey)
+        /// <summary>
+        /// Black, a line over the black, then the morning shift card: "PAGI · Kate" when the epilogue
+        /// is played as Kate, the date alone in the failure ending (Khelda, 12 Nov 2026).
+        /// </summary>
+        private IEnumerator ToMorning(string narrationKey, string secondKey, bool kateMorning)
         {
             _ui.CloseAll();
             _ui.SetObjective(null);
@@ -930,7 +955,7 @@ namespace WashYourHands.Prototype
             var lines = new List<(string, string)> { (string.Empty, narrationKey) };
             if (secondKey != null) lines.Add((secondKey.StartsWith("thought") ? "speaker.bauica_thought" : string.Empty, secondKey));
             yield return _ui.SayLines(lines);
-            _ui.ShowTitle("title.morning", _titleSeconds);
+            _ui.ShowTitleCard("title.card.morning", kateMorning ? "title.card.kate" : null, "title.date.thu", _titleSeconds);
             yield return new WaitForSeconds(_titleSeconds);
         }
 
@@ -942,9 +967,45 @@ namespace WashYourHands.Prototype
             if (_darkCar != null) _darkCar.SetActive(false);
             if (_figure != null) _figure.gameObject.SetActive(false);
             _family.gameObject.SetActive(false);
-            if (_police != null) _police.SetActive(true);
             if (_owner != null) _owner.StandAtPost();
-            if (_kateBody != null) _kateBody.SetActive(!bauicaAtCounter);
+            if (_police != null)
+            {
+                if (!_policeHomeKnown)
+                {
+                    _policeHome = _police.transform.position;
+                    _policeHomeRotation = _police.transform.rotation;
+                    _policeHomeKnown = true;
+                }
+                _police.transform.SetPositionAndRotation(_policeHome, _policeHomeRotation);
+                _police.SetActive(true);
+            }
+            if (_endingCamera != null && !_endingCameraHomeKnown)
+            {
+                _endingCameraHome = _endingCamera.transform.position;
+                _endingCameraHomeRotation = _endingCamera.transform.rotation;
+                _endingCameraHomeFov = _endingCamera.fieldOfView;
+                _endingCameraHomeKnown = true;
+            }
+
+            bool kateWalksIn = !bauicaAtCounter && _kateActor != null && _kateArrives.IsSet;
+            if (kateWalksIn)
+            {
+                // Kate comes in for her shift (A16); the owner waits for her and the officer stands aside.
+                _kateActor.Play(_kateArrives, _kateArrivalAnchor);
+                if (_owner != null) StandOn(_owner.transform, _ownerArrivalSpot);
+                if (_police != null) StandOn(_police.transform, _policeArrivalSpot);
+                if (_endingCamera != null && _arrivalShot != null)
+                {
+                    _endingCamera.transform.SetPositionAndRotation(_arrivalShot.position, _arrivalShot.rotation);
+                    float halfWide = Mathf.Atan(18f / _arrivalFocalLength);
+                    _endingCamera.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(halfWide) / _endingCamera.aspect) * Mathf.Rad2Deg;
+                }
+            }
+            else if (_kateBody != null)
+            {
+                _kateBody.SetActive(!bauicaAtCounter);
+            }
+
             if (_bauicaBody != null) _bauicaBody.SetActive(bauicaAtCounter);
             if (_endingCamera != null) _endingCamera.enabled = true;
             _skipped = false;
@@ -965,12 +1026,68 @@ namespace WashYourHands.Prototype
             }
         }
 
+        /// <summary>
+        /// Kate's arrival lines on her recorded take (A16): each line starts at its second in
+        /// <see cref="_arrivalCues"/>, so "Ada apa, Pak?" lands when she asks it at the counter.
+        /// Without a take the lines follow reading time.
+        /// </summary>
+        private IEnumerator ArrivalLines(IList<(string speaker, string key)> lines)
+        {
+            if (_kateActor == null || !_kateActor.IsPlaying)
+            {
+                yield return CutsceneLines(lines);
+                yield break;
+            }
+
+            float end = ArrivalCue(lines.Count);
+            for (int i = 0; i < lines.Count && !_skipped; i++)
+            {
+                float at = ArrivalCue(i);
+                float wait = at - _kateActor.Seconds;
+                if (wait > 0f) yield return Hold(wait);
+                if (_skipped) yield break;
+                (string speaker, string key) = lines[i];
+                float reading = _ui.ReadingSeconds(key);
+                float gap = i + 1 < lines.Count ? ArrivalCue(i + 1) - at : reading;
+                _ui.Say(speaker, key, Mathf.Max(gap, reading) + 0.3f);
+                end = Mathf.Max(end, at + reading);
+            }
+
+            float rest = end - _kateActor.Seconds;
+            if (rest > 0f && !_skipped) yield return Hold(rest);
+        }
+
+        /// <summary>Second <paramref name="index"/> of <see cref="_arrivalCues"/>; past the end, the take's length.</summary>
+        private float ArrivalCue(int index)
+        {
+            if (_arrivalCues != null && index < _arrivalCues.Length) return _arrivalCues[index];
+            return _kateActor != null ? _kateActor.Length : 0f;
+        }
+
+        /// <summary>Moves a standing greybox body onto <paramref name="spot"/>'s floor position and heading, keeping its own height.</summary>
+        private static void StandOn(Transform body, Transform spot)
+        {
+            if (body == null || spot == null) return;
+            Vector3 p = spot.position;
+            p.y = body.position.y;
+            body.SetPositionAndRotation(p, Quaternion.Euler(0f, spot.eulerAngles.y, 0f));
+        }
+
         private IEnumerator EndCutscene(bool toBlack)
         {
             yield return Hold(1.2f);
             yield return _ui.FadeBlackout(1f, 1f);
             _ui.SetCinematic(false);
-            if (_endingCamera != null) _endingCamera.enabled = false;
+            if (_endingCamera != null)
+            {
+                _endingCamera.enabled = false;
+                if (_endingCameraHomeKnown)
+                {
+                    _endingCamera.transform.SetPositionAndRotation(_endingCameraHome, _endingCameraHomeRotation);
+                    _endingCamera.fieldOfView = _endingCameraHomeFov;
+                }
+            }
+            if (_kateActor != null) _kateActor.Stop();
             if (_kateBody != null) _kateBody.SetActive(false);
             if (_bauicaBody != null) _bauicaBody.SetActive(false);
             if (!toBlack) yield return null;

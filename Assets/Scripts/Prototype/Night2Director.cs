@@ -54,7 +54,7 @@ namespace WashYourHands.Prototype
             _ui.SetProtagonist("speaker.bauica", "speaker.bauica_thought");
             _ui.SetObjective(null);
             _ui.SetBlackout(1f);
-            _ui.ShowTitle("title.night2", _titleSeconds);
+            _ui.ShowTitleCard("title.card.day_off", "title.card.bauica", "title.date.tue_night", _titleSeconds);
             yield return new WaitForSeconds(_titleSeconds);
             yield return _ui.SayLines(new[] { ("speaker.bauica_thought", "thought.n2.1"), ("speaker.bauica_thought", "thought.n2.2") });
 

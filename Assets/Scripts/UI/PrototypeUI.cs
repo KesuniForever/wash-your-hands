@@ -104,8 +104,15 @@ namespace WashYourHands.UI
         private string _phoneText;
         private float _phoneUntil;
         private string _titleKey;
+        private string _titleNameKey;
+        private string _titleDateKey;
         private float _titleUntil;
         private float _titleSeconds;
+        private bool _titleStaysBlack;
+
+        // A title that stays black keeps its black this much longer, so the next black screen
+        // takes over without a frame of the world in between.
+        private const float TitleBlackGrace = 0.25f;
 
         private bool _monoActive;
         private string _monoText;
@@ -116,11 +123,13 @@ namespace WashYourHands.UI
         private bool _monoAdvance;
         private Color _monoColor;
         private string _cardTitle;
+        private string _cardName;
         private string _cardDate;
         private float _cardAlpha;
         private GUIStyle _monoStyle;
         private GUIStyle _cardTitleStyle;
         private GUIStyle _cardDateStyle;
+        private GUIStyle _cardNameStyle;
         private string _objectiveKey;
 
         private Panel _panel;
@@ -284,12 +293,33 @@ namespace WashYourHands.UI
             AddLog(LogKind.MessageIn, senderKey, messageKey);
         }
 
-        /// <summary>Shows a full-screen title card that fades out over its last second.</summary>
-        public void ShowTitle(string textKey, float seconds)
+        /// <summary>
+        /// Shows a full-screen title card that fades out over its last second. With
+        /// <paramref name="staysBlack"/> only the words fade and the screen stays black, for a part
+        /// that opens on black (the opening disclaimer, then Bauica's first line): the world never
+        /// shows in between.
+        /// </summary>
+        public void ShowTitle(string textKey, float seconds, bool staysBlack = false)
         {
             _titleKey = textKey;
+            _titleNameKey = null;
+            _titleDateKey = null;
             _titleSeconds = Mathf.Max(1f, seconds);
             _titleUntil = Time.time + _titleSeconds;
+            _titleStaysBlack = staysBlack;
+        }
+
+        /// <summary>
+        /// Shows a full-screen shift card (Khelda, 12 Nov 2026): the shift label in small spaced
+        /// capitals, the name of the character being played, then the date. <paramref name="nameKey"/>
+        /// may be null (the failure-ending morning is a cutscene, so nobody is named). Fades out over
+        /// its last second, like <see cref="ShowTitle"/>.
+        /// </summary>
+        public void ShowTitleCard(string labelKey, string nameKey, string dateKey, float seconds)
+        {
+            ShowTitle(labelKey, seconds);
+            _titleNameKey = nameKey;
+            _titleDateKey = dateKey;
         }
 
         /// <summary>Text colour of Bauica's opening monologue (warm).</summary>
@@ -308,8 +338,14 @@ namespace WashYourHands.UI
         /// introducing herself in first person, one typed line per click, then a small title card
         /// (<paramref name="titleKey"/> in spaced capitals, <paramref name="dateKey"/> under it;
         /// either may be null) that fades into the world. The player cannot move meanwhile.
+        /// With <paramref name="nameKey"/> the card becomes a shift card (Khelda, 12 Nov 2026):
+        /// shift label, the played character's name, then the date. <paramref name="introTitleKey"/>,
+        /// when given, is shown alone first (the game title before the first shift card).
+        /// <paramref name="onFadeIn"/>, when given, runs as the black starts to fade, so a cutscene
+        /// can begin under it (the intro: Bauica's first line on black, then the shop).
         /// </summary>
-        public IEnumerator PlayMonologue(string[] lineKeys, Color color, string titleKey, string dateKey)
+        public IEnumerator PlayMonologue(string[] lineKeys, Color color, string titleKey, string dateKey,
+            string nameKey = null, string introTitleKey = null, Action onFadeIn = null)
         {
             StopMonologue();
             _monoActive = true;
@@ -318,6 +354,7 @@ namespace WashYourHands.UI
             _monoBlack = 1f;
             _monoText = null;
             _cardTitle = null;
+            _cardName = null;
             _cardDate = null;
             _cardAlpha = 0f;
             _controller.BeginScripted();
@@ -351,11 +388,35 @@ namespace WashYourHands.UI
             }
 
             _monoText = null;
+            if (!string.IsNullOrEmpty(introTitleKey))
+            {
+                // The game title on its own, faded out again before the shift card.
+                _cardTitle = Spaced(_localizer.Get(introTitleKey));
+                for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
+                {
+                    _cardAlpha = t / 0.7f;
+                    yield return null;
+                }
+
+                _cardAlpha = 1f;
+                for (float t = 0f; t < 2.2f && !MonologueClicked(); t += Time.unscaledDeltaTime) yield return null;
+                for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime)
+                {
+                    _cardAlpha = 1f - t / 0.5f;
+                    yield return null;
+                }
+
+                _cardAlpha = 0f;
+                _cardTitle = null;
+            }
+
             bool card = !string.IsNullOrEmpty(titleKey) || !string.IsNullOrEmpty(dateKey);
             if (card)
             {
                 _cardTitle = string.IsNullOrEmpty(titleKey) ? null : Spaced(_localizer.Get(titleKey));
-                _cardDate = string.IsNullOrEmpty(dateKey) ? null : Spaced(_localizer.Get(dateKey));
+                _cardName = string.IsNullOrEmpty(nameKey) ? null : _localizer.Get(nameKey);
+                string date = string.IsNullOrEmpty(dateKey) ? null : _localizer.Get(dateKey);
+                _cardDate = date == null ? null : (_cardName != null ? date : Spaced(date));
                 for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
                 {
                     _cardAlpha = t / 0.7f;
@@ -367,6 +428,7 @@ namespace WashYourHands.UI
             }
 
             // The card and the black fade together, into the world.
+            onFadeIn?.Invoke();
             for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime)
             {
                 _cardAlpha = card ? 1f - Mathf.Clamp01(t / 0.6f) : 0f;
@@ -384,6 +446,7 @@ namespace WashYourHands.UI
             _monoActive = false;
             _monoText = null;
             _cardTitle = null;
+            _cardName = null;
             _cardDate = null;
             _controller.EndScripted();
         }
@@ -412,14 +475,50 @@ namespace WashYourHands.UI
             return sb.ToString();
         }
 
+        private void EnsureCardStyles()
+        {
+            if (_monoStyle != null) return;
+            _monoStyle = new GUIStyle(_subtitleStyle) { fontSize = 24, alignment = TextAnchor.UpperLeft, wordWrap = true, richText = false };
+            _cardTitleStyle = new GUIStyle(_subtitleStyle) { fontSize = 30, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
+            _cardDateStyle = new GUIStyle(_subtitleStyle) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
+            _cardNameStyle = new GUIStyle(_subtitleStyle) { fontSize = 36, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
+        }
+
+        /// <summary>
+        /// The shift card's three lines, centred: a small spaced label, the played character's
+        /// name, then the date. Any line may be null. Uses the current GUI.color alpha.
+        /// </summary>
+        private void DrawShiftCard(float w, float h, string label, string name, string date)
+        {
+            EnsureCardStyles();
+            float mid = h * 0.5f;
+            bool hasName = name != null;
+            if (label != null)
+            {
+                _cardDateStyle.normal.textColor = new Color(0.56f, 0.83f, 0.8f);
+                _cardDateStyle.fontSize = 14;
+                GUI.Label(new Rect(0f, mid - (hasName ? 64f : 30f), w, 24f), label, _cardDateStyle);
+            }
+
+            if (hasName)
+            {
+                _cardNameStyle.normal.textColor = new Color(0.95f, 0.95f, 0.92f);
+                GUI.Label(new Rect(0f, mid - 36f, w, 50f), name, _cardNameStyle);
+            }
+
+            if (date != null)
+            {
+                _cardDateStyle.normal.textColor = new Color(0.66f, 0.66f, 0.64f);
+                _cardDateStyle.fontSize = 16;
+                GUI.Label(new Rect(0f, mid + (hasName ? 18f : -4f), w, 26f), date, _cardDateStyle);
+            }
+
+            _cardDateStyle.fontSize = 15;
+        }
+
         private void DrawMonologue(float w, float h)
         {
-            if (_monoStyle == null)
-            {
-                _monoStyle = new GUIStyle(_subtitleStyle) { fontSize = 24, alignment = TextAnchor.UpperLeft, wordWrap = true, richText = false };
-                _cardTitleStyle = new GUIStyle(_subtitleStyle) { fontSize = 30, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
-                _cardDateStyle = new GUIStyle(_subtitleStyle) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
-            }
+            EnsureCardStyles();
 
             GUI.color = new Color(0f, 0f, 0f, _monoBlack);
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
@@ -441,7 +540,12 @@ namespace WashYourHands.UI
                 }
             }
 
-            if (_cardAlpha > 0f)
+            if (_cardAlpha > 0f && _cardName != null)
+            {
+                GUI.color = new Color(1f, 1f, 1f, _cardAlpha);
+                DrawShiftCard(w, h, _cardTitle, _cardName, _cardDate);
+            }
+            else if (_cardAlpha > 0f)
             {
                 GUI.color = new Color(1f, 1f, 1f, _cardAlpha);
                 bool both = _cardTitle != null && _cardDate != null;
@@ -1147,13 +1251,18 @@ namespace WashYourHands.UI
 
             if (subtitlesOnTop) DrawSubtitles(w, h);
 
-            if (Time.time < _titleUntil && !string.IsNullOrEmpty(_titleKey))
+            float titleEnds = _titleUntil + (_titleStaysBlack ? TitleBlackGrace : 0f);
+            if (Time.time < titleEnds && !string.IsNullOrEmpty(_titleKey))
             {
                 float alpha = Mathf.Clamp01(_titleUntil - Time.time);
-                GUI.color = new Color(0f, 0f, 0f, alpha);
+                GUI.color = new Color(0f, 0f, 0f, _titleStaysBlack ? 1f : alpha);
                 GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
                 GUI.color = new Color(1f, 1f, 1f, alpha);
-                GUI.Label(new Rect(0f, 0f, w, h), _localizer.Get(_titleKey), _titleStyle);
+                if (_titleDateKey != null)
+                    DrawShiftCard(w, h, Spaced(_localizer.Get(_titleKey)),
+                        _titleNameKey == null ? null : _localizer.Get(_titleNameKey), _localizer.Get(_titleDateKey));
+                else
+                    GUI.Label(new Rect(0f, 0f, w, h), _localizer.Get(_titleKey), _titleStyle);
                 GUI.color = Color.white;
             }
 

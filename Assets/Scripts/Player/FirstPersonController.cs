@@ -162,7 +162,8 @@ namespace WashYourHands.Player
             if (!HasControl)
             {
                 _breath.Tick(false, Time.deltaTime);
-                _body.Move(Vector3.up * (_verticalVelocity * Time.deltaTime));
+                // Off during a scripted step (StepTo), which places her itself.
+                if (_body.enabled) _body.Move(Vector3.up * (_verticalVelocity * Time.deltaTime));
                 return;
             }
 
@@ -243,6 +244,35 @@ namespace WashYourHands.Player
             SetView(targetYaw, targetPitch);
             yield return new WaitForSeconds(holdSeconds);
             EndScripted();
+        }
+
+        /// <summary>
+        /// A scripted step for a hands-busy spot (the sink mirror): glides the player's feet to
+        /// <paramref name="feet"/> and turns the view to <paramref name="lookAt"/>. The caller holds
+        /// her first with <see cref="BeginScripted"/>.
+        /// </summary>
+        public IEnumerator StepTo(Vector3 feet, Vector3 lookAt, float seconds)
+        {
+            if (_body != null) _body.enabled = false;
+            Vector3 from = transform.position;
+            Vector3 eyeAtEnd = feet + Vector3.up * _settings.EyeHeight;
+            Vector3 direction = lookAt - eyeAtEnd;
+            float targetYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            float flat = new Vector2(direction.x, direction.z).magnitude;
+            float targetPitch = Mathf.Clamp(-Mathf.Atan2(direction.y, flat) * Mathf.Rad2Deg, _settings.MinPitch, _settings.MaxPitch);
+            float startYaw = transform.eulerAngles.y;
+            float startPitch = _pitch;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, t / seconds);
+                transform.position = Vector3.Lerp(from, feet, k);
+                SetView(Mathf.LerpAngle(startYaw, targetYaw, k), Mathf.Lerp(startPitch, targetPitch, k));
+                yield return null;
+            }
+
+            transform.position = feet;
+            SetView(targetYaw, targetPitch);
+            if (_body != null) _body.enabled = true;
         }
 
         private void SetView(float yaw, float pitch)

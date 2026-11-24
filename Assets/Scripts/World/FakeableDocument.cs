@@ -98,7 +98,8 @@ namespace WashYourHands.World
         private string SalesBookText()
         {
             var sb = new StringBuilder();
-            sb.AppendLine(_localizer.Get("doc.sales_book.title"));
+            // The date comes from the string table, not the system clock (dialogue final, 12 Nov 2026).
+            sb.AppendLine(_localizer.Format("doc.sales_book.title", _localizer.Get("title.date.mon")));
             sb.AppendLine();
             if (_ledger.RemedySold) sb.AppendLine(_localizer.Get("doc.sales_book.remedy"));
             if (_ledger.Stock.SalesBookOut.HasValue)

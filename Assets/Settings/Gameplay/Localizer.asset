@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: Localizer
   m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.Localization.Localizer
   _csv: {fileID: 4900000, guid: 811f11efaa0f51e4091cc82549d01e7d, type: 3}
-  _defaultLanguage: id
+  _defaultLanguage: en

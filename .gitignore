@@ -35,3 +35,7 @@ crashlytics-build.properties
 # OS
 .DS_Store
 Thumbs.db
+
+# Raw Mixamo files (rigged FBX, animation FBX) stay out of the public repo (Khelda, 16 Nov 2026)
+/[Aa]ssets/MixamoRaw/
+/[Aa]ssets/MixamoRaw.meta
