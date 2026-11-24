@@ -98,6 +98,20 @@ namespace WashYourHands.Prototype
         [SerializeField, Tooltip("Seconds into the take for the three lines (the owner calls her, \"Ada apa, Pak?\", the reply), then the take's end. From the A16 recording's audio.")]
         private float[] _arrivalCues = { 6.0f, 9.6f, 11.6f, 15.0f };
 
+        [Header("Caught take (mocap A11, shot T4, take-log 25 Nov 2026)")]
+        [SerializeField, Tooltip("Plays Bauica's recorded take behind the counter. Empty: the grey stand-in.")]
+        private MocapActor _bauicaActor;
+        [SerializeField, Tooltip("A11: she looks straight at the police, breathes out, then her head goes down slowly and stays down.")]
+        private MocapTake _bauicaCaught = new MocapTake();
+        [SerializeField, Tooltip("Where she stands behind the counter; its forward faces the police.")]
+        private Transform _bauicaCaughtAnchor;
+        [SerializeField, Tooltip("Second of A11 when her head starts to go down: it lands on the narration \"One by one, it is all read out\".")]
+        private float _bauicaHeadDownAt = 12.8f;
+        [SerializeField, Tooltip("T4: frontal, level, Bauica medium at the counter; the camera cuts here for the evidence and back to the wide for the police's last line.")]
+        private Transform _caughtCloseShot;
+        [SerializeField, Min(1f), Tooltip("T4 lens in mm on a 36 mm wide gate (35 mm on every shot, Khelda 14 Nov 2026).")]
+        private float _caughtFocalLength = 35f;
+
         [Header("Tuning")]
         [SerializeField] private string _kateLockerCode = "1403";
         [SerializeField, Min(1)] private int _suspicionLimit = 7;
@@ -856,11 +870,12 @@ namespace WashYourHands.Prototype
             yield return ToMorning(atNight ? "narration.end.caught.night" : "narration.end.caught.dawn", null, kateMorning: false);
 
             MorningScene(bauicaAtCounter: true);
-            yield return CutsceneLines(new[]
-            {
-                ("speaker.police", "line.end.caught.police1"), ("speaker.owner", "line.end.caught.owner1"),
-                (string.Empty, "narration.end.caught.evidence"),
-            });
+            var opening = new[] { ("speaker.police", "line.end.caught.police1"), ("speaker.owner", "line.end.caught.owner1") };
+            PlayCaughtTake(opening);
+            yield return CutsceneLines(opening);
+            // T4: her head goes down while everything is read out (shot list, ending A).
+            ShootFrom(_caughtCloseShot, _caughtFocalLength);
+            yield return CutsceneLines(new[] { (string.Empty, "narration.end.caught.evidence") });
             foreach (string r in _endReasons)
             {
                 if (_skipped) break;
@@ -868,6 +883,7 @@ namespace WashYourHands.Prototype
                 yield return Hold(_ui.ReadingSeconds(r));
             }
 
+            ShootWide();
             yield return CutsceneLines(new[] { ("speaker.police", "line.end.caught.police2") });
             yield return EndCutscene(true);
 
@@ -1064,6 +1080,38 @@ namespace WashYourHands.Prototype
             return _kateActor != null ? _kateActor.Length : 0f;
         }
 
+        /// <summary>
+        /// Bauica's body plays A11 behind the counter instead of the grey stand-in, started so her
+        /// head begins to go down just as the lines in <paramref name="before"/> have been read.
+        /// Lia's take is about 21 s; on a long list of evidence its last frame (head down) holds.
+        /// </summary>
+        private bool PlayCaughtTake(IList<(string speaker, string key)> before)
+        {
+            if (_bauicaActor == null || _bauicaCaught == null || !_bauicaCaught.IsSet || _bauicaCaughtAnchor == null) return false;
+            float lead = 0f;
+            foreach (var (_, key) in before) lead += _ui.ReadingSeconds(key);
+            _bauicaActor.Play(_bauicaCaught, _bauicaCaughtAnchor, Mathf.Max(0f, _bauicaHeadDownAt - lead));
+            if (_bauicaBody != null) _bauicaBody.SetActive(false);
+            return true;
+        }
+
+        /// <summary>Cuts the ending camera to <paramref name="shot"/> with a lens of <paramref name="focalLength"/> mm (36 mm gate, the horizontal view kept on any screen).</summary>
+        private void ShootFrom(Transform shot, float focalLength)
+        {
+            if (_endingCamera == null || shot == null) return;
+            _endingCamera.transform.SetPositionAndRotation(shot.position, shot.rotation);
+            float halfWide = Mathf.Atan(18f / focalLength);
+            _endingCamera.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(halfWide) / _endingCamera.aspect) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>Cuts the ending camera back to its own wide framing.</summary>
+        private void ShootWide()
+        {
+            if (_endingCamera == null || !_endingCameraHomeKnown) return;
+            _endingCamera.transform.SetPositionAndRotation(_endingCameraHome, _endingCameraHomeRotation);
+            _endingCamera.fieldOfView = _endingCameraHomeFov;
+        }
+
         /// <summary>Moves a standing greybox body onto <paramref name="spot"/>'s floor position and heading, keeping its own height.</summary>
         private static void StandOn(Transform body, Transform spot)
         {
@@ -1088,6 +1136,7 @@ namespace WashYourHands.Prototype
                 }
             }
             if (_kateActor != null) _kateActor.Stop();
+            if (_bauicaActor != null) _bauicaActor.gameObject.SetActive(false);
             if (_kateBody != null) _kateBody.SetActive(false);
             if (_bauicaBody != null) _bauicaBody.SetActive(false);
             if (!toBlack) yield return null;
