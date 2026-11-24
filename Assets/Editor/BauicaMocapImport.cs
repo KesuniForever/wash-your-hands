@@ -173,4 +173,8 @@ namespace WashYourHands.EditorTools
 
         private static string AvatarState(string path)
         {
-            var avatar
+            var avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();
+            return avatar == null ? "avatar=none" : $"avatar valid={avatar.isValid} human={avatar.isHuman}";
+        }
+    }
+}
