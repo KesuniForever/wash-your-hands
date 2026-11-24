@@ -39,7 +39,7 @@ namespace WashYourHands.World
         {
             _busy = true;
             if (player != null) player.BeginScripted();
-            // Kate (B01K): she steps to the sink and the mirror shows her washing, tap to look up.
+            // Kate (B01K) or Bauica (B01): she steps to the sink and the mirror shows her washing, tap to look up.
             bool mirrored = player != null && _mirror != null && _mirror.CanWash;
             float seconds = mirrored ? _mirror.WashSeconds : _seconds;
             if (_water != null) _water.Play();

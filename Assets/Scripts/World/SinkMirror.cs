@@ -12,12 +12,30 @@ namespace WashYourHands.World
     /// resolution (art bible, "Cermin"). A small camera behind the glass sees the room from the
     /// viewer's reflected eye, framed exactly by the glass, so the picture on the glass is the
     /// reflection. The played character's body stands where the player stands and only that camera
-    /// sees it. At the sink the body plays the washing take (Kate: B01K).
-    /// <para>Only Kate has a body and a take so far. While Bauica is played the glass stays a dull
-    /// plate, until her model and her take (B01) exist.</para>
+    /// sees it. At the sink the body plays the washing take (Kate: B01K; Bauica: B01, 25 Nov 2026).
+    /// <para>A character without a body or a take leaves the glass a dull plate.</para>
     /// </summary>
     public sealed class SinkMirror : MonoBehaviour
     {
+        /// <summary>One character the glass can show: her body, her washing take and its marks.</summary>
+        private sealed class Washer
+        {
+            public string Speaker;
+            public MocapActor Body;
+            public MocapTake Take;
+            public float IdleAt;
+            public float WashFrom;
+            public Vector2 RubCut;
+            public float WashTo;
+            public Renderer[] Renderers;
+
+            public bool IsSet => Body != null && Take != null && Take.IsSet;
+
+            public bool Shows => IsSet && Body.Current == Take;
+
+            public float WashSeconds(float step) => step + (RubCut.x - WashFrom) + (WashTo - RubCut.y);
+        }
+
         [Header("Who looks")]
         [SerializeField, Tooltip("Says who is played (ProtagonistSpeaker).")]
         private PrototypeUI _ui;
@@ -36,7 +54,7 @@ namespace WashYourHands.World
         private Vector2Int _resolution = new Vector2Int(96, 128);
         [SerializeField, Tooltip("A dull tint over the reflection.")]
         private Color _tint = new Color(0.78f, 0.82f, 0.8f);
-        [SerializeField, Tooltip("The glass when it reflects nobody (Bauica until her model exists).")]
+        [SerializeField, Tooltip("The glass when it reflects nobody (a character without a body or a take).")]
         private Color _dull = new Color(0.16f, 0.18f, 0.18f);
 
         [Header("Kate")]
@@ -60,25 +78,64 @@ namespace WashYourHands.World
         [SerializeField, Tooltip("Tap off, then she looks up into the mirror: the player has control again.")]
         private float _washTo = 22.8f;
 
+        [Header("Bauica (seconds of B01)")]
+        [SerializeField, Tooltip("ProtagonistSpeaker while Bauica is played.")]
+        private string _bauicaSpeaker = "speaker.bauica";
+        [SerializeField, Tooltip("Bauica's mirror body (her own: no cutscene uses it).")]
+        private MocapActor _bauica;
+        [SerializeField, Tooltip("B01. The yaw turns Lia's recorded facing to the anchor's forward.")]
+        private MocapTake _bauicaWash = new MocapTake { YawOffset = 168f };
+        [SerializeField, Tooltip("Shown while she walks: the flat look she holds after washing, head level.")]
+        private float _bauicaIdleAt = 18f;
+        [SerializeField, Tooltip("Just before her right hand goes to the tap.")]
+        private float _bauicaWashFrom = 3.3f;
+        [SerializeField, Tooltip("A cut inside the rubbing, between two matching poses (4 cm over both hands, both index fingers and the head): 6.5 s of rubbing become 4.")]
+        private Vector2 _bauicaRubCut = new Vector2(8.97f, 11.57f);
+        [SerializeField, Tooltip("Tap off, her head comes up to the mirror and holds: the player has control again.")]
+        private float _bauicaWashTo = 16.5f;
+
         private RenderTexture _texture;
         private Material _glassMaterial;
-        private Renderer[] _kateRenderers;
-        private bool _ownsKate;
+        private Washer _kateWasher;
+        private Washer _bauicaWasher;
+        private Washer _owned;
         private bool _washing;
         private bool _live;
 
-        /// <summary>True when the player's wash is shown in the mirror (Kate, with her take).</summary>
-        public bool CanWash => isActiveAndEnabled && KatePlayed && _kate != null && _kateWash.IsSet && _standSpot != null && _player != null;
+        /// <summary>True when the player's wash is shown in the mirror (the played character has a body and a take).</summary>
+        public bool CanWash => isActiveAndEnabled && Played != null && _standSpot != null && _player != null;
 
         /// <summary>How long a mirrored wash holds the player, step to the sink included.</summary>
-        public float WashSeconds => _stepSeconds + (_rubCut.x - _washFrom) + (_washTo - _rubCut.y);
+        public float WashSeconds => Played != null ? Played.WashSeconds(_stepSeconds) : 0f;
 
-        private bool KatePlayed => _ui != null && _ui.ProtagonistSpeaker == _kateSpeaker;
+        /// <summary>The character played now, if the glass can show her.</summary>
+        private Washer Played
+        {
+            get
+            {
+                if (_ui == null) return null;
+                string speaker = _ui.ProtagonistSpeaker;
+                if (_kateWasher != null && _kateWasher.IsSet && speaker == _kateWasher.Speaker) return _kateWasher;
+                if (_bauicaWasher != null && _bauicaWasher.IsSet && speaker == _bauicaWasher.Speaker) return _bauicaWasher;
+                return null;
+            }
+        }
 
         private void Awake()
         {
             if (_glass != null) _glassMaterial = _glass.material;
-            if (_kate != null) _kateRenderers = _kate.GetComponentsInChildren<Renderer>(true);
+            _kateWasher = new Washer
+            {
+                Speaker = _kateSpeaker, Body = _kate, Take = _kateWash, IdleAt = _idleAt,
+                WashFrom = _washFrom, RubCut = _rubCut, WashTo = _washTo,
+                Renderers = _kate != null ? _kate.GetComponentsInChildren<Renderer>(true) : null,
+            };
+            _bauicaWasher = new Washer
+            {
+                Speaker = _bauicaSpeaker, Body = _bauica, Take = _bauicaWash, IdleAt = _bauicaIdleAt,
+                WashFrom = _bauicaWashFrom, RubCut = _bauicaRubCut, WashTo = _bauicaWashTo,
+                Renderers = _bauica != null ? _bauica.GetComponentsInChildren<Renderer>(true) : null,
+            };
             SetLive(false);
         }
 
@@ -87,7 +144,7 @@ namespace WashYourHands.World
         private void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
-            ReleaseKate();
+            Release();
             SetLive(false);
         }
 
@@ -101,35 +158,41 @@ namespace WashYourHands.World
         }
 
         /// <summary>
-        /// The mirrored wash: the player steps to the sink facing the glass, and Kate's reflection
-        /// washes (B01K, from the tap to her look up into the mirror). The caller holds the player.
+        /// The mirrored wash: the player steps to the sink facing the glass, and the played
+        /// character's reflection washes (from the tap to her look up into the mirror). The caller
+        /// holds the player.
         /// </summary>
         public IEnumerator Wash()
         {
-            if (!CanWash) yield break;
+            Washer w = Played;
+            if (!CanWash || w == null) yield break;
             _washing = true;
             Vector3 glass = _glass != null ? _glass.transform.position : transform.position;
             yield return _player.StepTo(_standSpot.position, glass, _stepSeconds);
-            _ownsKate = true;
-            _kate.Play(_kateWash, _standSpot, _washFrom);
-            while (_kate.Current == _kateWash && _kate.Seconds < _rubCut.x) yield return null;
-            if (_kate.Current == _kateWash) _kate.Seek(_rubCut.y);
-            while (_kate.Current == _kateWash && _kate.Seconds < _washTo) yield return null;
-            // The take runs on (her hands back at her sides) and holds its last frame while she walks.
+            if (_owned != null && _owned != w) Release();
+            _owned = w;
+            w.Body.Play(w.Take, _standSpot, w.WashFrom);
+            while (w.Body.Current == w.Take && w.Body.Seconds < w.RubCut.x) yield return null;
+            if (w.Body.Current == w.Take) w.Body.Seek(w.RubCut.y);
+            while (w.Body.Current == w.Take && w.Body.Seconds < w.WashTo) yield return null;
+            // The take runs on and holds its last frame while she walks.
             _washing = false;
         }
 
         private void LateUpdate()
         {
-            bool live = KatePlayed && _viewer != null && _glass != null && _camera != null && EyeInFront(out _);
+            Washer w = Played;
+            bool live = w != null && _viewer != null && _glass != null && _camera != null && EyeInFront(out _);
             if (live != _live) SetLive(live);
+            // The played character changed: the other body goes back.
+            if (_owned != null && _owned != w && !_washing) Release();
             if (!live)
             {
-                if (_ownsKate && !_washing) ReleaseKate();
+                if (_owned != null && !_washing) Release();
                 return;
             }
 
-            FollowPlayer();
+            FollowPlayer(w);
             Frame();
         }
 
@@ -144,41 +207,41 @@ namespace WashYourHands.World
         /// <summary>Into the room: a Unity Quad's visible face looks along its −Z.</summary>
         private Vector3 GlassNormal => -_glass.transform.forward;
 
-        /// <summary>Kate stands where the player stands, turned the way she looks (hands at her sides).</summary>
-        private void FollowPlayer()
+        /// <summary>The body stands where the player stands, turned the way she looks.</summary>
+        private void FollowPlayer(Washer w)
         {
-            if (_kate == null || !_kateWash.IsSet || _player == null) return;
-            if (_washing) return;
-            bool free = !_player.InScriptedView;
-            if (!free)
+            if (_player == null || _washing) return;
+            if (_player.InScriptedView)
             {
-                if (_ownsKate) ReleaseKate();
+                if (_owned != null) Release();
                 return;
             }
 
-            if (!_ownsKate || _kate.Current != _kateWash)
+            if (_owned != w || !w.Shows)
             {
                 // A cutscene may hold the body: take it only when nobody shows it.
-                if (_kate.gameObject.activeSelf && _kate.Current != _kateWash) return;
-                _kate.Play(_kateWash, null, _idleAt);
-                _kate.Freeze(true);
-                _ownsKate = true;
+                if (w.Body.gameObject.activeSelf && w.Body.Current != w.Take) return;
+                w.Body.Play(w.Take, null, w.IdleAt);
+                w.Body.Freeze(true);
+                _owned = w;
             }
 
             Transform p = _player.transform;
-            _kate.transform.SetPositionAndRotation(p.position, Quaternion.Euler(0f, p.eulerAngles.y, 0f));
+            w.Body.transform.SetPositionAndRotation(p.position, Quaternion.Euler(0f, p.eulerAngles.y, 0f));
         }
 
-        private void ReleaseKate()
+        private void Release()
         {
-            if (_kate != null && _ownsKate && _kate.Current == _kateWash)
+            Washer w = _owned;
+            _owned = null;
+            if (w == null) return;
+            if (w.Shows)
             {
-                _kate.Stop();
-                _kate.gameObject.SetActive(false);
+                w.Body.Stop();
+                w.Body.gameObject.SetActive(false);
             }
 
-            _ownsKate = false;
-            ShowKateTo(null);
+            ShowTo(w, null);
         }
 
         /// <summary>Puts the camera at the reflected eye, framed off-axis by the glass rectangle.</summary>
@@ -245,15 +308,15 @@ namespace WashYourHands.World
         /// <summary>The reflected body is drawn by the mirror's camera only: the player never sees it directly.</summary>
         private void OnBeginCamera(ScriptableRenderContext context, Camera camera)
         {
-            ShowKateTo(_ownsKate && _kate != null && _kate.Current == _kateWash ? camera : null);
+            ShowTo(_owned, _owned != null && _owned.Shows ? camera : null);
         }
 
         /// <param name="camera">null: no hiding (the body is not the mirror's).</param>
-        private void ShowKateTo(Camera camera)
+        private void ShowTo(Washer w, Camera camera)
         {
-            if (_kateRenderers == null) return;
+            if (w == null || w.Renderers == null) return;
             bool hide = camera != null && camera != _camera;
-            foreach (Renderer r in _kateRenderers)
+            foreach (Renderer r in w.Renderers)
             {
                 if (r != null) r.forceRenderingOff = hide;
             }
