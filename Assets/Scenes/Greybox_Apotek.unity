@@ -3013,7 +3013,7 @@ Transform:
   m_GameObject: {fileID: 178016673}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.719615, z: -0.69437325, w: 0}
-  m_LocalPosition: {x: 5.95, y: 2.12, z: 0.66}
+  m_LocalPosition: {x: 5.95, y: 2.3, z: 0.56}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3696,6 +3696,7 @@ Transform:
   - {fileID: 1251018613}
   - {fileID: 1381966564}
   - {fileID: 662549200}
+  - {fileID: 1227713553}
   m_Father: {fileID: 1924331936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &197931578
@@ -8642,8 +8643,8 @@ MonoBehaviour:
   _leaveStart: 1.6
   _kateSigns: 2.6
   _bookPushFrom: 2.8
-  _bookPushTo: 3.3
-  _bookPush: {x: 0.15, y: 0, z: 0}
+  _bookPushTo: 3.5
+  _bookPush: {x: 0.45, y: 0, z: 0.08}
   _handReaches: 3.6
   _handGrips: 4.2
   _kateLetsGo: 5.2
@@ -8664,6 +8665,30 @@ MonoBehaviour:
     YawOffset: 136
   _bauicaCctvPose: 1
   _bauicaAloneStart: 12.6
+  _bauicaRideTake:
+    Clip: {fileID: 5442485256316333292, guid: 35306dfac1e1d4747a7a24ed464c0902, type: 3}
+    YawOffset: 160
+  _bauicaRideStart: 17.4
+  _bauicaRideMark: {fileID: 1227713553}
+  _bauicaGreetTake:
+    Clip: {fileID: 5442485256316333292, guid: cf61df0ff0eeb224a80bae6fd713a85c, type: 3}
+    YawOffset: 128
+  _bauicaGreetStart: 6
+  _helmetGrip: {x: 4.6, y: 11.2}
+  _helmetHeadOffset: {x: 1.142392e-13, y: 0.12317884, z: 0.02861153}
+  _helmetHeadEuler: {x: 0.0000064489764, y: 4.071105e-12, z: -5.2191945e-11}
+  _bauicaPenTake:
+    Clip: {fileID: 5442485256316333292, guid: 8ed12884289ac7a4299d2ae6c824b5b8, type: 3}
+    YawOffset: 0
+  _bauicaPenMark: {fileID: 1840266818}
+  _bauicaPenStart: 5.6
+  _bauicaPenSpeed: 1.5
+  _penReach: {x: 8.3, y: 9.4}
+  _penToBook: {x: 11, y: 12.2}
+  _penSignatureAt: 12.6
+  _penLift: {x: 16.4, y: 17.4}
+  _penGripAlong: 0.09
+  _penHandover: 0.25
   _bauica: {fileID: 1920424011}
   _helmet: {fileID: 706185720}
   _helmetInHand: {fileID: 573453904}
@@ -14646,6 +14671,7 @@ Transform:
   - {fileID: 1092826660}
   - {fileID: 1551116867}
   - {fileID: 626285673}
+  - {fileID: 1840266818}
   m_Father: {fileID: 508186079}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &811347567
@@ -23036,6 +23062,37 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1227418302}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1227713552
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1227713553}
+  m_Layer: 0
+  m_Name: Bauica_Naik
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1227713553
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1227713552}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.029247545, y: 0.40878046, z: -0.13958243}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 196957198}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1249499117
 GameObject:
   m_ObjectHideFlags: 0
@@ -34187,6 +34244,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1139008446}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1840266817
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1840266818}
+  m_Layer: 0
+  m_Name: Bauica_Pena
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1840266818
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1840266817}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0.4625225, z: -0, w: 0.8866076}
+  m_LocalPosition: {x: 6.44, y: 0.148, z: 0.99}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 808802561}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1842452234
 GameObject:
   m_ObjectHideFlags: 0
@@ -34440,7 +34528,7 @@ Transform:
   m_GameObject: {fileID: 1872061593}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.719327, z: -0.69467163, w: 0}
-  m_LocalPosition: {x: 5.95, y: 1.86, z: 0.65}
+  m_LocalPosition: {x: 6.05, y: 2.12, z: 0.7}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

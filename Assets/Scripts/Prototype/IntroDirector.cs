@@ -17,8 +17,10 @@ namespace WashYourHands.Prototype
     /// CAM 02 sees the attendant go home at nine, and the camera tracks back from Bauica alone
     /// behind the counter until the title cuts in. Kate moves on her recorded takes (A19 writing,
     /// A04 the pen, A06 the exit; production/art/mocap/take-log.md). Bauica has her own body
-    /// from shot 10 on (A05 at the counter, A07 alone, 25 Nov 2026); before that, and the
-    /// attendant and the bike, are grey-box stand-ins moved by code until they have takes.
+    /// (25 Nov 2026) riding in (A02), taking the helmet off (A03, the helmet follows her head and
+    /// hands), taking the pen and signing in the insert (A04B), at the counter (A05) and alone
+    /// (A07); her walk to the door, the attendant and the bike are grey-box stand-ins moved by code
+    /// until they have takes.
     /// Shots 1–5 (the road) have no level yet. Every shot moves and is shot on 35 mm (Khelda,
     /// 14 Nov 2026). Hold the left button to skip, like the other cutscenes.
     /// </summary>
@@ -45,6 +47,8 @@ namespace WashYourHands.Prototype
         }
 
         private enum PenHolder { None, Kate, Bauica }
+
+        private enum HelmetHolder { StandIn, Head, Hands, LeftHand }
 
         [SerializeField] private Localizer _localizer;
         [SerializeField] private PrototypeUI _ui;
@@ -118,6 +122,42 @@ namespace WashYourHands.Prototype
         private float _bauicaCctvPose = 1f;
         [SerializeField, Tooltip("Second of A07 when the last shot cuts in: still watching him, she turns to the road 2.3 s later.")]
         private float _bauicaAloneStart = 12.6f;
+        [SerializeField, Tooltip("A02: riding in, the handlebar straightens, the scooter stops and she rocks forward (shot 6).")]
+        private MocapTake _bauicaRideTake = new MocapTake();
+        [SerializeField, Tooltip("Second of A02 when shot 6 cuts in: her stop lands as the bike stops.")]
+        private float _bauicaRideStart = 17.4f;
+        [SerializeField, Tooltip("A child of the bike: where her body's root rides, so her hips sit on the seat.")]
+        private Transform _bauicaRideMark;
+        [SerializeField, Tooltip("A03: the helmet comes off with both hands, a flick of the head, then \"Yeah.\" (shots 7 and 8).")]
+        private MocapTake _bauicaGreetTake = new MocapTake();
+        [SerializeField, Tooltip("Second of A03 when shot 8 cuts in (the helmet is coming up off her head); shot 7 plays the seconds before it, off screen.")]
+        private float _bauicaGreetStart = 6f;
+        [SerializeField, Tooltip("Seconds of A03: both hands take the helmet (x), the right hand lets go of it (y).")]
+        private Vector2 _helmetGrip = new Vector2(4.6f, 11.2f);
+        [SerializeField, Tooltip("The helmet on her body's head: offset from the Head bone, in the bone's axes.")]
+        private Vector3 _helmetHeadOffset;
+        [SerializeField, Tooltip("The helmet on her body's head: turn from the Head bone.")]
+        private Vector3 _helmetHeadEuler;
+        [SerializeField, Tooltip("A04B: her right hand takes the pen and signs (the insert, shot 9b).")]
+        private MocapTake _bauicaPenTake = new MocapTake();
+        [SerializeField, Tooltip("Where her body stands for the insert (only her arm is in frame).")]
+        private Transform _bauicaPenMark;
+        [SerializeField, Tooltip("Second of A04B when the insert cuts in, chosen so she takes the pen as Kate lets go.")]
+        private float _bauicaPenStart = 5.6f;
+        [SerializeField, Min(0.1f), Tooltip("A04B speed in the insert: Lia's tempo was about twice the card's, spoken cues slowed it.")]
+        private float _bauicaPenSpeed = 1.5f;
+        [SerializeField, Tooltip("Seconds of A04B: her hand sets off for the pen (x) and is on it (y).")]
+        private Vector2 _penReach = new Vector2(8.3f, 9.4f);
+        [SerializeField, Tooltip("Seconds of A04B: she carries the pen to the book (x) and starts signing (y).")]
+        private Vector2 _penToBook = new Vector2(11f, 12.2f);
+        [SerializeField, Tooltip("Second of A04B when her signature shows on the page.")]
+        private float _penSignatureAt = 12.6f;
+        [SerializeField, Tooltip("Seconds of A04B: her hand lifts off the book (x to y); her arm is her own again.")]
+        private Vector2 _penLift = new Vector2(16.4f, 17.4f);
+        [SerializeField, Tooltip("Her finger lands this far from Kate's (the pen's middle), toward her own shoulder (m).")]
+        private float _penGripAlong = 0.09f;
+        [SerializeField, Min(0.01f), Tooltip("Seconds the pen takes to settle from Kate's fingers into hers.")]
+        private float _penHandover = 0.25f;
 
         [Header("Stand-ins and props")]
         [SerializeField, Tooltip("Bauica's stand-in (pivot on the ground).")]
@@ -266,6 +306,18 @@ namespace WashYourHands.Prototype
 
         private const float DoorHalfThickness = 0.02f;
         private PenHolder _penHolder;
+        private HelmetHolder _helmetHolder;
+        private Vector3 _helmetRelPos;
+        private Quaternion _helmetRelRot = Quaternion.identity;
+        // The insert with her body: the nudge that lands her finger on the pen, then on the page.
+        private bool _bauicaPens;
+        private bool _gripFixed;
+        private bool _signFixed;
+        private Vector3 _gripNudge;
+        private Vector3 _signNudge;
+        private float _penHandedAt;
+        private Vector3 _penHandFrom;
+        private Quaternion _penHandFromRot = Quaternion.identity;
 
         private bool _cctvOn;
         private bool _micOn;
@@ -374,7 +426,9 @@ namespace WashYourHands.Prototype
             HideBauicaBody();
             _riding = true;
             FollowSeat();
-            if (_helmet != null) _helmet.SetLocalPositionAndRotation(_helmetOnHead, _helmetOnHeadRot);
+            ReturnHelmet(false);
+            // Her body rides in on A02 when it has the take (the stand-in otherwise).
+            if (_bauicaRideMark != null) PlayBauica(_bauicaRideTake, _bauicaRideMark, _bauicaRideStart);
             Place(_attendant, _attendantSweep);
             _sweeping = true;
             if (_bauicaHand != null) _bauicaHand.gameObject.SetActive(false);
@@ -402,6 +456,10 @@ namespace WashYourHands.Prototype
             // Off screen, she gets off the bike; the cut to him hides it (previs v1).
             _riding = false;
             Place(_bauica, _bauicaOffBike);
+            // Her body starts A03 off screen here, so the helmet is coming off as shot 8 cuts in.
+            bool body = PlayBauica(_bauicaGreetTake, _bauicaOffBike, Mathf.Max(0f, _bauicaGreetStart - _stare.Seconds));
+            _bauica.gameObject.SetActive(!body);
+            if (!body) ReturnHelmet(false);
             yield return HoldShot(0.3f);
             _sweeping = false;
             StartCoroutine(TurnTo(_attendant, _bauica.position, 1.4f));
@@ -411,8 +469,10 @@ namespace WashYourHands.Prototype
         private IEnumerator Greet()
         {
             Cut(_greet);
+            // A03 lifts the helmet off on her body; the stand-in's helmet is moved by code.
+            bool body = _bauicaBody != null && _bauicaBody.Current == _bauicaGreetTake && _bauicaGreetTake.IsSet;
             yield return HoldShot(0.5f);
-            StartCoroutine(HelmetOff(1f));
+            if (!body) StartCoroutine(HelmetOff(1f));
             yield return HoldShot(_greetLineAt);
             const string greet = "line.intro.attendant_greet";
             float reading = _ui.ReadingSeconds(greet);
@@ -424,6 +484,14 @@ namespace WashYourHands.Prototype
 
         private IEnumerator ToDoor()
         {
+            // No take for the walk to the door yet: the stand-in takes over, helmet in hand.
+            if (_bauicaBody != null && _bauicaBody.IsPlaying)
+            {
+                HideBauicaBody();
+                _bauica.gameObject.SetActive(true);
+            }
+
+            ReturnHelmet(true);
             Cut(_toDoor);
             StartCoroutine(Walk(_bauica, _toDoorPath, PathSpeed(_bauica.position, _toDoorPath, _toDoor.Seconds - 0.3f)));
             yield return HoldShot(_monoLineAt);
@@ -442,7 +510,12 @@ namespace WashYourHands.Prototype
             _bauica.gameObject.SetActive(false);
             _kate.Play(_penTake, _kateDesk, _penStart);
             _penHolder = PenHolder.Kate;
-            Transform hand = _bauicaHand;
+            // Her body's arm (A04B, sped up to Kate's tempo) takes the pen; without it, the grey hand.
+            bool body = _bauicaPenMark != null && PlayBauica(_bauicaPenTake, _bauicaPenMark, _bauicaPenStart);
+            _bauicaPens = body;
+            _gripFixed = _signFixed = false;
+            if (body) _bauicaBody.SetSpeed(_bauicaPenSpeed);
+            Transform hand = body ? null : _bauicaHand;
             if (hand != null)
             {
                 hand.gameObject.SetActive(true);
@@ -455,6 +528,17 @@ namespace WashYourHands.Prototype
             yield return HoldUntilTake(_bookPushFrom);
             if (_book != null)
                 StartCoroutine(GlideLocal(_book, _bookRest, _bookRest + _book.parent.InverseTransformVector(_bookPush), _bookPushTo - _bookPushFrom));
+            if (body)
+            {
+                yield return HoldUntilTake(_kateLetsGo);
+                HandPenToBauica();
+                yield return HoldUntilTake(PenKateSeconds(_penSignatureAt));
+                if (_bauicaSignature != null) _bauicaSignature.SetActive(true);
+                yield return HoldUntilTake(_penStart + _insert.Seconds);
+                _bauicaPens = false;
+                yield break;
+            }
+
             yield return HoldUntilTake(_handReaches);
             if (hand != null && _pen != null)
                 StartCoroutine(MoveHand(hand.position, _pen.position - _pen.up * 0.035f, _handGrips - _handReaches));
@@ -624,6 +708,7 @@ namespace WashYourHands.Prototype
             }
 
             HideBauicaBody();
+            ReturnHelmet(false);
             _doorFollowsKate = false;
             SetDoor(0f);
             _riding = false;
@@ -697,7 +782,16 @@ namespace WashYourHands.Prototype
         private void LateUpdate()
         {
             if (!_running) return;
-            if (_riding) FollowSeat();
+            if (_riding)
+            {
+                FollowSeat();
+                // Her body rides on the bike: its root follows the mark under the seat.
+                if (_bauicaBody != null && _bauicaRideMark != null && _bauicaBody.Current == _bauicaRideTake)
+                    Place(_bauicaBody.transform, _bauicaRideMark);
+            }
+
+            UpdateHelmet();
+            FitPenArm();
             if (_sweeping && _broom != null)
                 _broom.localRotation = _broomRest * Quaternion.Euler(0f, Mathf.Sin(Time.time * 5.2f) * 22f, 0f);
             UpdatePen();
@@ -751,13 +845,19 @@ namespace WashYourHands.Prototype
             if (_pen == null) return;
             if (_penHolder == PenHolder.Kate)
             {
-                Transform hand = _kate.Bone(HumanBodyBones.RightHand);
-                Transform index = _kate.Bone(HumanBodyBones.RightIndexProximal);
-                if (hand == null || index == null) return;
-                Vector3 along = (index.position - hand.position).normalized;
-                Vector3 up = Vector3.Slerp(along, Vector3.down, 0.35f).normalized;
-                _pen.position = index.position + along * 0.01f + Vector3.down * 0.012f;
-                _pen.rotation = Quaternion.FromToRotation(Vector3.up, -up);
+                if (PenInHand(_kate, out Vector3 pos, out Quaternion rot)) _pen.SetPositionAndRotation(pos, rot);
+            }
+            else if (_penHolder == PenHolder.Bauica && _bauicaPens && PenInHand(_bauicaBody, out Vector3 pos, out Quaternion rot))
+            {
+                // Out of Kate's fingers into hers: the pen settles in her grip instead of jumping.
+                float k = Mathf.SmoothStep(0f, 1f, (Time.time - _penHandedAt) / _penHandover);
+                if (k < 1f)
+                {
+                    pos = Vector3.Lerp(_penHandFrom, pos, k);
+                    rot = Quaternion.Slerp(_penHandFromRot, rot, k);
+                }
+
+                _pen.SetPositionAndRotation(pos, rot);
             }
             else if (_penHolder == PenHolder.Bauica && _bauicaHand != null)
             {
@@ -767,6 +867,92 @@ namespace WashYourHands.Prototype
                 _pen.rotation = Quaternion.FromToRotation(Vector3.up, -up);
             }
         }
+
+        /// <summary>The pen held in a body's right hand, between thumb and index, its tip toward the fingers.</summary>
+        private static bool PenInHand(MocapActor actor, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            if (actor == null) return false;
+            Transform hand = actor.Bone(HumanBodyBones.RightHand);
+            Transform index = actor.Bone(HumanBodyBones.RightIndexProximal);
+            if (hand == null || index == null) return false;
+            Vector3 along = (index.position - hand.position).normalized;
+            Vector3 up = Vector3.Slerp(along, Vector3.down, 0.35f).normalized;
+            position = index.position + along * 0.01f + Vector3.down * 0.012f;
+            rotation = Quaternion.FromToRotation(Vector3.up, -up);
+            return true;
+        }
+
+        private void HandPenToBauica()
+        {
+            if (_pen != null)
+            {
+                _penHandFrom = _pen.position;
+                _penHandFromRot = _pen.rotation;
+            }
+
+            _penHandedAt = Time.time;
+            _penHolder = PenHolder.Bauica;
+        }
+
+        /// <summary>Kate's take second (A04) at which her body's A04B reaches <paramref name="bauicaSeconds"/>.</summary>
+        private float PenKateSeconds(float bauicaSeconds) =>
+            _penStart + (bauicaSeconds - _bauicaPenStart) / _bauicaPenSpeed;
+
+        /// <summary>
+        /// The insert with her body: Lia took the pen from a mug and signed at her own table, so the
+        /// take's hand misses the game's pen and book by a few centimetres. Only her arm is in frame,
+        /// so the whole body slides under it: while her hand reaches, it eases onto the pen in Kate's
+        /// fingers; while she carries the pen, onto the signing line; when she lifts, back to the mark.
+        /// </summary>
+        private void FitPenArm()
+        {
+            if (!_bauicaPens || _bauicaBody == null || _bauicaPenMark == null || _bauicaBody.Current != _bauicaPenTake) return;
+            Transform index = _bauicaBody.Bone(HumanBodyBones.RightIndexProximal);
+            if (index == null) return;
+            float t = _bauicaBody.Seconds;
+            Vector3 mark = _bauicaPenMark.position;
+            // Where her finger would be on the mark, without this frame's slide.
+            Vector3 free = index.position - (_bauicaBody.transform.position - mark);
+            Vector3 nudge = Vector3.zero;
+            if (t >= _penReach.x && t < _penReach.y)
+            {
+                nudge = (GripPoint() - free) * Ease(_penReach, t);
+            }
+            else if (t >= _penReach.y && t < _penToBook.x)
+            {
+                if (!_gripFixed) { _gripNudge = GripPoint() - free; _gripFixed = true; }
+                nudge = _gripNudge;
+            }
+            else if (t >= _penToBook.x && t < _penToBook.y)
+            {
+                nudge = Vector3.Lerp(_gripNudge, SignaturePoint() - free, Ease(_penToBook, t));
+            }
+            else if (t >= _penToBook.y && t < _penLift.y)
+            {
+                if (!_signFixed) { _signNudge = SignaturePoint() - free; _signFixed = true; }
+                nudge = t < _penLift.x ? _signNudge : Vector3.Lerp(_signNudge, Vector3.zero, Ease(_penLift, t));
+            }
+
+            _bauicaBody.transform.position = mark + nudge;
+        }
+
+        /// <summary>
+        /// Where her finger takes the pen: beside Kate's (Kate holds it by the middle), on the side
+        /// toward her own shoulder, so the two hands meet without passing through each other.
+        /// </summary>
+        private Vector3 GripPoint()
+        {
+            if (_pen == null) return Vector3.zero;
+            Transform shoulder = _bauicaBody != null ? _bauicaBody.Bone(HumanBodyBones.RightUpperArm) : null;
+            Vector3 toHer = shoulder != null ? shoulder.position - _pen.position : Vector3.zero;
+            toHer.y = 0f;
+            return _pen.position + toHer.normalized * _penGripAlong + Vector3.up * 0.012f;
+        }
+
+        private static float Ease(Vector2 window, float t) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(window.x, window.y, t));
 
         private void LayPenOnBook()
         {
@@ -834,6 +1020,99 @@ namespace WashYourHands.Prototype
             }
 
             _helmet.SetLocalPositionAndRotation(_helmetInHand.localPosition, _helmetInHand.localRotation);
+        }
+
+        /// <summary>Puts the helmet back on the stand-in: on its head, or in its hand.</summary>
+        private void ReturnHelmet(bool inHand)
+        {
+            _helmetHolder = HelmetHolder.StandIn;
+            if (_helmet == null) return;
+            if (_helmet.parent != _bauica) _helmet.SetParent(_bauica, false);
+            if (inHand && _helmetInHand != null)
+                _helmet.SetLocalPositionAndRotation(_helmetInHand.localPosition, _helmetInHand.localRotation);
+            else
+                _helmet.SetLocalPositionAndRotation(_helmetOnHead, _helmetOnHeadRot);
+        }
+
+        /// <summary>
+        /// While her body plays A02 or A03 the helmet follows it: on the head, then in both hands as
+        /// she lifts it off, then in her left hand alone (the seconds in <see cref="_helmetGrip"/>).
+        /// Each hand-over keeps the helmet where it is, so it never jumps.
+        /// </summary>
+        private void UpdateHelmet()
+        {
+            if (_helmet == null || _bauicaBody == null || !_bauicaBody.IsPlaying) return;
+            MocapTake take = _bauicaBody.Current;
+            HelmetHolder want;
+            if (take == _bauicaRideTake)
+            {
+                want = HelmetHolder.Head;
+            }
+            else if (take == _bauicaGreetTake)
+            {
+                float t = _bauicaBody.Seconds;
+                want = t < _helmetGrip.x ? HelmetHolder.Head : t < _helmetGrip.y ? HelmetHolder.Hands : HelmetHolder.LeftHand;
+            }
+            else
+            {
+                return;
+            }
+
+            if (_helmet.parent != _cast.transform) _helmet.SetParent(_cast.transform, true);
+            if (want != _helmetHolder)
+            {
+                // Picked up without being seen on her head first: start from where it would sit there.
+                if (want == HelmetHolder.Hands && _helmetHolder != HelmetHolder.Head) PlaceHelmetOnHead();
+                if (want != HelmetHolder.Head && HelmetFrame(want, out Vector3 grabAt, out Quaternion grabTurn))
+                {
+                    Quaternion inverse = Quaternion.Inverse(grabTurn);
+                    _helmetRelPos = inverse * (_helmet.position - grabAt);
+                    _helmetRelRot = inverse * _helmet.rotation;
+                }
+
+                _helmetHolder = want;
+            }
+
+            if (_helmetHolder == HelmetHolder.Head)
+                PlaceHelmetOnHead();
+            else if (HelmetFrame(_helmetHolder, out Vector3 at, out Quaternion turn))
+                _helmet.SetPositionAndRotation(at + turn * _helmetRelPos, turn * _helmetRelRot);
+        }
+
+        private void PlaceHelmetOnHead()
+        {
+            Transform head = _bauicaBody.Bone(HumanBodyBones.Head);
+            if (head == null) return;
+            _helmet.SetPositionAndRotation(head.position + head.rotation * _helmetHeadOffset,
+                head.rotation * Quaternion.Euler(_helmetHeadEuler));
+        }
+
+        /// <summary>
+        /// Where a hand-held helmet is carried from: her left hand, or the point between both hands
+        /// turned with the line from her left hand to her right.
+        /// </summary>
+        private bool HelmetFrame(HelmetHolder holder, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            Transform left = _bauicaBody.Bone(HumanBodyBones.LeftHand);
+            if (left == null) return false;
+            if (holder == HelmetHolder.LeftHand)
+            {
+                position = left.position;
+                rotation = left.rotation;
+                return true;
+            }
+
+            Transform right = _bauicaBody.Bone(HumanBodyBones.RightHand);
+            if (right == null) return false;
+            Vector3 across = right.position - left.position;
+            if (across.sqrMagnitude < 0.0001f) return false;
+            Vector3 up = Vector3.ProjectOnPlane(Vector3.up, across.normalized);
+            if (up.sqrMagnitude < 0.0001f) return false;
+            position = (left.position + right.position) * 0.5f;
+            rotation = Quaternion.LookRotation(Vector3.Cross(across, up).normalized, up.normalized);
+            return true;
         }
 
         /// <summary>Sets the angle the director asks for (positive swings out to the street).</summary>

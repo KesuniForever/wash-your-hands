@@ -105,6 +105,15 @@ namespace WashYourHands.World
             if (_graph.IsValid()) _playable.SetSpeed(frozen ? 0d : 1d);
         }
 
+        /// <summary>
+        /// Plays the take faster or slower (1 = as recorded); <see cref="Seconds"/> stays in the
+        /// take's own time. <see cref="Freeze"/>(false) sets it back to 1.
+        /// </summary>
+        public void SetSpeed(float speed)
+        {
+            if (_graph.IsValid()) _playable.SetSpeed(Mathf.Max(0f, speed));
+        }
+
         /// <summary>Stops the take; the body goes back to its rest pose and turn.</summary>
         public void Stop()
         {
