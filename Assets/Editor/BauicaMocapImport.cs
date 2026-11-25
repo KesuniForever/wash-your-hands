@@ -11,7 +11,7 @@ namespace WashYourHands.EditorTools
     /// <summary>
     /// Import setup for Bauica's model and mocap clips, mirroring Kate's (Claude, 25 Nov 2026).
     /// Model and clips: Humanoid, avatar created from each file, scale 1.67 (one file unit is
-    /// Bauica's height, 167 cm; Kate uses 1.57). Clips: no loop, root baked into the pose, original
+    /// Bauica's height, 167 cm; Kate uses 1.57). Clips: no loop (except those in <see cref="Loops"/>), root baked into the pose, original
     /// orientation and position kept (same as Kate's clips). Albedo capped at 1024² (art bible §8).
     /// Source of the clips: production/art/mocap/take-log.md, Bauica section.
     /// </summary>
@@ -38,6 +38,18 @@ namespace WashYourHands.EditorTools
             ("A02_take1_clean.fbx", "Bauica_A02_RideInStop", 20f),
             ("A01_take1_clean.fbx", "Bauica_A01_WatchVisorGo", 14f),
             ("A03_take1_clean.fbx", "Bauica_A03_HelmetOffYeah", 7f),
+            ("G01_take1_clean.fbx", "Bauica_G01_RideLoop", 2f),
+        };
+
+        /// <summary>
+        /// Clips that loop, with the frames (30 fps, from the take's first frame) the loop runs
+        /// between; the rest of the file is cut off. G01: video 12.70–24.67 s, chosen 25 Nov 2026
+        /// because start and end poses match to 0.7 cm (hips 0.5 cm) and the cycle holds the calm
+        /// opening of the ride (take-log G01 row).
+        /// </summary>
+        public static readonly (string File, int FirstFrame, int LastFrame)[] Loops =
+        {
+            ("G01_take1_clean.fbx", 36, 395),
         };
 
         /// <summary>Applies the import settings, builds the material and prefab, and logs a report.</summary>
@@ -88,6 +100,13 @@ namespace WashYourHands.EditorTools
                 var clip = imp.defaultClipAnimations[0];
                 clip.name = name;
                 clip.loopTime = false;
+                foreach (var (loopFile, first, last) in Loops)
+                {
+                    if (loopFile != file) continue;
+                    clip.loopTime = true;
+                    clip.firstFrame = first;
+                    clip.lastFrame = last;
+                }
                 clip.lockRootRotation = clip.lockRootHeightY = clip.lockRootPositionXZ = true;
                 clip.keepOriginalOrientation = clip.keepOriginalPositionY = clip.keepOriginalPositionXZ = true;
                 clip.heightFromFeet = false;

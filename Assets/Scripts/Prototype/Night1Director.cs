@@ -29,7 +29,7 @@ namespace WashYourHands.Prototype
     /// conditional tutorials; Pascal Luban: objective before teaching, feedback right after the
     /// action). Help shrinks on later nights. Throwaway sequencing.
     /// </summary>
-    public sealed class Night1Director : MonoBehaviour
+    public sealed partial class Night1Director : MonoBehaviour
     {
         [SerializeField] private Localizer _localizer;
         [SerializeField] private PrototypeUI _ui;
@@ -177,11 +177,14 @@ namespace WashYourHands.Prototype
             yield return new WaitForSeconds(_disclaimerSeconds);
             if (_intro != null && _intro.IsReady)
             {
-                // The intro (intro-shot-list.md v6c, shots 6–12): her first line on black, then the
-                // shop under the fade; lines 2 and 3 fall inside it and the title cuts in over its
-                // last shot. It ends on black, where the shift card names who is played.
+                // The intro (intro-shot-list.md v6c): it fades in from the disclaimer's black on the
+                // town road (shots 3–5, her first line as a subtitle there), or, without the road,
+                // her first line typed on black, then the shop. Lines 2 and 3 fall inside the shop
+                // shots and the title cuts in over the last one. It ends on black, where the shift
+                // card names who is played.
                 Coroutine intro = null;
-                yield return _ui.PlayMonologue(new[] { "mono.n1.1" }, PrototypeUI.BauicaVoice, null, null,
+                string[] firstLine = _intro.OpensOnRoad ? new string[0] : new[] { "mono.n1.1" };
+                yield return _ui.PlayMonologue(firstLine, PrototypeUI.BauicaVoice, null, null,
                     onFadeIn: () =>
                     {
                         intro = StartCoroutine(_intro.Play());

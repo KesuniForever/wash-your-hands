@@ -21,10 +21,11 @@ namespace WashYourHands.Prototype
     /// hands), taking the pen and signing in the insert (A04B), at the counter (A05) and alone
     /// (A07); her walk to the door, the attendant and the bike are grey-box stand-ins moved by code
     /// until they have takes.
-    /// Shots 1–5 (the road) have no level yet. Every shot moves and is shot on 35 mm (Khelda,
-    /// 14 Nov 2026). Hold the left button to skip, like the other cutscenes.
+    /// It opens on the town road, shots 3–5 (IntroDirector.Road.cs, 25 Nov 2026); shots 1–2 are cut
+    /// from the game. Every shot moves and is shot on 35 mm (Khelda, 14 Nov 2026). Hold the left
+    /// button to skip, like the other cutscenes.
     /// </summary>
-    public sealed class IntroDirector : MonoBehaviour
+    public sealed partial class IntroDirector : MonoBehaviour
     {
         /// <summary>One shot: the camera glides from one mark to another (or arcs round a pivot).</summary>
         [Serializable]
@@ -357,15 +358,22 @@ namespace WashYourHands.Prototype
         }
 
         /// <summary>
-        /// Plays the intro from shot 6 to the title, then leaves the screen black with the player
-        /// placed behind the counter. Call <see cref="ClearBlack"/> once something else covers it
-        /// (the shift card).
+        /// Plays the intro from the road (shots 3–5, when <see cref="OpensOnRoad"/>) or from shot 6
+        /// to the title, then leaves the screen black with the player placed behind the counter.
+        /// Call <see cref="ClearBlack"/> once something else covers it (the shift card).
         /// </summary>
         public IEnumerator Play()
         {
             if (!IsReady) yield break;
-            Begin();
-            yield return Arrive();
+            BeginCommon();
+            if (OpensOnRoad) yield return RoadShots();
+            EndRoad();
+            if (!_skipped)
+            {
+                BeginShop();
+                yield return Arrive();
+            }
+
             if (!_skipped) yield return Stare();
             if (!_skipped) yield return Greet();
             if (!_skipped) yield return ToDoor();
@@ -393,7 +401,8 @@ namespace WashYourHands.Prototype
 
         // ------------------------------------------------------------------ shots
 
-        private void Begin()
+        /// <summary>What every opening needs: the player held, the bars, the cutscene camera, the cast shown.</summary>
+        private void BeginCommon()
         {
             RememberRest();
             _running = true;
@@ -410,6 +419,7 @@ namespace WashYourHands.Prototype
             _cameraHomeEnabled = _camera.enabled;
             _cameraHomeClear = _camera.clearFlags;
             _cameraHomeBackground = _camera.backgroundColor;
+            _cameraHomeNear = _camera.nearClipPlane;
             _cameraKnown = true;
             _camera.clearFlags = CameraClearFlags.SolidColor;
             _camera.backgroundColor = _nightSky;
@@ -421,6 +431,11 @@ namespace WashYourHands.Prototype
             _cctvOn = false;
 
             _cast.SetActive(true);
+        }
+
+        /// <summary>Shot 6 and the shop: the bike rides in, Kate writes, the attendant sweeps.</summary>
+        private void BeginShop()
+        {
             Place(_bike, _bikeFrom);
             _bauica.gameObject.SetActive(true);
             HideBauicaBody();
@@ -690,12 +705,15 @@ namespace WashYourHands.Prototype
         private void Finish(bool placePlayer)
         {
             StopAllCoroutines();
+            EndRoad();
+            if (_visor != null) SetVisor(1f);
             _shot = null;
             StopFeed();
             if (_cameraKnown)
             {
                 _camera.transform.SetPositionAndRotation(_cameraHomePos, _cameraHomeRot);
                 _camera.fieldOfView = _cameraHomeFov;
+                _camera.nearClipPlane = _cameraHomeNear;
                 _camera.clearFlags = _cameraHomeClear;
                 _camera.backgroundColor = _cameraHomeBackground;
                 _camera.enabled = _cameraHomeEnabled;
@@ -782,7 +800,11 @@ namespace WashYourHands.Prototype
         private void LateUpdate()
         {
             if (!_running) return;
-            if (_riding)
+            if (_roadRiding)
+            {
+                UpdateRoad();
+            }
+            else if (_riding)
             {
                 FollowSeat();
                 // Her body rides on the bike: its root follows the mark under the seat.
@@ -791,12 +813,14 @@ namespace WashYourHands.Prototype
             }
 
             UpdateHelmet();
+            WearWatch();
             FitPenArm();
             if (_sweeping && _broom != null)
                 _broom.localRotation = _broomRest * Quaternion.Euler(0f, Mathf.Sin(Time.time * 5.2f) * 22f, 0f);
             UpdatePen();
             if (_doorFollowsKate) TurnDoor(Mathf.Min(Mathf.Max(_doorScripted, DoorClearance(_doorAngle)), _doorMaxAngle));
-            ApplyCamera();
+            if (_roadShot != RoadShot.None) ApplyRoadCamera();
+            else ApplyCamera();
             if (_cctvOn && Time.time >= _nextFrame) GrabFrame();
         }
 
@@ -833,11 +857,7 @@ namespace WashYourHands.Prototype
             Vector3 drift = new Vector3(Noise(3.1f), Noise(17.7f), 0f) * (_handheldMetres * amount);
             Quaternion sway = Quaternion.Euler(Noise(41.3f) * _handheldDegrees * amount, Noise(59.9f) * _handheldDegrees * amount, 0f);
             _camera.transform.SetPositionAndRotation(pos + rot * drift, rot * sway);
-
-            // 35 mm on a full-frame sensor: the horizontal view stays the same on any screen.
-            float aspect = Mathf.Max(0.5f, _camera.aspect);
-            float halfH = Mathf.Atan(18f / _focalLength);
-            _camera.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(halfH) / aspect) * Mathf.Rad2Deg;
+            ApplyLens();
         }
 
         private void UpdatePen()
@@ -1044,7 +1064,7 @@ namespace WashYourHands.Prototype
             if (_helmet == null || _bauicaBody == null || !_bauicaBody.IsPlaying) return;
             MocapTake take = _bauicaBody.Current;
             HelmetHolder want;
-            if (take == _bauicaRideTake)
+            if (take == _bauicaRideTake || take == _roadLoopTake || take == _roadWatchTake)
             {
                 want = HelmetHolder.Head;
             }
@@ -1365,6 +1385,7 @@ namespace WashYourHands.Prototype
             if (_held != null) _held.Release();
             if (_ownFeed != null) _ownFeed.Release();
             if (_grainTexture != null) Destroy(_grainTexture);
+            DestroyFocus();
         }
 
         private void OnGUI()
