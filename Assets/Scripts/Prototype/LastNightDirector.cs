@@ -112,6 +112,31 @@ namespace WashYourHands.Prototype
         [SerializeField, Min(1f), Tooltip("T4 lens in mm on a 36 mm wide gate (35 mm on every shot, Khelda 14 Nov 2026).")]
         private float _caughtFocalLength = 35f;
 
+        [Header("Led away (mocap A12, shot T9, take-log 25 Nov 2026)")]
+        [SerializeField, Tooltip("A12: head down, wrists together in front, she walks off in short, even steps.")]
+        private MocapTake _bauicaLedAway = new MocapTake();
+        [SerializeField, Tooltip("Where A12 starts on the terrace; its forward is the way she walks.")]
+        private Transform _ledAwayAnchor;
+        [SerializeField, Tooltip("Second of A12 the shot opens on: she is already walking.")]
+        private float _ledAwayFrom = 2.5f;
+        [SerializeField, Min(0.5f), Tooltip("T9 lasts this long, then a hard cut to black (shot list: 4 s).")]
+        private float _ledAwaySeconds = 4f;
+        [SerializeField, Tooltip("T9: static wide from across the road, the morning bookend of intro shot 12.")]
+        private Transform _ledAwayShot;
+        [SerializeField, Tooltip("The second police officer, shown only in T9 (the first is the morning officer).")]
+        private GameObject _policeSecond;
+        [SerializeField, Tooltip("The officers walk this far ahead of her (x) and behind her (y), along her way (m).")]
+        private Vector2 _escortGap = new Vector2(1.1f, 1.1f);
+        [SerializeField, Tooltip("Where Pak Gerald stays, at the shop's opening.")]
+        private Transform _ownerLedAwaySpot;
+        [SerializeField, Tooltip("The handcuffs (Khelda 24 Nov 2026): one cuff per wrist and the chain between, shown only in T9.")]
+        private Transform _cuffLeft;
+        [SerializeField] private Transform _cuffRight;
+        [SerializeField, Tooltip("A Unity Cylinder (2 units long), stretched between the cuffs.")]
+        private Transform _cuffChain;
+        [SerializeField, Tooltip("Each cuff sits this far past the wrist joint, toward the hand (m): any nearer and the jacket sleeve hides it.")]
+        private float _cuffPastWrist = 0.02f;
+
         [Header("Tuning")]
         [SerializeField] private string _kateLockerCode = "1403";
         [SerializeField, Min(1)] private int _suspicionLimit = 7;
@@ -158,6 +183,7 @@ namespace WashYourHands.Prototype
         private Quaternion _policeHomeRotation, _endingCameraHomeRotation;
         private float _endingCameraHomeFov;
         private bool _hooked;
+        private bool _ledAway;
         private bool _familyHomeKnown;
         private Vector3 _familyHome;
         private Quaternion _familyHomeRotation;
@@ -885,6 +911,7 @@ namespace WashYourHands.Prototype
 
             ShootWide();
             yield return CutsceneLines(new[] { ("speaker.police", "line.end.caught.police2") });
+            yield return LedAway();
             yield return EndCutscene(true);
 
             yield return _ui.SayLines(new[] { ("speaker.bauica_thought", "thought.end.caught.hands"), (string.Empty, "narration.end.caught.supplier") });
@@ -1104,6 +1131,88 @@ namespace WashYourHands.Prototype
             _endingCamera.fieldOfView = 2f * Mathf.Atan(Mathf.Tan(halfWide) / _endingCamera.aspect) * Mathf.Rad2Deg;
         }
 
+        /// <summary>
+        /// T9 (shot list, ending A): a static wide from across the road. Bauica walks off along the
+        /// terrace between the two officers, wrists cuffed in front of her, head down (A12); Pak
+        /// Gerald stays at the opening. Then a hard cut to black (no fades in the endings).
+        /// Without her body or the take the shot is left out.
+        /// </summary>
+        private IEnumerator LedAway()
+        {
+            if (_skipped || _ledAwayShot == null || _ledAwayAnchor == null || _bauicaActor == null
+                || _bauicaLedAway == null || !_bauicaLedAway.IsSet) yield break;
+            _bauicaActor.Play(_bauicaLedAway, _ledAwayAnchor, _ledAwayFrom);
+            if (_bauicaBody != null) _bauicaBody.SetActive(false);
+            if (_owner != null) StandOn(_owner.transform, _ownerLedAwaySpot);
+            ShowLedAway(true);
+            ShootFrom(_ledAwayShot, _caughtFocalLength);
+            yield return Hold(_ledAwaySeconds);
+            _ui.SetBlackout(1f);
+            ShowLedAway(false);
+        }
+
+        /// <summary>Shows or hides what only T9 has: the second officer and the handcuffs.</summary>
+        private void ShowLedAway(bool show)
+        {
+            _ledAway = show;
+            if (show && _police != null) _police.SetActive(true);
+            if (_policeSecond != null) _policeSecond.SetActive(show);
+            foreach (Transform t in new[] { _cuffLeft, _cuffRight, _cuffChain })
+            {
+                if (t != null) t.gameObject.SetActive(show);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (!_ledAway || _bauicaActor == null || _bauicaActor.Current != _bauicaLedAway) return;
+            Transform hips = _bauicaActor.Bone(HumanBodyBones.Hips);
+            if (hips != null && _ledAwayAnchor != null)
+            {
+                // The officers keep her pace: one ahead of her, one behind, on her line.
+                Vector3 way = _ledAwayAnchor.forward;
+                way.y = 0f;
+                way.Normalize();
+                float yaw = Quaternion.LookRotation(way).eulerAngles.y;
+                if (_police != null) Escort(_police.transform, hips.position + way * _escortGap.x, yaw);
+                if (_policeSecond != null) Escort(_policeSecond.transform, hips.position - way * _escortGap.y, yaw);
+            }
+
+            FitCuffs();
+        }
+
+        private static void Escort(Transform officer, Vector3 at, float yaw)
+        {
+            at.y = officer.position.y;
+            officer.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+        }
+
+        /// <summary>Each cuff rings its wrist just past the sleeve; the chain spans the gap between them.</summary>
+        private void FitCuffs()
+        {
+            Vector3 left = Vector3.zero, right = Vector3.zero;
+            bool l = Cuff(_cuffLeft, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand, ref left);
+            bool r = Cuff(_cuffRight, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand, ref right);
+            if (!l || !r || _cuffChain == null) return;
+            Vector3 span = right - left;
+            float length = span.magnitude;
+            if (length < 0.001f) return;
+            _cuffChain.SetPositionAndRotation((left + right) * 0.5f, Quaternion.FromToRotation(Vector3.up, span / length));
+            Vector3 s = _cuffChain.localScale;
+            _cuffChain.localScale = new Vector3(s.x, length * 0.5f, s.z);
+        }
+
+        private bool Cuff(Transform cuff, HumanBodyBones forearm, HumanBodyBones hand, ref Vector3 at)
+        {
+            Transform arm = _bauicaActor.Bone(forearm);
+            Transform wrist = _bauicaActor.Bone(hand);
+            if (cuff == null || arm == null || wrist == null) return false;
+            Vector3 along = (wrist.position - arm.position).normalized;
+            at = wrist.position + along * _cuffPastWrist;
+            cuff.SetPositionAndRotation(at, Quaternion.FromToRotation(Vector3.up, along));
+            return true;
+        }
+
         /// <summary>Cuts the ending camera back to its own wide framing.</summary>
         private void ShootWide()
         {
@@ -1136,6 +1245,7 @@ namespace WashYourHands.Prototype
                 }
             }
             if (_kateActor != null) _kateActor.Stop();
+            ShowLedAway(false);
             if (_bauicaActor != null) _bauicaActor.gameObject.SetActive(false);
             if (_kateBody != null) _kateBody.SetActive(false);
             if (_bauicaBody != null) _bauicaBody.SetActive(false);
