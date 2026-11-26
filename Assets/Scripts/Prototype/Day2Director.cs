@@ -20,7 +20,7 @@ namespace WashYourHands.Prototype
     /// points). Night 1's choices carry over through the shared <see cref="NightLedger"/>, and
     /// Night 2's questions follow from what happened here. Throwaway sequencing.
     /// </summary>
-    public sealed class Day2Director : MonoBehaviour
+    public sealed partial class Day2Director : MonoBehaviour
     {
         [SerializeField] private PrototypeUI _ui;
         [SerializeField] private NightLedger _ledger;

@@ -24,7 +24,7 @@ namespace WashYourHands.Prototype
     /// walks in, checks what his level says, asks about the shutters (timed), and leaves or
     /// confronts her. Morning: caught, escaped or confessed. Throwaway sequencing.
     /// </summary>
-    public sealed class LastNightDirector : MonoBehaviour
+    public sealed partial class LastNightDirector : MonoBehaviour
     {
         private enum Ending { None, Caught, Escaped, Confessed }
 
@@ -262,13 +262,23 @@ namespace WashYourHands.Prototype
             yield return _ui.SayLines(new[] { (Thought, "thought.ln.start1"), (Thought, "thought.ln.start2") });
             yield return Calm(_familyDelay);
 
+            yield return Evening();
+            yield return Chain();
+        }
+
+        /// <summary>The family, the shutters half down, the supplier's call, the shutters down.</summary>
+        private IEnumerator Evening()
+        {
             yield return Family();
             yield return Shutter(RollingDoor.Position.Half, "obj.ln_shutter_half", "thought.ln.shutter_half");
             yield return SupplierCall();
             yield return Shutter(RollingDoor.Position.Closed, "obj.ln_shutter_down", null);
             yield return _ui.SayLines(new[] { (Thought, "thought.ln.closed") });
+        }
 
-            // The chain, in any order, until morning (or until the owner catches her).
+        /// <summary>The chain, in any order, until morning (or until the owner catches her).</summary>
+        private IEnumerator Chain()
+        {
             _beat = "chain";
             _doorClosed = true;
             _chainStarted = Time.time;

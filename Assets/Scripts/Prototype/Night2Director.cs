@@ -20,7 +20,7 @@ namespace WashYourHands.Prototype
     /// died. Ends on a summary of the owner's suspicion and what it means for the last night.
     /// Throwaway sequencing.
     /// </summary>
-    public sealed class Night2Director : MonoBehaviour
+    public sealed partial class Night2Director : MonoBehaviour
     {
         [SerializeField] private Localizer _localizer;
         [SerializeField] private PrototypeUI _ui;

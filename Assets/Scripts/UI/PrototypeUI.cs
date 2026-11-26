@@ -55,7 +55,7 @@ namespace WashYourHands.UI
     /// (Khelda, 7 Nov 2026). Temporary: in a browser the first Esc only releases the mouse, so
     /// the jam build needs another key. Replaced when the real GUI is designed.
     /// </summary>
-    public sealed class PrototypeUI : MonoBehaviour
+    public sealed partial class PrototypeUI : MonoBehaviour
     {
         private enum Panel { None, Choices, Paper, Cctv, Chat, Stock, End, Inventory, Padlock, Qte, Work }
 
@@ -1207,6 +1207,11 @@ namespace WashYourHands.UI
                 else DrawMenu(w, h);
                 return;
             }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Debug menu: a clean frame for screenshots, the black fades kept (DebugTools/DebugMenu.cs).
+            if (DebugHideHud) return;
+#endif
 
             if (_cinematic) DrawLetterbox(w, h);
 

@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69d7fb74021222d45af75ea45832cfdc, type: 3}
+  m_Name: DebugMenuSettings
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.DebugTools.DebugMenuSettings
+  MenuKey: 4
+  StatsKey: 96
+  FreeCameraKey: 97
+  ScreenshotKey: 102
+  PauseKey: 30
+  StepKey: 8
+  SlowerKey: 11
+  FasterKey: 12
+  NormalSpeedKey: 10
+  RestartCutsceneKey: 68
+  SkipCutsceneKey: 69
+  SeekKey: 66
+  TimeScales:
+  - 0.1
+  - 0.25
+  - 0.5
+  - 1
+  - 2
+  - 4
+  - 8
+  FastForwardScale: 12
+  SeekSeconds: 5
+  FastForwardMaxRealSeconds: 30
+  AutoQteKeySeconds: 0.35
+  StatsWindowSeconds: 1
+  GoodFps: 55
+  OkFps: 30
+  FrameRateCaps: 1e0000003c000000
+  FreeCameraSpeed: 3
+  FreeCameraFastMultiplier: 4
+  FreeCameraSlowMultiplier: 0.25
+  FreeCameraLookSensitivity: 0.1
+  SuspicionPresets: 00000000030000000500000007000000
+  MismatchUnits: 2
+  DebugReasonKey: reason.debug
+  TeleportSpots:
+  - Label: Meja kantor (CCTV, telepon)
+    Position: {x: 6.75, y: 0.05, z: 4.85}
+    Yaw: 0
+  - Label: Belakang konter
+    Position: {x: 6, y: 0.05, z: 1.25}
+    Yaw: 180
+  - Label: Buku serah terima
+    Position: {x: 1.6, y: 0.05, z: 1.35}
+    Yaw: 220
+  - Label: Wastafel & cermin
+    Position: {x: 3.5, y: 0.05, z: 5.1}
+    Yaw: 270
+  - Label: Loker Bauica & Kate
+    Position: {x: 6.35, y: 0.05, z: 4.2}
+    Yaw: 180
+  - Label: Gudang obat keras (lemari narkotika)
+    Position: {x: 1.3, y: 0.05, z: 6.1}
+    Yaw: 0
+  - Label: Teras depan
+    Position: {x: 3, y: 0.05, z: -0.7}
+    Yaw: 0
+  ScreenshotFolder: Screenshots
+  CloseMenuAfterJump: 1
