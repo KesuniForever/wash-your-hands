@@ -102,8 +102,10 @@ namespace WashYourHands.EditorTools
             AnimationClip clip = slot.Loop == null ? null : LoadClip(slot.Loop);
             if (slot.Loop != null && clip == null) return $"MISSING clip {slot.Loop}";
 
-            Transform old = standIn.Find(slot.ModelName);
-            if (old != null) Object.DestroyImmediate(old.gameObject);
+            // Reuse the holder: directors keep references to its MocapActor.
+            Transform existing = standIn.Find(slot.ModelName);
+            if (existing != null)
+                for (int i = existing.childCount - 1; i >= 0; i--) Object.DestroyImmediate(existing.GetChild(i).gameObject);
 
             float floor = Floor(standIn);
             Measure(prefab, clip, out float bodyYaw, out Vector3 drift, out float lift);
@@ -117,8 +119,9 @@ namespace WashYourHands.EditorTools
 
             // An unrotated holder cancels the stand-in's squashed scale (capsules are 0.5 x 0.85 x 0.5),
             // so the model under it can turn freely without being skewed.
-            var holder = new GameObject(slot.ModelName);
+            GameObject holder = existing != null ? existing.gameObject : new GameObject(slot.ModelName);
             holder.transform.SetParent(standIn, false);
+            holder.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             Vector3 s = standIn.lossyScale;
             holder.transform.localScale = new Vector3(1f / s.x, 1f / s.y, 1f / s.z);
 
@@ -140,6 +143,16 @@ namespace WashYourHands.EditorTools
                 so.FindProperty("_animator").objectReferenceValue = animator;
                 so.FindProperty("_clip").objectReferenceValue = clip;
                 so.FindProperty("_startFraction").floatValue = slot.Phase;
+                so.ApplyModifiedPropertiesWithoutUndo();
+            }
+            if (animator != null)
+            {
+                // The holder plays the scene's recorded takes; directors point at this component.
+                MocapActor actor = holder.GetComponent<MocapActor>();
+                if (actor == null) actor = holder.AddComponent<MocapActor>();
+                var so = new SerializedObject(actor);
+                so.FindProperty("_animator").objectReferenceValue = animator;
+                so.FindProperty("_returnHome").boolValue = true;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
@@ -198,6 +211,50 @@ namespace WashYourHands.EditorTools
                 drift = hipSum / Samples;
                 float d = restAnkle - ankleSum / Samples;
                 lift = Mathf.Abs(d) > 0.01f ? d : 0f;
+            }
+            finally
+            {
+                Object.DestroyImmediate(probe);
+            }
+        }
+
+        /// <summary>
+        /// For wiring a recorded take into a director: samples <paramref name="clip"/> on
+        /// <paramref name="who"/>'s model at <paramref name="seconds"/> and returns the
+        /// <see cref="MocapTake.YawOffset"/> that turns the body to face the anchor's forward at that
+        /// moment, plus where the hips are then (metres, in the anchor's frame after that turn, y = 0).
+        /// Body position at that moment = anchor.position + anchor.rotation * hips.
+        /// </summary>
+        public static float TakeYaw(string who, AnimationClip clip, float seconds, out Vector3 hips)
+        {
+            hips = Vector3.zero;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{CharRoot}/{who}/Char_{who}.prefab");
+            if (prefab == null || clip == null) return 0f;
+            var probe = (GameObject)Object.Instantiate(prefab);
+            probe.hideFlags = HideFlags.HideAndDontSave;
+            try
+            {
+                probe.transform.SetPositionAndRotation(Vector3.zero, prefab.transform.localRotation);
+                var animator = probe.GetComponentInChildren<Animator>(true);
+                if (animator == null || !animator.isHuman) return 0f;
+                AnimationMode.StartAnimationMode();
+                try
+                {
+                    AnimationMode.BeginSampling();
+                    AnimationMode.SampleAnimationClip(probe, clip, Mathf.Clamp(seconds, 0f, clip.length));
+                    AnimationMode.EndSampling();
+                    Vector3 lr = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg).position -
+                                 animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg).position;
+                    lr.y = 0f;
+                    float yaw = Vector3.SignedAngle(Vector3.forward, Vector3.Cross(lr.normalized, Vector3.up), Vector3.up);
+                    Vector3 h = animator.GetBoneTransform(HumanBodyBones.Hips).position;
+                    hips = Quaternion.Euler(0f, -yaw, 0f) * new Vector3(h.x, 0f, h.z);
+                    return -yaw;
+                }
+                finally
+                {
+                    AnimationMode.StopAnimationMode();
+                }
             }
             finally
             {

@@ -25,6 +25,8 @@ namespace WashYourHands.Customers
     /// arrive on foot: out of sight on the right, along the terrace, up to the counter, and only
     /// then ring the bell (Khelda, 10 Nov 2026). While a customer and Bauica are talking, Bauica
     /// stands still and faces them until the exchange is over (Khelda, 10 Nov 2026).
+    /// A customer with a served take (a recorded mocap take on their body) plays the served
+    /// exchange on it, each line starting where the actor performed it (26 Nov 2026).
     /// Design: game-system-document.md §1 (challenge, tools) and §4; concept document, Night 1.
     /// </summary>
     public sealed class Customer : MonoBehaviour, IInteractable
@@ -69,6 +71,22 @@ namespace WashYourHands.Customers
         private float _faceSeconds = 0.35f;
         [SerializeField, Tooltip("Height above the customer's pivot that Bauica looks at (the face).")]
         private float _faceHeight = 0.65f;
+
+        [Header("Served take (optional, mocap, 26 Nov 2026)")]
+        [SerializeField, Tooltip("This customer's body (Model_<Who> under this object). Empty: the served lines follow reading time.")]
+        private MocapActor _body;
+        [SerializeField, Tooltip("Plays when the right item is handed over at the normal price and carries the served lines (Hannah B03b: she takes the parcel, asks, thanks, turns to go).")]
+        private MocapTake _servedTake = new MocapTake();
+        [SerializeField, Tooltip("Where the served take plays: the counter spot, facing the counter.")]
+        private Transform _servedAnchor;
+        [SerializeField, Tooltip("Second of the served take when the item changes hands (Bauica's first line).")]
+        private float _servedStart;
+        [SerializeField, Tooltip("Second of the served take at which each served line starts, in the order of the data's served lines. Fewer cues than lines: reading time is used.")]
+        private float[] _servedCues = new float[0];
+        [SerializeField, Min(0f), Tooltip("Seconds each served line stays up after its reading time.")]
+        private float _servedLinger = 1.2f;
+        [SerializeField, Tooltip("Second of the served take when she has turned to go: the usual walk off takes over there.")]
+        private float _servedLeaveAt;
 
         private Vector3 _homePosition;
         private Quaternion _homeRotation;
@@ -142,6 +160,7 @@ namespace WashYourHands.Customers
             gameObject.SetActive(true);
             StopAllCoroutines();
             ReleasePlayer();
+            if (_body != null) _body.Stop();
             _waited = 0f;
             _stage = 0;
             _stallsUsed = 0;
@@ -346,7 +365,52 @@ namespace WashYourHands.Customers
             if (item.IsContraband) _ledger.AddLieStain();
             ServedItem = item;
             ChargedMarkup = markup;
+            if (!markup && HasServedTake(_data.ServedLines))
+            {
+                _resolved = true;
+                StartCoroutine(ConcludeOnTake(_data.ServedLines));
+                return;
+            }
+
             Finish(Outcome.Served, markup ? _data.MarkupLines : _data.ServedLines, markup ? _data.MarkupReaction : _data.Thanks);
+        }
+
+        /// <summary>True when the served exchange can play on the recorded take: a body, a clip and a cue per line.</summary>
+        private bool HasServedTake(CustomerData.ScriptLine[] lines) =>
+            _body != null && _servedTake.IsSet && lines != null && lines.Length > 0 &&
+            _servedCues != null && _servedCues.Length >= lines.Length;
+
+        /// <summary>
+        /// The served exchange on the recorded take: each line starts at the second the actor
+        /// performed it (she takes the item, asks, listens, thanks). Once the last line is read
+        /// Bauica is free and the visit counts as over; the customer turns to go on the take, then
+        /// the usual walk off carries her away from where the take left her.
+        /// </summary>
+        private IEnumerator ConcludeOnTake(CustomerData.ScriptLine[] lines)
+        {
+            HoldPlayer();
+            _talking = true;
+            _body.Play(_servedTake, _servedAnchor, _servedStart);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                yield return UntilTake(_servedCues[i]);
+                CustomerData.ScriptLine line = lines[i];
+                _ui.Say(SpeakerOf(line.Who), line.TextKey, _ui.ReadingSeconds(line.TextKey) + _servedLinger);
+            }
+
+            yield return new WaitForSeconds(_ui.ReadingSeconds(lines[lines.Length - 1].TextKey));
+            ReleasePlayer();
+            Resolved?.Invoke(this, Outcome.Served);
+            yield return UntilTake(_servedLeaveAt);
+            _body.StopInPlace(transform);
+            yield return WalkAway();
+            gameObject.SetActive(false);
+        }
+
+        /// <summary>Waits until the served take reaches <paramref name="seconds"/> (or stops playing).</summary>
+        private IEnumerator UntilTake(float seconds)
+        {
+            while (_body.IsPlaying && _body.Current == _servedTake && _body.Seconds < seconds) yield return null;
         }
 
         private void Finish(Outcome outcome, CustomerData.ScriptLine[] lines, string fallbackKey)

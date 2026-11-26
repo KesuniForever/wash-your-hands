@@ -72,6 +72,20 @@ namespace WashYourHands.Prototype
         [SerializeField, Tooltip("The ordered parcel in Bauica's bag (the pickup).")]
         private DrugData _parcel;
 
+        [Header("The owner's glance (mocap B02, 26 Nov 2026)")]
+        [SerializeField, Tooltip("The owner's body (Model_Gerald under his stand-in). Empty: his stand-in turns to Bauica as before.")]
+        private MocapActor _ownerBody;
+        [SerializeField, Tooltip("B02: hands on a box on the shelf, a slow turn to Bauica, a stare, then \"Usually?\". Its YawOffset turns his head to the anchor's forward at the line.")]
+        private MocapTake _ownerGlanceTake = new MocapTake();
+        [SerializeField, Tooltip("Moved at runtime onto the owner's spot and turned toward Bauica, so his stare finds her wherever she stands.")]
+        private Transform _ownerGlanceAnchor;
+        [SerializeField, Tooltip("Second of B02 when the glance beat starts (his hands are still on the box; he turns about a second later).")]
+        private float _ownerGlanceStart = 10.8f;
+        [SerializeField, Tooltip("Second of B02 when he says \"Usually?\": the owner's lines start there.")]
+        private float _ownerUsuallyAt = 17f;
+        [SerializeField, Tooltip("Second of B02 where Lia's hold ends: the take keeps this pose after it.")]
+        private float _ownerGlanceHold = 24.5f;
+
         [Header("Intro")]
         [SerializeField, Tooltip("The intro cutscene (shop part); without it Night 1 opens with the three lines on black.")]
         private IntroDirector _intro;
@@ -283,7 +297,10 @@ namespace WashYourHands.Prototype
             yield return new WaitForSeconds(1f);
             _ui.Say(string.Empty, "narration.owner_glance", _glanceHold + 1f);
             _ledger.AddOwnerSuspicion("reason.owner_glance");
-            yield return _owner.Glance(_glanceHold);
+            // On his body, B02 carries the pause, the slow turn and the stare; his line lands where
+            // Gerald says it. Without it, his stand-in turns and holds the look.
+            if (PlayOwnerGlance()) yield return new WaitUntil(() => !_ownerBody.IsPlaying || _ownerBody.Seconds >= _ownerUsuallyAt);
+            else yield return _owner.Glance(_glanceHold);
             yield return _ui.SayLines(new[]
             {
                 ("speaker.owner", "line.owner.usually"),
@@ -291,6 +308,8 @@ namespace WashYourHands.Prototype
                 ("speaker.owner", "owner.leave"),
                 ("speaker.bauica", "line.bauica.owner_bye"),
             });
+            // Off the take where he stands, facing where he faces, so his walk out starts without a jump.
+            if (_ownerBody != null && _ownerBody.Current == _ownerGlanceTake) _ownerBody.StopInPlace(_owner.transform);
             yield return _owner.WalkOut();
 
             // 8. The second regular, once the owner is gone. Bauica's dilemma is voiced once she
@@ -312,7 +331,8 @@ namespace WashYourHands.Prototype
             }
 
             // 9. The pickup. The parcel's place was planted after her message; a hint only if
-            //    Bauica does not fetch it. Faking is still possible until she has left.
+            //    Bauica does not fetch it. Faking is still possible until she has left. Handed
+            //    over, the exchange plays on Hannah's take B03b (the pickup customer's served take).
             yield return Calm(_pause);
             _beat = "pickup customer";
             yield return CustomerArrives(_pickupCustomer);
@@ -451,6 +471,24 @@ namespace WashYourHands.Prototype
             var controller = _player.GetComponent<FirstPersonController>();
             if (controller == null || Vector3.Distance(_player.position, _posterFocus.position) > _posterGlanceRange) yield break;
             yield return controller.GlanceAt(_posterFocus.position, _posterTurnSeconds, _posterHoldSeconds);
+        }
+
+        /// <summary>
+        /// Plays B02 on the owner's body from his spot: the anchor is set where he stands and turned
+        /// toward Bauica, so the stare (and his line) is aimed at her. False without the body, the
+        /// take or the anchor.
+        /// </summary>
+        private bool PlayOwnerGlance()
+        {
+            if (_ownerBody == null || !_ownerGlanceTake.IsSet || _ownerGlanceAnchor == null || _owner == null) return false;
+            Transform owner = _owner.transform;
+            Vector3 toHer = _player != null ? _player.position - owner.position : owner.forward;
+            toHer.y = 0f;
+            Quaternion facing = toHer.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toHer.normalized, Vector3.up) : owner.rotation;
+            _ownerGlanceAnchor.SetPositionAndRotation(owner.position, facing);
+            _ownerBody.Play(_ownerGlanceTake, _ownerGlanceAnchor, _ownerGlanceStart);
+            _ownerBody.FreezeAt(_ownerGlanceHold);
+            return true;
         }
 
         private bool DocsWritten => _ledger.Stock.StockCardOut.HasValue && _ledger.Stock.SalesBookOut.HasValue;

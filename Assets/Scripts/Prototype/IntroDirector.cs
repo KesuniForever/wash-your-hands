@@ -19,8 +19,9 @@ namespace WashYourHands.Prototype
     /// A04 the pen, A06 the exit; production/art/mocap/take-log.md). Bauica has her own body
     /// (25 Nov 2026) riding in (A02), taking the helmet off (A03, the helmet follows her head and
     /// hands), taking the pen and signing in the insert (A04B), at the counter (A05) and alone
-    /// (A07); her walk to the door, the attendant and the bike are grey-box stand-ins moved by code
-    /// until they have takes.
+    /// (A07); her walk to the door and the bike are grey-box stand-ins moved by code until they have
+    /// takes. The attendant's body stops and stares (A08), greets her (A09), and says goodbye and
+    /// walks off (A10) on his own takes (26 Nov 2026); without them his stand-in is moved by code.
     /// It opens on the town road, shots 3–5 (IntroDirector.Road.cs, 25 Nov 2026); shots 1–2 are cut
     /// from the game. Every shot moves and is shot on 35 mm (Khelda, 14 Nov 2026). Hold the left
     /// button to skip, like the other cutscenes.
@@ -160,6 +161,32 @@ namespace WashYourHands.Prototype
         [SerializeField, Min(0.01f), Tooltip("Seconds the pen takes to settle from Kate's fingers into hers.")]
         private float _penHandover = 0.25f;
 
+        [Header("The attendant's takes (26 Nov 2026)")]
+        [SerializeField, Tooltip("The attendant's body (Model_TukangParkir under his stand-in). While one of his takes plays, no code walks or turns his stand-in. Empty: the stand-in moves as before.")]
+        private MocapActor _attendantBody;
+        [SerializeField, Tooltip("A08: he stops sweeping, his head comes up and he stares at her (shot 7).")]
+        private MocapTake _attendantStareTake = new MocapTake();
+        [SerializeField, Tooltip("Second of A08 when shot 7 cuts in: he stops sweeping just after the cut.")]
+        private float _attendantStareStart = 10.7f;
+        [SerializeField, Tooltip("A09: \"Evening. Alone again tonight?\" with a small nod; only his head moves (shot 8).")]
+        private MocapTake _attendantGreetTake = new MocapTake();
+        [SerializeField, Tooltip("Second of A09 when shot 8 cuts in, chosen so his nod lands just after the greeting shows.")]
+        private float _attendantGreetStart = 4.6f;
+        [SerializeField, Tooltip("His sweeping spot for A08 and A09, turned so his head finds Bauica by the bike. His stand-in is set here too, so the broom stays in his hands.")]
+        private Transform _attendantStareMark;
+        [SerializeField, Tooltip("A10: he walks up to the shop front, says goodbye, turns and walks off (CAM 02, then the last shot).")]
+        private MocapTake _attendantByeTake = new MocapTake();
+        [SerializeField, Tooltip("Where A10 plays: he says goodbye there, facing Bauica behind the counter.")]
+        private Transform _attendantByeMark;
+        [SerializeField, Tooltip("Second of A10 when CAM 02 cuts in (just before he walks up to the shop front).")]
+        private float _attendantByeStart = 7.5f;
+        [SerializeField, Tooltip("Seconds of A10: he says goodbye (x), Bauica answers (y), he turns to go (z). CAM 02 cuts away its tail after z.")]
+        private Vector3 _attendantByeBeats = new Vector3(12.2f, 15.2f, 17f);
+        [SerializeField, Tooltip("Second of A10 where Lia's hold ends: the take keeps this pose after it.")]
+        private float _attendantByeHold = 26.5f;
+        [SerializeField, Tooltip("While A10 plays the broom hangs from his left hand: its turn from the way he faces (24 on x hangs the handle straight down).")]
+        private Vector3 _broomCarryEuler = new Vector3(24f, 0f, 0f);
+
         [Header("Stand-ins and props")]
         [SerializeField, Tooltip("Bauica's stand-in (pivot on the ground).")]
         private Transform _bauica;
@@ -278,6 +305,7 @@ namespace WashYourHands.Prototype
         private bool _riding;
         private bool _sweeping;
         private Quaternion _broomRest;
+        private Vector3 _broomRestPos;
         private Vector3 _helmetOnHead;
         private Quaternion _helmetOnHeadRot;
         private Vector3 _bookRest;
@@ -444,6 +472,7 @@ namespace WashYourHands.Prototype
             ReturnHelmet(false);
             // Her body rides in on A02 when it has the take (the stand-in otherwise).
             if (_bauicaRideMark != null) PlayBauica(_bauicaRideTake, _bauicaRideMark, _bauicaRideStart);
+            StopAttendant();
             Place(_attendant, _attendantSweep);
             _sweeping = true;
             if (_bauicaHand != null) _bauicaHand.gameObject.SetActive(false);
@@ -475,15 +504,19 @@ namespace WashYourHands.Prototype
             bool body = PlayBauica(_bauicaGreetTake, _bauicaOffBike, Mathf.Max(0f, _bauicaGreetStart - _stare.Seconds));
             _bauica.gameObject.SetActive(!body);
             if (!body) ReturnHelmet(false);
+            // His body stops and stares on A08 (the head finds her); without it his stand-in turns to her.
+            bool attendant = PlayAttendantOnMark(_attendantStareTake, _attendantStareMark, _attendantStareStart);
             yield return HoldShot(0.3f);
             _sweeping = false;
-            StartCoroutine(TurnTo(_attendant, _bauica.position, 1.4f));
+            if (!attendant) StartCoroutine(TurnTo(_attendant, _bauica.position, 1.4f));
             yield return HoldShot(_stare.Seconds);
         }
 
         private IEnumerator Greet()
         {
             Cut(_greet);
+            // He greets her on A09 from the same spot (his nod lands with the line).
+            PlayAttendantOnMark(_attendantGreetTake, _attendantStareMark, _attendantGreetStart);
             // A03 lifts the helmet off on her body; the stand-in's helmet is moved by code.
             bool body = _bauicaBody != null && _bauicaBody.Current == _bauicaGreetTake && _bauicaGreetTake.IsSet;
             yield return HoldShot(0.5f);
@@ -499,6 +532,8 @@ namespace WashYourHands.Prototype
 
         private IEnumerator ToDoor()
         {
+            // He is out of every shot until CAM 02: his body goes back to its idle there.
+            StopAttendant();
             // No take for the walk to the door yet: the stand-in takes over, helmet in hand.
             if (_bauicaBody != null && _bauicaBody.IsPlaying)
             {
@@ -615,6 +650,26 @@ namespace WashYourHands.Prototype
             // A07 holds one pose here (toward the attendant); the last shot picks the take up later on.
             if (_bauicaAlone != null && PlayBauica(_bauicaAloneTake, _bauicaAlone, _bauicaCctvPose)) _bauicaBody.Freeze(true);
 
+            const string bye = "line.intro.attendant_bye";
+            // With his body, A10 carries the whole visit (the last steps up to the shop front, the
+            // goodbye, the turn to go, his walk off in the last shot) and the lines land where Lia
+            // said them; his stand-in waits on the mark, so nothing moves him twice.
+            if (PlayAttendantOnMark(_attendantByeTake, _attendantByeMark, _attendantByeStart))
+            {
+                _attendantBody.FreezeAt(_attendantByeHold);
+                yield return HoldUntilAttendant(_attendantByeBeats.x);
+                _micOn = true;
+                if (!_skipped) _ui.Say(AttendantSpeaker, bye, _ui.ReadingSeconds(bye) + 1.2f);
+                yield return HoldUntilAttendant(_attendantByeBeats.y);
+                _micOn = false;
+                if (!_skipped) _ui.Say("speaker.bauica", "line.intro.bauica_yes", 2.2f);
+                yield return HoldUntilAttendant(_attendantByeBeats.z);
+                yield return Hold(_cctvTail);
+                StopFeed();
+                _ui.SetCinematic(true);
+                yield break;
+            }
+
             // He walks to the shop front, looks up at the counter and says goodbye; she answers off
             // screen. He turns to go just before the cut, so the last shot picks up his walk.
             if (_attendantToShop.Length > 0)
@@ -627,7 +682,6 @@ namespace WashYourHands.Prototype
             if (_bauicaAlone != null) yield return Hold(0.2f);
             if (_bauicaAlone != null && !_skipped) StartCoroutine(TurnTo(_attendant, _bauicaAlone.position, 0.5f));
             yield return Hold(0.5f);
-            const string bye = "line.intro.attendant_bye";
             float reading = _ui.ReadingSeconds(bye);
             _micOn = true;
             if (!_skipped) _ui.Say(AttendantSpeaker, bye, reading + 1.2f);
@@ -659,8 +713,10 @@ namespace WashYourHands.Prototype
             }
 
             Cut(_alone);
-            // He carries on from where CAM 02 left him and walks out of frame left.
-            if (_attendantOut.Length > 0) StartCoroutine(Walk(_attendant, _attendantOut, _walkSpeed));
+            // He carries on from where CAM 02 left him and walks out of frame left (on his body,
+            // A10 keeps playing: its own steps take him off to the left, so the stand-in stays put).
+            bool attendantWalks = _attendantBody != null && _attendantByeTake.IsSet && _attendantBody.Current == _attendantByeTake;
+            if (!attendantWalks && _attendantOut.Length > 0) StartCoroutine(Walk(_attendant, _attendantOut, _walkSpeed));
 
             // She watches him go, then stares ahead (previs v3); the title cuts in on the track out.
             // With her body, A07 does both: Lia watches to her right, then looks back at the road.
@@ -702,6 +758,43 @@ namespace WashYourHands.Prototype
             _bauicaBody.gameObject.SetActive(false);
         }
 
+        /// <summary>
+        /// Sets the attendant's stand-in on <paramref name="mark"/> and plays <paramref name="take"/>
+        /// on his body from there. False (nothing changed) without a body, a clip or a mark: the
+        /// stand-in then moves as before.
+        /// </summary>
+        private bool PlayAttendantOnMark(MocapTake take, Transform mark, float startSeconds)
+        {
+            if (_attendantBody == null || take == null || !take.IsSet || mark == null) return false;
+            Place(_attendant, mark);
+            _attendantBody.Play(take, mark, startSeconds);
+            return true;
+        }
+
+        /// <summary>Ends the attendant's take (his body goes back to its sweep loop) and puts the broom back.</summary>
+        private void StopAttendant()
+        {
+            if (_attendantBody != null) _attendantBody.Stop();
+            if (_broom != null && _restKnown) _broom.SetLocalPositionAndRotation(_broomRestPos, _broomRest);
+        }
+
+        /// <summary>While A10 plays, the broom hangs from his left hand, turned the way he faces.</summary>
+        private void CarryBroom()
+        {
+            if (_broom == null || _attendantBody == null || !_attendantByeTake.IsSet || _attendantBody.Current != _attendantByeTake) return;
+            Transform hand = _attendantBody.Bone(HumanBodyBones.LeftHand);
+            Vector3 forward = _attendantBody.BodyForward;
+            if (hand == null || forward.sqrMagnitude < 0.0001f) return;
+            _broom.SetPositionAndRotation(hand.position, Quaternion.LookRotation(forward, Vector3.up) * Quaternion.Euler(_broomCarryEuler));
+        }
+
+        /// <summary>Waits until the attendant's take reaches <paramref name="seconds"/> (skippable like any hold).</summary>
+        private IEnumerator HoldUntilAttendant(float seconds)
+        {
+            float wait = seconds - _attendantBody.Seconds;
+            if (wait > 0f) yield return Hold(wait);
+        }
+
         private void Finish(bool placePlayer)
         {
             StopAllCoroutines();
@@ -727,6 +820,7 @@ namespace WashYourHands.Prototype
 
             HideBauicaBody();
             ReturnHelmet(false);
+            StopAttendant();
             _doorFollowsKate = false;
             SetDoor(0f);
             _riding = false;
@@ -753,7 +847,12 @@ namespace WashYourHands.Prototype
         {
             if (_restKnown) return;
             _restKnown = true;
-            if (_broom != null) _broomRest = _broom.localRotation;
+            if (_broom != null)
+            {
+                _broomRest = _broom.localRotation;
+                _broomRestPos = _broom.localPosition;
+            }
+
             if (_helmet != null)
             {
                 _helmetOnHead = _helmet.localPosition;
@@ -817,6 +916,7 @@ namespace WashYourHands.Prototype
             FitPenArm();
             if (_sweeping && _broom != null)
                 _broom.localRotation = _broomRest * Quaternion.Euler(0f, Mathf.Sin(Time.time * 5.2f) * 22f, 0f);
+            CarryBroom();
             UpdatePen();
             if (_doorFollowsKate) TurnDoor(Mathf.Min(Mathf.Max(_doorScripted, DoorClearance(_doorAngle)), _doorMaxAngle));
             if (_roadShot != RoadShot.None) ApplyRoadCamera();

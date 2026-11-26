@@ -23,6 +23,9 @@ namespace WashYourHands.Prototype
     /// the handover book. The owner's WhatsApp comes after step 4, 3 or 2 by suspicion level; he
     /// walks in, checks what his level says, asks about the shutters (timed), and leaves or
     /// confronts her. Morning: caught, escaped or confessed. Throwaway sequencing.
+    /// The family, the owner and the morning officer act on their recorded takes when set (mocap
+    /// B08 to B11c and A13 to A18, 26 Nov 2026): each line starts at the second the actor performed
+    /// it, the code walks stay the walks, and every take ends where its body stands or behind a cut.
     /// </summary>
     public sealed partial class LastNightDirector : MonoBehaviour
     {
@@ -137,6 +140,108 @@ namespace WashYourHands.Prototype
         [SerializeField, Tooltip("Each cuff sits this far past the wrist joint, toward the hand (m): any nearer and the jacket sleeve hides it.")]
         private float _cuffPastWrist = 0.02f;
 
+        [Header("The family's takes (mocap B08, B09a, B09b, take-log 26 Nov 2026)")]
+        [SerializeField, Tooltip("Kakak Mika's body (Model_KakakMika under the family stand-in). Empty: the family talks on her idle loop as before.")]
+        private MocapActor _familyBody;
+        [SerializeField, Tooltip("Where her takes play, at the counter and facing it. With B08 set her walk in ends on this spot, close enough to set the zip bag on the counter.")]
+        private Transform _familyAnchor;
+        [SerializeField, Tooltip("B08: she rings the bell, \"Permisi.\", asks for the one on duty, says who died, sets the zip bag down, \"Ini obat dari sini, kan?\". Empty: none of her takes play.")]
+        private MocapTake _familyAsks = new MocapTake();
+        [SerializeField, Tooltip("Second of B08 the take starts on when she reaches the counter (she stands still).")]
+        private float _familyAsksFrom = 3f;
+        [SerializeField, Tooltip("Seconds into B08: her hand on the bell, \"Permisi.\", where she holds still until Bauica answers, and where the take picks up then.")]
+        private float[] _familyGreetCues = { 4.6f, 8f, 9f, 10.4f };
+        [SerializeField, Tooltip("Seconds into B08 for line.ln.family.1, line.ln.bauica.1, line.ln.family.2, narration.ln.pouch_down and line.ln.family.3. From the B08 recording's audio.")]
+        private float[] _familyAsksCues = { 11f, 14f, 19f, 27f, 35f };
+        [SerializeField, Tooltip("Second of B08 when her hand sets the zip bag on the counter: the bag shows there.")]
+        private float _familyPouchAt = 29.6f;
+        [SerializeField, Tooltip("Second of B08 where Lia's hold ends: the take keeps this pose through the QTE.")]
+        private float _familyAsksHold = 38.8f;
+        [SerializeField, Tooltip("Where B09a and B09b play: placed so her hips start where B08's hold left them. Empty: the B08 anchor.")]
+        private Transform _familyAnswerAnchor;
+        [SerializeField, Tooltip("B09a (QTE passed): she listens, glances at the bag, \"…Kalau begitu, saya cari tahu sendiri.\", hears the condolence, turns and takes two steps away.")]
+        private MocapTake _familyCalm = new MocapTake();
+        [SerializeField, Tooltip("Second of B09a the take starts on when the QTE is passed.")]
+        private float _familyCalmFrom = 7.5f;
+        [SerializeField, Tooltip("Seconds into B09a for line.ln.bauica.calm, line.ln.family.calm and line.ln.bauica.condolence, then where she has turned and taken her first step (the code walk off takes over there, before she reaches the second family member).")]
+        private float[] _familyCalmCues = { 8f, 17f, 22f, 29f };
+        [SerializeField, Tooltip("B09b (QTE failed): \"Muka Mbak nggak bisa bohong…\", \"…Nomornya ada di pintu.\", she ignores \"Kak, tunggu…\", turns and walks away.")]
+        private MocapTake _familyThreat = new MocapTake();
+        [SerializeField, Tooltip("Second of B09b the take starts on when the QTE is failed.")]
+        private float _familyThreatFrom = 6f;
+        [SerializeField, Tooltip("Seconds into B09b for line.ln.bauica.shaky, line.ln.family.threat, line.ln.family.fail_owner and line.ln.bauica.wait, then where she has turned and taken her first steps (the code walk off takes over there, before she reaches the second family member).")]
+        private float[] _familyThreatCues = { 7f, 11f, 21f, 33f, 38.8f };
+        [SerializeField, Tooltip("The second family member's holder (Model_Keluarga, no takes). When she leaves her take he stays where he stands and turns down the terrace, then walks off with her.")]
+        private Transform _familyCompanion;
+
+        [Header("The owner's visit (mocap B10, B11a, B11b, B11c, take-log 26 Nov 2026)")]
+        [SerializeField, Tooltip("Pak Gerald's body (Model_Gerald under the owner stand-in). Empty: he turns and talks on his idle loop as before.")]
+        private MocapActor _ownerBody;
+        [SerializeField, Tooltip("Where B10 plays: his hips land on the end of his walk in and he faces Bauica (she is put in front of him).")]
+        private Transform _ownerAskAnchor;
+        [SerializeField, Tooltip("B10 from after his steps (his walk in stays the code walk): \"Kenapa pintu gulungnya ditutup?…\", the phone held out, then he listens.")]
+        private MocapTake _ownerAsks = new MocapTake();
+        [SerializeField, Tooltip("Seconds into B10: where the take starts (his steps are over), then where he asks about the shutters.")]
+        private float[] _ownerAskCues = { 10f, 11f };
+        [SerializeField, Tooltip("Where B11a, B11b and B11c play: the same spot, facing Bauica.")]
+        private Transform _ownerLeaveAnchor;
+        [SerializeField, Tooltip("B11a (calm answer): \"Hm.\" and a nod, a glance at the shutters, \"…Saya pulang.\", he listens and nods.")]
+        private MocapTake _ownerLeavesCalm = new MocapTake();
+        [SerializeField, Tooltip("Seconds into B11a: where it starts, line.ln.owner_door_ok, line.ln.owner_leave, line.ln.owner_leave_answer, then where he turns to go (his walk out stays the code walk).")]
+        private float[] _ownerCalmCues = { 4f, 5f, 13.5f, 23f, 26.5f };
+        [SerializeField, Tooltip("B11b (nervous answer): a cold stare, \"…Begitu.\", his chin to the shutters, \"Besok pagi kita bicara.\", he listens.")]
+        private MocapTake _ownerLeavesCold = new MocapTake();
+        [SerializeField, Tooltip("Seconds into B11b: where it starts, line.ln.owner_door_cold, line.ln.owner_leave_cold, line.ln.owner_leave_answer, then where he turns to go (his walk out stays the code walk).")]
+        private float[] _ownerColdCues = { 4.5f, 7f, 13.5f, 22.5f, 25f };
+        [SerializeField, Tooltip("B11c (he catches her): \"Cukup.\", \"Saya sudah nggak percaya sama kamu.\", he listens, \"Duduk.\" with a pointing hand, \"Saya telepon polisi.\" with the phone up.")]
+        private MocapTake _ownerCatches = new MocapTake();
+        [SerializeField, Tooltip("Seconds into B11c: where it starts, his first line, line.ln.stammer, line.ln.owner_calls_police, then where the night ends (the phone is up). When he found something, his question is asked as before and the take starts at its second part.")]
+        private float[] _ownerCatchCues = { 3f, 5f, 15f, 23f, 30f };
+        [SerializeField, Tooltip("Second of B11c where its second part starts (the cut point after he listens), just before \"Duduk.\".")]
+        private float _ownerCatchPart2 = 21.5f;
+
+        [Header("The morning's other takes (mocap A13, A14, A15, A17, A18, take-log 26 Nov 2026)")]
+        [SerializeField, Tooltip("A13 (Terbongkar, T3): he looks from Bauica to the police, \"Ini orangnya, Pak.\". Empty: he stands at his post.")]
+        private MocapTake _ownerThisIsHer = new MocapTake();
+        [SerializeField, Tooltip("Where A13 plays: behind the counter by the swing door; his head finds the police as he speaks.")]
+        private Transform _ownerThisIsHerAnchor;
+        [SerializeField, Tooltip("Second of A13 when he says \"Ini orangnya, Pak.\": it lands on line.end.caught.owner1.")]
+        private float _ownerThisIsHerAt = 20f;
+        [SerializeField, Tooltip("A14, Lolos (L3): he looks up from his phone, \"Kate.\", \"Sini sebentar.\", back to the phone.")]
+        private MocapTake _ownerCallsKate = new MocapTake();
+        [SerializeField, Tooltip("A14, Mengaku (M3): he looks up from his phone, \"Kate.\", \"Kamu baca ini dulu.\" with a tap on the counter.")]
+        private MocapTake _ownerCallsKateBook = new MocapTake();
+        [SerializeField, Tooltip("Where A14 and A15 play: behind the counter, facing Kate at the counter; close enough that his tap lands on it.")]
+        private Transform _ownerArrivalAnchor;
+        [SerializeField, Tooltip("Second of A14 when he says \"Kate.\" (Lolos, Mengaku): it lands on the first arrival cue.")]
+        private Vector2 _ownerCallsKateAt = new Vector2(10f, 11f);
+        [SerializeField, Tooltip("A15, Mengaku (M5): \"Polisinya sudah di sini.\", a look to the back office, back to Kate.")]
+        private MocapTake _ownerPoliceAreHere = new MocapTake();
+        [SerializeField, Tooltip("Where A15 plays: placed so his hips start where A14 left them. Empty: the A14 anchor.")]
+        private Transform _ownerPoliceAreHereAnchor;
+        [SerializeField, Tooltip("Second of A15 when he says the police are here: it lands on the third arrival cue.")]
+        private float _ownerPoliceAreHereAt = 7f;
+        [SerializeField, Min(0f), Tooltip("A15 takes over from A14 this many seconds before that line (his tap is done).")]
+        private float _ownerPoliceAreHereLead = 1.1f;
+        [SerializeField, Tooltip("The morning officer's body (Model_Polisi under Pagi_Polisi). Empty: he stands on his idle loop.")]
+        private MocapActor _policeBody;
+        [SerializeField, Tooltip("A17 (Terbongkar, T8): \"Silakan ikut kami ke kantor.\", then he turns to the terrace, palm out.")]
+        private MocapTake _policeComeWithUs = new MocapTake();
+        [SerializeField, Tooltip("Where A17 plays: his morning spot on the customer side, facing Bauica.")]
+        private Transform _policeComeWithUsAnchor;
+        [SerializeField, Tooltip("Seconds into A17: where it starts (on the cut to the wide), his line, then where his palm has been out long enough for T9.")]
+        private float[] _policeComeWithUsCues = { 4f, 5f, 9.8f };
+        [SerializeField, Tooltip("A18 (Lolos, L5): \"Saudari Kate?\", his palm toward the counter, \"Silakan baca dulu buku serah terima semalam.\".")]
+        private MocapTake _policeReads = new MocapTake();
+        [SerializeField, Tooltip("Where A18 plays: his arrival spot, facing Kate at the counter.")]
+        private Transform _policeReadsAnchor;
+        [SerializeField, Tooltip("Seconds into A18: where it starts (he stands still), then \"Saudari Kate?\" (it lands on the third arrival cue). The still part between them is slowed to fill Kate's walk in.")]
+        private float[] _policeReadsCues = { 2f, 5f };
+        [SerializeField, Min(0f), Tooltip("A18 runs at its recorded speed from this many seconds before his line.")]
+        private float _policeReadsLead = 0.5f;
+        [SerializeField, Min(0f), Tooltip("Seconds a line cued to an NPC take stays up past the next cue (or its reading time).")]
+        private float _takeLineLinger = 0.3f;
+
         [Header("Tuning")]
         [SerializeField] private string _kateLockerCode = "1403";
         [SerializeField, Min(1)] private int _suspicionLimit = 7;
@@ -187,6 +292,9 @@ namespace WashYourHands.Prototype
         private bool _familyHomeKnown;
         private Vector3 _familyHome;
         private Quaternion _familyHomeRotation;
+        private bool _companionHomeKnown;
+        private Vector3 _companionHome;
+        private Quaternion _companionHomeRotation;
 
         /// <summary>The current beat, for tests.</summary>
         public string Beat => _beat;
@@ -375,14 +483,45 @@ namespace WashYourHands.Prototype
                 _familyHomeKnown = true;
             }
 
+            // The second member goes back to his place beside her (her last exit may have moved him).
+            if (_familyCompanion != null)
+            {
+                if (!_companionHomeKnown)
+                {
+                    _companionHome = _familyCompanion.localPosition;
+                    _companionHomeRotation = _familyCompanion.localRotation;
+                    _companionHomeKnown = true;
+                }
+
+                _familyCompanion.SetLocalPositionAndRotation(_companionHome, _companionHomeRotation);
+            }
+
             // She walks up from the street (Khelda, 10 Nov 2026); the bell rings once she is there.
+            // On her take (B08) the walk ends at the counter itself and her hand rings the bell.
+            bool onTake = _familyBody != null && _familyAnchor != null && _familyAsks.IsSet;
+            Vector3 stop = onTake ? new Vector3(_familyAnchor.position.x, _familyHome.y, _familyAnchor.position.z) : _familyHome;
+            Quaternion facing = onTake ? Quaternion.Euler(0f, _familyAnchor.eulerAngles.y, 0f) : _familyHomeRotation;
             _family.Available = false;
             _family.gameObject.SetActive(true);
-            yield return StreetWalk.WalkIn(family, _familyHome, _familyHomeRotation, Vector3.left,
+            yield return StreetWalk.WalkIn(family, stop, facing, Vector3.left,
                 new Vector3(0f, 0f, -0.3f), StreetWalk.DefaultSpeed, 3.5f, 10f, null);
-            _family.Available = true;
-            if (_bell != null) _bell.Ring();
-            _ui.Say("speaker.family", "line.ln.family.greet", 4f);
+            if (onTake)
+            {
+                _familyBody.Play(_familyAsks, _familyAnchor, _familyAsksFrom);
+                yield return UntilTake(_familyBody, _familyAsks, Cue(_familyGreetCues, 0));
+                if (_bell != null) _bell.Ring();
+                yield return UntilTake(_familyBody, _familyAsks, Cue(_familyGreetCues, 1));
+                _ui.Say("speaker.family", "line.ln.family.greet", 4f);
+                // She waits, still, for Bauica to come to the counter.
+                _familyBody.FreezeAt(Cue(_familyGreetCues, 2));
+                _family.Available = true;
+            }
+            else
+            {
+                _family.Available = true;
+                if (_bell != null) _bell.Ring();
+                _ui.Say("speaker.family", "line.ln.family.greet", 4f);
+            }
 
             bool clicked = false;
             Action onClicked = () => clicked = true;
@@ -391,14 +530,23 @@ namespace WashYourHands.Prototype
             _family.Talked -= onClicked;
 
             _player.BeginScripted();
-            yield return _ui.SayLines(new[]
+            if (onTake && _familyBody.Current == _familyAsks)
             {
-                ("speaker.family", "line.ln.family.1"), (Me, "line.ln.bauica.1"),
-                ("speaker.family", "line.ln.family.2"), (string.Empty, "narration.ln.pouch_down"),
-            });
-            _pouch.gameObject.SetActive(true);
-            _pouchOnCounter = true;
-            yield return _ui.SayLines(new[] { ("speaker.family", "line.ln.family.3"), (string.Empty, "narration.ln.stain") });
+                yield return FamilyAsksOnTake();
+            }
+            else
+            {
+                yield return _ui.SayLines(new[]
+                {
+                    ("speaker.family", "line.ln.family.1"), (Me, "line.ln.bauica.1"),
+                    ("speaker.family", "line.ln.family.2"), (string.Empty, "narration.ln.pouch_down"),
+                });
+                _pouch.gameObject.SetActive(true);
+                _pouchOnCounter = true;
+                yield return _ui.SayLines(new[] { ("speaker.family", "line.ln.family.3") });
+            }
+
+            yield return _ui.SayLines(new[] { (string.Empty, "narration.ln.stain") });
             _patientStain = true;
             yield return _ui.SayLines(new[] { (Me, "line.ln.bauica.lie") });
             _ledger.AddLieStain();
@@ -407,20 +555,102 @@ namespace WashYourHands.Prototype
             bool? ok = null;
             _ui.ShowQte("ui.qte.family", _familyQte, _qteLeadSeconds, _qteFirstKeySeconds, _qteKeySeconds, r => ok = r);
             yield return new WaitUntil(() => ok.HasValue || !_ui.QteRunning);
+            // Her answer plays on B09a or B09b from where B08 left her (both start standing still).
+            MocapTake answer = ok == true ? _familyCalm : _familyThreat;
+            float[] answerCues = ok == true ? _familyCalmCues : _familyThreatCues;
+            bool answerOnTake = onTake && answer.IsSet;
+            if (answerOnTake)
+            {
+                _familyBody.Play(answer, _familyAnswerAnchor != null ? _familyAnswerAnchor : _familyAnchor,
+                    ok == true ? _familyCalmFrom : _familyThreatFrom);
+            }
             if (ok == true)
             {
-                yield return _ui.SayLines(new[] { (Me, "line.ln.bauica.calm"), ("speaker.family", "line.ln.family.calm"), (Me, "line.ln.bauica.condolence") });
+                var lines = new[] { (Me, "line.ln.bauica.calm"), ("speaker.family", "line.ln.family.calm"), (Me, "line.ln.bauica.condolence") };
+                yield return answerOnTake ? LinesOnTake(_familyBody, answer, lines, answerCues, 0) : _ui.SayLines(lines);
             }
             else
             {
-                yield return _ui.SayLines(new[] { (Me, "line.ln.bauica.shaky"), ("speaker.family", "line.ln.family.threat"), (Me, "line.ln.bauica.wait") });
+                // Lia also performs line.ln.family.fail_owner (dialogue/malam-terakhir.md): on her take it is said too.
+                yield return answerOnTake
+                    ? LinesOnTake(_familyBody, answer, new[]
+                    {
+                        (Me, "line.ln.bauica.shaky"), ("speaker.family", "line.ln.family.threat"),
+                        ("speaker.family", "line.ln.family.fail_owner"), (Me, "line.ln.bauica.wait"),
+                    }, answerCues, 0)
+                    : _ui.SayLines(new[] { (Me, "line.ln.bauica.shaky"), ("speaker.family", "line.ln.family.threat"), (Me, "line.ln.bauica.wait") });
                 _ledger.AddOwnerSuspicion("reason.ln_family_qte");
             }
 
             _player.EndScripted();
             _pouch.Available = true;
-            StartCoroutine(WalkOff(_family.transform));
+            if (answerOnTake) StartCoroutine(FamilyLeavesOnTake(answer, Cue(answerCues, ok == true ? 3 : 4)));
+            else StartCoroutine(WalkOff(_family.transform));
             yield return new WaitForSeconds(2.5f);
+        }
+
+        /// <summary>
+        /// B08 from where she waited: each line starts at the second Lia performed it, and the zip
+        /// bag shows on the counter when her hand sets it there. Her hold then lasts through the QTE.
+        /// </summary>
+        private IEnumerator FamilyAsksOnTake()
+        {
+            _familyBody.Seek(Cue(_familyGreetCues, 3));
+            _familyBody.FreezeAt(_familyAsksHold);
+            _familyBody.Freeze(false);
+            yield return LinesOnTake(_familyBody, _familyAsks, new[]
+            {
+                ("speaker.family", "line.ln.family.1"), (Me, "line.ln.bauica.1"),
+                ("speaker.family", "line.ln.family.2"), (string.Empty, "narration.ln.pouch_down"),
+            }, _familyAsksCues, 0, false);
+            yield return UntilTake(_familyBody, _familyAsks, _familyPouchAt);
+            _pouch.gameObject.SetActive(true);
+            _pouchOnCounter = true;
+            yield return LinesOnTake(_familyBody, _familyAsks, new[] { ("speaker.family", "line.ln.family.3") }, _familyAsksCues, 4);
+        }
+
+        /// <summary>
+        /// She turns and steps away on her take; once she is under way she is off it where she
+        /// stands, turns down the terrace and the usual walk off carries her away. The second
+        /// family member shares her stand-in: he is kept where he stands while it moves and turns
+        /// under her, turns down the terrace on the spot, then walks off with her.
+        /// </summary>
+        private IEnumerator FamilyLeavesOnTake(MocapTake take, float stepsOverAt)
+        {
+            yield return UntilTake(_familyBody, take, stepsOverAt);
+            Transform family = _family.transform;
+            Transform companion = _familyCompanion;
+            Vector3 companionAt = companion != null ? companion.position : Vector3.zero;
+            Quaternion companionTurn = companion != null ? companion.rotation : Quaternion.identity;
+            Vector3 companionBody = Vector3.zero;
+            if (companion != null)
+            {
+                Animator body = companion.GetComponentInChildren<Animator>();
+                companionBody = body != null ? companion.InverseTransformPoint(body.transform.position) : Vector3.zero;
+            }
+
+            if (_familyBody.Current == take) _familyBody.StopInPlace(family);
+            if (companion != null) companion.SetPositionAndRotation(companionAt, companionTurn);
+
+            Quaternion way = Quaternion.LookRotation(Vector3.right);
+            Vector3 pivot = companion != null ? companion.TransformPoint(companionBody) : Vector3.zero;
+            Quaternion companionFacing = companionTurn;
+            while (Quaternion.Angle(family.rotation, way) > 0.5f || (companion != null && Quaternion.Angle(companionFacing, way) > 0.5f))
+            {
+                float step = StreetWalk.TurnDegreesPerSecond * Time.deltaTime;
+                family.rotation = Quaternion.RotateTowards(family.rotation, way, step);
+                if (companion != null)
+                {
+                    companionFacing = Quaternion.RotateTowards(companionFacing, way, step);
+                    companion.rotation = companionFacing;
+                    companion.position += pivot - companion.TransformPoint(companionBody);
+                }
+
+                yield return null;
+            }
+
+            family.rotation = way;
+            yield return WalkOff(family);
         }
 
         private IEnumerator Shutter(RollingDoor.Position position, string objectiveKey, string thoughtKey)
@@ -829,7 +1059,10 @@ namespace WashYourHands.Prototype
                 _ledger.AddOwnerSuspicion("reason.ln_breathless");
             }
 
-            // Why is a 24-hour pharmacy shut? A timed answer, face to face (trigger 6).
+            // Why is a 24-hour pharmacy shut? A timed answer, face to face (trigger 6). On his take
+            // (B10) he asks it where Gerald does; his walk in stayed the code walk.
+            if (PlayOn(_ownerBody, _ownerAsks, _ownerAskAnchor, Cue(_ownerAskCues, 0)))
+                yield return UntilTake(_ownerBody, _ownerAsks, Cue(_ownerAskCues, 1));
             _ui.Say("speaker.owner", "line.ln.owner_door", 14f);
             var options = new[] { ("line.ln.door.a", true), ("line.ln.door.b", false), ("line.ln.door.c", false) };
             int chosen = -2;
@@ -847,11 +1080,30 @@ namespace WashYourHands.Prototype
             bool nervous = chosen == -1 || !options[chosen].Item2;
             yield return _ui.SayLines(new[] { (Me, chosen == -1 ? "line.ln.stammer" : options[chosen].Item1) });
             if (nervous) _ledger.AddOwnerSuspicion("reason.ln_door_nervous");
-            yield return _ui.SayLines(new[] { ("speaker.owner", nervous ? "line.ln.owner_door_cold" : "line.ln.owner_door_ok") });
+
+            // His reply and goodbye on B11a (calm) or B11b (cold), from the same spot.
+            MocapTake leave = nervous ? _ownerLeavesCold : _ownerLeavesCalm;
+            float[] leaveCues = nervous ? _ownerColdCues : _ownerCalmCues;
+            bool onLeave = PlayOn(_ownerBody, leave, _ownerLeaveAnchor, Cue(leaveCues, 0));
+            var reply = new[] { ("speaker.owner", nervous ? "line.ln.owner_door_cold" : "line.ln.owner_door_ok") };
+            yield return onLeave ? LinesOnTake(_ownerBody, leave, reply, leaveCues, 1) : _ui.SayLines(reply);
 
             if (_ledger.OwnerSuspicion >= _suspicionLimit) { yield return Confront("line.ln.owner_believes_nothing", "evidence.ln.suspicion"); yield break; }
 
-            yield return _ui.SayLines(new[] { ("speaker.owner", nervous ? "line.ln.owner_leave_cold" : "line.ln.owner_leave"), (Me, "line.ln.owner_leave_answer") });
+            var goodbye = new[] { ("speaker.owner", nervous ? "line.ln.owner_leave_cold" : "line.ln.owner_leave"), (Me, "line.ln.owner_leave_answer") };
+            if (onLeave && _ownerBody.Current == leave)
+            {
+                yield return LinesOnTake(_ownerBody, leave, goodbye, leaveCues, 2);
+                // He turns to go on the take after this; his walk out stays the code walk.
+                yield return UntilTake(_ownerBody, leave, Cue(leaveCues, 4));
+            }
+            else
+            {
+                yield return _ui.SayLines(goodbye);
+            }
+
+            // Off his take where he stands, facing where he faces, so the walk out starts without a jump.
+            if (_ownerBody != null && _ownerBody.IsPlaying) _ownerBody.StopInPlace(_owner.transform);
             _player.EndScripted();
             _ownerHere = false;
             yield return _owner.WalkOut();
@@ -881,10 +1133,29 @@ namespace WashYourHands.Prototype
         {
             _beat = "confrontation";
             _morning = true;
-            yield return _ui.SayLines(new[]
+            var lines = new[] { ("speaker.owner", ownerLineKey), (Me, "line.ln.stammer"), ("speaker.owner", "line.ln.owner_calls_police") };
+            if (_ownerBody != null && _ownerCatches.IsSet && _ownerLeaveAnchor != null)
             {
-                ("speaker.owner", ownerLineKey), (Me, "line.ln.stammer"), ("speaker.owner", "line.ln.owner_calls_police"),
-            });
+                // B11c: "Cukup. Saya sudah nggak percaya sama kamu." is its first part. When he found
+                // something he asks about it as before, turns to her, and only the second part plays.
+                bool fromStart = ownerLineKey == "line.ln.owner_believes_nothing";
+                if (!fromStart)
+                {
+                    if (_ownerBody.IsPlaying) _ownerBody.StopInPlace(_owner.transform);
+                    yield return _ui.SayLines(new[] { lines[0], lines[1] });
+                    yield return _owner.TurnToward(_player.transform.position);
+                }
+
+                _ownerBody.Play(_ownerCatches, _ownerLeaveAnchor, fromStart ? Cue(_ownerCatchCues, 0) : _ownerCatchPart2);
+                if (fromStart) yield return LinesOnTake(_ownerBody, _ownerCatches, lines, _ownerCatchCues, 1);
+                else yield return LinesOnTake(_ownerBody, _ownerCatches, new[] { lines[2] }, _ownerCatchCues, 3);
+                yield return UntilTake(_ownerBody, _ownerCatches, Cue(_ownerCatchCues, 4));
+            }
+            else
+            {
+                yield return _ui.SayLines(lines);
+            }
+
             // What he saw comes first; the same thing is not listed twice.
             var reasons = new List<string> { reasonKey };
             string sameThing = reasonKey == "evidence.ln.seen_pouch" ? "evidence.ln.pouch"
@@ -908,6 +1179,7 @@ namespace WashYourHands.Prototype
             MorningScene(bauicaAtCounter: true);
             var opening = new[] { ("speaker.police", "line.end.caught.police1"), ("speaker.owner", "line.end.caught.owner1") };
             PlayCaughtTake(opening);
+            PlayOwnerThisIsHer(opening);
             yield return CutsceneLines(opening);
             // T4: her head goes down while everything is read out (shot list, ending A).
             ShootFrom(_caughtCloseShot, _caughtFocalLength);
@@ -920,7 +1192,7 @@ namespace WashYourHands.Prototype
             }
 
             ShootWide();
-            yield return CutsceneLines(new[] { ("speaker.police", "line.end.caught.police2") });
+            yield return PoliceComeWithUs();
             yield return LedAway();
             yield return EndCutscene(true);
 
@@ -939,6 +1211,7 @@ namespace WashYourHands.Prototype
             yield return ToMorning("narration.end.escaped.write", "thought.end.escaped.hands", kateMorning: true);
 
             MorningScene(bauicaAtCounter: false);
+            PlayArrivalTakes(_ownerCallsKate, _ownerCallsKateAt.x, policeReads: true);
             yield return ArrivalLines(new[]
             {
                 ("speaker.owner", "line.end.escaped.owner1"), ("speaker.kate", "line.end.escaped.kate1"), ("speaker.police", "line.end.escaped.police1"),
@@ -965,6 +1238,7 @@ namespace WashYourHands.Prototype
             yield return ToMorning("narration.end.confessed.write", "narration.end.confessed.hands", kateMorning: true);
 
             MorningScene(bauicaAtCounter: false);
+            if (PlayArrivalTakes(_ownerCallsKateBook, _ownerCallsKateAt.y, policeReads: false)) StartCoroutine(OwnerPoliceAreHere());
             yield return ArrivalLines(new[]
             {
                 ("speaker.owner", "line.end.confessed.owner1"), ("speaker.kate", "line.end.escaped.kate1"), ("speaker.owner", "line.end.confessed.owner2"),
@@ -1015,6 +1289,8 @@ namespace WashYourHands.Prototype
         /// <summary>Daylight, shutters up, the owner and a police officer at the counter.</summary>
         private void MorningScene(bool bauicaAtCounter)
         {
+            // Behind black: whatever take the night left playing ends, so each body is back under its stand-in.
+            StopNpcTakes();
             if (_day2 != null) _day2.ApplyDaylight();
             _rollingDoor.Snap(RollingDoor.Position.Open);
             if (_darkCar != null) _darkCar.SetActive(false);
@@ -1132,6 +1408,149 @@ namespace WashYourHands.Prototype
             return true;
         }
 
+        /// <summary>
+        /// A13 on the owner's body behind the counter, started so "Ini orangnya, Pak." lands on
+        /// line.end.caught.owner1 after the lines in <paramref name="opening"/> before it are read
+        /// (the cut from the morning card hides the change from his idle). False without the take.
+        /// </summary>
+        private bool PlayOwnerThisIsHer(IList<(string speaker, string key)> opening)
+        {
+            float lead = 0f;
+            foreach (var (_, key) in opening)
+            {
+                if (key == "line.end.caught.owner1") break;
+                lead += _ui.ReadingSeconds(key);
+            }
+
+            return PlayOn(_ownerBody, _ownerThisIsHer, _ownerThisIsHerAnchor, Mathf.Max(0f, _ownerThisIsHerAt - lead));
+        }
+
+        /// <summary>
+        /// T8 on the officer's take (A17), started on the cut to the wide: "Silakan ikut kami ke
+        /// kantor." lands where he says it, and T9 waits until his palm has been out. Without the
+        /// take the line follows reading time.
+        /// </summary>
+        private IEnumerator PoliceComeWithUs()
+        {
+            var line = new[] { ("speaker.police", "line.end.caught.police2") };
+            if (_skipped || !PlayOn(_policeBody, _policeComeWithUs, _policeComeWithUsAnchor, Cue(_policeComeWithUsCues, 0)))
+            {
+                yield return CutsceneLines(line);
+                yield break;
+            }
+
+            yield return HoldUntilTake(_policeBody, _policeComeWithUs, Cue(_policeComeWithUsCues, 1));
+            yield return CutsceneLines(line);
+            yield return HoldUntilTake(_policeBody, _policeComeWithUs, Cue(_policeComeWithUsCues, 2));
+        }
+
+        /// <summary>
+        /// While Kate walks in on A16: the owner's A14 (<paramref name="ownerTake"/>, started so
+        /// "Kate." at <paramref name="kateAt"/> lands on the first arrival cue) and, in Lolos, the
+        /// officer's A18. Both bodies start on the cut from the morning card. True when the owner's
+        /// take plays.
+        /// </summary>
+        private bool PlayArrivalTakes(MocapTake ownerTake, float kateAt, bool policeReads)
+        {
+            if (_kateActor == null || _kateActor.Current != _kateArrives) return false;
+            if (policeReads && PlayOn(_policeBody, _policeReads, _policeReadsAnchor, Cue(_policeReadsCues, 0)))
+                StartCoroutine(PoliceReadsOnCue());
+            return PlayOn(_ownerBody, ownerTake, _ownerArrivalAnchor, Mathf.Max(0f, kateAt - ArrivalCue(0)));
+        }
+
+        /// <summary>
+        /// A18's still part is slowed to fill Kate's walk in, then the take runs as recorded from
+        /// <see cref="_policeReadsLead"/> before "Saudari Kate?", so the line lands on the third arrival cue.
+        /// </summary>
+        private IEnumerator PoliceReadsOnCue()
+        {
+            float lineAt = Cue(_policeReadsCues, 1);
+            float fullSpeedAt = ArrivalCue(2) - _policeReadsLead;
+            float stillLeft = lineAt - _policeReadsLead - _policeBody.Seconds;
+            float kateLeft = fullSpeedAt - _kateActor.Seconds;
+            if (stillLeft > 0f && kateLeft > stillLeft) _policeBody.SetSpeed(stillLeft / kateLeft);
+            while (!_skipped && _kateActor.Current == _kateArrives && _kateActor.Seconds < fullSpeedAt) yield return null;
+            if (_policeBody.Current == _policeReads) _policeBody.SetSpeed(1f);
+        }
+
+        /// <summary>
+        /// Mengaku: A15 takes over from A14 once his tap on the counter is done, so "Polisinya
+        /// sudah di sini." lands on the third arrival cue and he looks to the back office after it.
+        /// </summary>
+        private IEnumerator OwnerPoliceAreHere()
+        {
+            if (!_ownerPoliceAreHere.IsSet) yield break;
+            float switchAt = ArrivalCue(2) - _ownerPoliceAreHereLead;
+            while (!_skipped && _kateActor.Current == _kateArrives && _kateActor.Seconds < switchAt) yield return null;
+            if (_skipped || _kateActor.Current != _kateArrives) yield break;
+            PlayOn(_ownerBody, _ownerPoliceAreHere, _ownerPoliceAreHereAnchor != null ? _ownerPoliceAreHereAnchor : _ownerArrivalAnchor,
+                Mathf.Max(0f, _ownerPoliceAreHereAt - _ownerPoliceAreHereLead));
+        }
+
+        /// <summary>Ends the family's, the owner's and the officer's takes at once (behind black or a cut); each body goes back under its stand-in.</summary>
+        private void StopNpcTakes()
+        {
+            foreach (MocapActor body in new[] { _familyBody, _ownerBody, _policeBody })
+            {
+                if (body != null && body.IsPlaying) body.Stop();
+            }
+        }
+
+        /// <summary>
+        /// Plays <paramref name="take"/> on <paramref name="body"/> at <paramref name="anchor"/> from
+        /// <paramref name="from"/> seconds. False (nothing changes) without the body, the clip or the anchor.
+        /// </summary>
+        private static bool PlayOn(MocapActor body, MocapTake take, Transform anchor, float from)
+        {
+            if (body == null || take == null || !take.IsSet || anchor == null) return false;
+            body.Play(take, anchor, from);
+            return true;
+        }
+
+        /// <summary>Waits until <paramref name="body"/>'s <paramref name="take"/> reaches <paramref name="seconds"/>; at once when that take does not play.</summary>
+        private static IEnumerator UntilTake(MocapActor body, MocapTake take, float seconds)
+        {
+            while (body != null && body.Current == take && body.Seconds < seconds) yield return null;
+        }
+
+        /// <summary>Like <see cref="UntilTake"/> in a cutscene: holding the left button skips it, as in <see cref="Hold"/>.</summary>
+        private IEnumerator HoldUntilTake(MocapActor body, MocapTake take, float seconds)
+        {
+            while (!_skipped && body != null && body.Current == take && body.Seconds < seconds)
+            {
+                TickSkip();
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// Says <paramref name="lines"/> on an NPC take (night beats): line i starts when the take
+        /// reaches <paramref name="cues"/>[<paramref name="firstCue"/> + i] and stays up until the next
+        /// cue (at least its reading time). Then waits for the last line to be read, unless
+        /// <paramref name="waitLast"/> is false. A take that stops playing lets the rest follow at once.
+        /// </summary>
+        private IEnumerator LinesOnTake(MocapActor body, MocapTake take, IList<(string speaker, string key)> lines,
+            float[] cues, int firstCue, bool waitLast = true)
+        {
+            float reading = 0f;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                int c = firstCue + i;
+                float at = Cue(cues, c);
+                yield return UntilTake(body, take, at);
+                (string speaker, string key) = lines[i];
+                reading = _ui.ReadingSeconds(key);
+                float gap = cues != null && c + 1 < cues.Length ? cues[c + 1] - at : reading;
+                _ui.Say(speaker, key, Mathf.Max(gap, reading) + _takeLineLinger);
+                if (body == null || body.Current != take) yield return new WaitForSeconds(reading);
+            }
+
+            if (waitLast && body != null && body.Current == take) yield return new WaitForSeconds(reading);
+        }
+
+        /// <summary>Cue <paramref name="index"/> of <paramref name="cues"/>; 0 when the list is shorter (the take then starts on its first frame and lines follow at once).</summary>
+        private static float Cue(float[] cues, int index) => cues != null && index >= 0 && index < cues.Length ? cues[index] : 0f;
+
         /// <summary>Cuts the ending camera to <paramref name="shot"/> with a lens of <paramref name="focalLength"/> mm (36 mm gate, the horizontal view kept on any screen).</summary>
         private void ShootFrom(Transform shot, float focalLength)
         {
@@ -1153,6 +1572,8 @@ namespace WashYourHands.Prototype
                 || _bauicaLedAway == null || !_bauicaLedAway.IsSet) yield break;
             _bauicaActor.Play(_bauicaLedAway, _ledAwayAnchor, _ledAwayFrom);
             if (_bauicaBody != null) _bauicaBody.SetActive(false);
+            // On the cut the owner and the officer leave their takes: here the code places and walks them.
+            StopNpcTakes();
             if (_owner != null) StandOn(_owner.transform, _ownerLedAwaySpot);
             ShowLedAway(true);
             ShootFrom(_ledAwayShot, _caughtFocalLength);
@@ -1255,6 +1676,7 @@ namespace WashYourHands.Prototype
                 }
             }
             if (_kateActor != null) _kateActor.Stop();
+            StopNpcTakes();
             ShowLedAway(false);
             if (_bauicaActor != null) _bauicaActor.gameObject.SetActive(false);
             if (_kateBody != null) _kateBody.SetActive(false);
@@ -1342,12 +1764,18 @@ namespace WashYourHands.Prototype
         {
             for (float t = 0f; t < seconds && !_skipped; t += Time.deltaTime)
             {
-                bool held = Mouse.current != null && Mouse.current.leftButton.isPressed;
-                _skipHeld = held ? _skipHeld + Time.deltaTime : 0f;
-                _ui.SetSkipProgress(_skipHeld / _skipHoldSeconds);
-                if (_skipHeld >= _skipHoldSeconds) _skipped = true;
+                TickSkip();
                 yield return null;
             }
+        }
+
+        /// <summary>One frame of the skip: holding the left button long enough skips the cutscene.</summary>
+        private void TickSkip()
+        {
+            bool held = Mouse.current != null && Mouse.current.leftButton.isPressed;
+            _skipHeld = held ? _skipHeld + Time.deltaTime : 0f;
+            _ui.SetSkipProgress(_skipHeld / _skipHoldSeconds);
+            if (_skipHeld >= _skipHoldSeconds) _skipped = true;
         }
 
         /// <summary>Waits for <paramref name="done"/>; after a calm while Bauica (or Kate) thinks a hint.</summary>

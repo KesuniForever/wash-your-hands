@@ -27,6 +27,12 @@ namespace WashYourHands.World
         /// <summary>True while the loop drives the body.</summary>
         public bool IsPlaying => _graph.IsValid();
 
+        /// <summary>
+        /// Set by <see cref="MocapActor"/> while a recorded take owns the body: <see cref="Resume"/>
+        /// (and re-enabling the object) then does nothing until the take stops.
+        /// </summary>
+        public bool Held { get; set; }
+
         /// <summary>The clip this body loops (null when none is set).</summary>
         public AnimationClip Clip => _clip;
 
@@ -42,7 +48,7 @@ namespace WashYourHands.World
         /// </summary>
         public void Resume()
         {
-            if (_graph.IsValid() || _animator == null || _clip == null) return;
+            if (Held || _graph.IsValid() || _animator == null || _clip == null) return;
             _animator.applyRootMotion = false;
             AnimationClipPlayable playable = AnimationPlayableUtilities.PlayClip(_animator, _clip, out _graph);
             playable.SetTime(_startFraction * _clip.length);

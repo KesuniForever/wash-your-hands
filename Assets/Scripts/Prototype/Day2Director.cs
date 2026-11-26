@@ -61,6 +61,26 @@ namespace WashYourHands.Prototype
         [SerializeField, Tooltip("Seconds into the take for each beat: c1, k1, c2, k2, pause, c3, she leaves, owner_who, k3, look, end. From the B06 recording's audio.")]
         private float[] _takeCues = { 0.3f, 2.6f, 8.6f, 14.6f, 18.0f, 19.8f, 25.6f, 30.6f, 34.6f, 38.0f, 42.8f };
 
+        [Header("The customer's and the owner's takes (mocap B05, B07, 26 Nov 2026)")]
+        [SerializeField, Tooltip("The customer's body (Model_Hannah under her stand-in). Empty: she stands on her idle loop.")]
+        private MocapActor _customerBody;
+        [SerializeField, Tooltip("B05: she asks for the night-shift girl, steps in, says why, freezes, looks at the counter, steps back.")]
+        private MocapTake _customerTake = new MocapTake();
+        [SerializeField, Tooltip("Where B05 plays: her counter spot, facing Kate.")]
+        private Transform _customerAnchor;
+        [SerializeField, Tooltip("Second of B05 when Kate's take starts: Lia acted to the same cues, so her beats then land on Kate's.")]
+        private float _customerTakeStart = 10.4f;
+        [SerializeField, Tooltip("The owner's body (Model_Gerald under his stand-in). Empty: his stand-in turns to Kate by code.")]
+        private MocapActor _ownerBody;
+        [SerializeField, Tooltip("B07: he watches her go, sweeps his eyes to Kate, \"Who was that?\", and listens to her answer.")]
+        private MocapTake _ownerTake = new MocapTake();
+        [SerializeField, Tooltip("Where B07 plays: his hips land on the witness spot and his head finds Kate as he asks.")]
+        private Transform _ownerAnchor;
+        [SerializeField, Tooltip("Second of B07 when he asks \"Who was that?\": it lands on Kate's owner_who cue.")]
+        private float _ownerAsksAt = 19f;
+        [SerializeField, Tooltip("Second of B07 where Lia's hold ends: the take keeps this pose after it.")]
+        private float _ownerHold = 26.5f;
+
         [Header("Cutscene shots (Khelda, 10 Nov 2026)")]
         [SerializeField, Tooltip("Behind Kate's shoulder, on the customer's face (she speaks).")]
         private Transform _shotOverKate;
@@ -335,6 +355,8 @@ namespace WashYourHands.Prototype
             if (takePlays)
             {
                 _kateActor.Play(_kateTake, _kateAnchor);
+                // Her B05 runs beside Kate's B06 (the first cut hides the change from her idle).
+                if (_customerBody != null && _customerTake.IsSet) _customerBody.Play(_customerTake, _customerAnchor, _customerTakeStart);
                 // The owner is in the storeroom: he only comes out to see her go (dialogue/siang-2.md, line.cut.owner_who).
                 if (_owner != null && _ownerWitnessSpot != null) _owner.gameObject.SetActive(false);
             }
@@ -364,6 +386,8 @@ namespace WashYourHands.Prototype
                 _cutsceneCamera.enabled = false;
             }
             if (_kateActor != null) _kateActor.Stop();
+            if (_customerBody != null) _customerBody.Stop();
+            if (_ownerBody != null) _ownerBody.Stop();
             if (_kateBody != null) _kateBody.gameObject.SetActive(false);
             _cutsceneCustomer.gameObject.SetActive(false);
             if (_owner != null) _owner.gameObject.SetActive(false);
@@ -374,7 +398,8 @@ namespace WashYourHands.Prototype
         /// <summary>
         /// The cutscene on Kate's recorded take (B06): every beat starts at the second Lia performed
         /// it, so the subtitles sit on her body. The customer leaves, the owner comes out and sees
-        /// her go, asks "Siapa tadi?", and the take's own turn carries Kate's answer to him.
+        /// her go, asks "Siapa tadi?", and the take's own turn carries Kate's answer to him. When set,
+        /// the customer acts on her take B05 until she turns to go, and the owner on B07 (26 Nov 2026).
         /// </summary>
         private IEnumerator TakeLines()
         {
@@ -392,6 +417,8 @@ namespace WashYourHands.Prototype
                 (string.Empty, "narration.cut.look", Shot.End),
             };
 
+            float ownerAsksCue = TakeCue(Array.FindIndex(beats, b => b.key == "line.cut.owner_who"));
+            bool ownerTake = false;
             Shot? current = null;
             for (int i = 0; i < beats.Length && !_skipped; i++)
             {
@@ -402,13 +429,18 @@ namespace WashYourHands.Prototype
 
                 if (key == null)
                 {
-                    // She leaves; the owner comes out and watches her go.
+                    // She leaves: off her take on the cut (her stand-in set where her body stood), then
+                    // the usual walk off. The owner comes out and watches her go.
+                    if (_customerBody != null && _customerTake.IsSet && _customerBody.Current == _customerTake)
+                        _customerBody.StopInPlace(_cutsceneCustomer.transform);
                     StartCoroutine(WalkOff(_cutsceneCustomer.transform, Vector3.right, 4f));
                     ShowOwnerWitness();
+                    ownerTake = PlayOwnerTake(ownerAsksCue);
                     continue;
                 }
 
-                if (key == "line.cut.owner_who" && _owner != null && _owner.gameObject.activeInHierarchy && _kateBody != null)
+                // On his take his head already turns to Kate; only his stand-in is turned by code.
+                if (!ownerTake && key == "line.cut.owner_who" && _owner != null && _owner.gameObject.activeInHierarchy && _kateBody != null)
                     StartCoroutine(_owner.TurnToward(_kateBody.position));
                 float gap = TakeCue(i + 1) - TakeCue(i);
                 _ui.Say(speaker, key, Mathf.Max(gap, _ui.ReadingSeconds(key)) + 0.3f);
@@ -429,6 +461,20 @@ namespace WashYourHands.Prototype
         {
             float wait = seconds - _kateActor.Seconds;
             if (wait > 0f) yield return Hold(wait);
+        }
+
+        /// <summary>
+        /// B07 on the owner's body as he comes out, started so that "Who was that?" lands on Kate's
+        /// <paramref name="asksCue"/> (he is already out of the storeroom, watching her go). False
+        /// without the body, the take or the anchor (his stand-in is then turned by code).
+        /// </summary>
+        private bool PlayOwnerTake(float asksCue)
+        {
+            if (_ownerBody == null || !_ownerTake.IsSet || _ownerAnchor == null || _owner == null || !_owner.gameObject.activeInHierarchy)
+                return false;
+            _ownerBody.Play(_ownerTake, _ownerAnchor, Mathf.Max(0f, _ownerAsksAt - (asksCue - _kateActor.Seconds)));
+            _ownerBody.FreezeAt(_ownerHold);
+            return true;
         }
 
         /// <summary>The owner, out of the storeroom, at the spot in Kate's eyeline, watching the customer leave.</summary>
