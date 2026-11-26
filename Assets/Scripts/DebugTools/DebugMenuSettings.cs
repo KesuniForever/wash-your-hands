@@ -79,6 +79,13 @@ namespace WashYourHands.DebugTools
         [Tooltip("Fast-forwards SeekSeconds of game time.")]
         public Key SeekKey = Key.PageDown;
 
+        /// <summary>
+        /// Rewinds <see cref="SeekSeconds"/>: the cutscene restarts and fast-forwards to that many
+        /// seconds before where it was (coroutine cutscenes cannot play backwards).
+        /// </summary>
+        [Tooltip("Rewinds SeekSeconds: restarts the cutscene and fast-forwards to that many seconds before where it was.")]
+        public Key RewindKey = Key.PageUp;
+
         /// <summary>Game speeds the slower/faster keys step through.</summary>
         [Header("Speed")]
         [Tooltip("Game speeds the slower/faster keys step through.")]

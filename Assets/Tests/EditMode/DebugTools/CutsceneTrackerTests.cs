@@ -103,5 +103,58 @@ namespace WashYourHands.DebugTools.Tests
             // Assert
             Assert.That(tracker.Current, Is.EqualTo(DebugScene.Family));
         }
+
+        [Test]
+        public void Elapsed_WhileRunning_CountsUpToNow()
+        {
+            // Arrange
+            var tracker = new CutsceneTracker();
+            tracker.Observe(DebugScene.Day2Cutscene, 10f);
+            tracker.Observe(DebugScene.Day2Cutscene, 30f);
+
+            // Act
+            float elapsed = tracker.Elapsed(32f);
+
+            // Assert
+            Assert.That(elapsed, Is.EqualTo(22f));
+        }
+
+        [Test]
+        public void Elapsed_AfterSceneEnded_StopsAtItsLastFrame()
+        {
+            // Arrange: the cutscene ran from 10 s to 40 s, then the game went on.
+            var tracker = new CutsceneTracker();
+            tracker.Observe(DebugScene.Day2Cutscene, 10f);
+            tracker.Observe(DebugScene.Day2Cutscene, 40f);
+            tracker.Observe(DebugScene.None, 41f);
+
+            // Act
+            float elapsed = tracker.Elapsed(90f);
+
+            // Assert
+            Assert.That(elapsed, Is.EqualTo(30f));
+        }
+
+        [Test]
+        public void Elapsed_StartedFromMenuButNotSeenYet_IsZero()
+        {
+            // Arrange
+            var tracker = new CutsceneTracker();
+            tracker.Started(DebugScene.Family, 5f);
+
+            // Act
+            float elapsed = tracker.Elapsed(8f);
+
+            // Assert
+            Assert.That(elapsed, Is.EqualTo(0f));
+        }
+
+        [TestCase(22f, 5f, 17f)]
+        [TestCase(3f, 5f, 0f)]
+        [TestCase(5f, 5f, 0f)]
+        public void RewindTarget_GoesBackButNeverBeforeTheStart(float elapsed, float seconds, float expected)
+        {
+            Assert.That(CutsceneTracker.RewindTarget(elapsed, seconds), Is.EqualTo(expected));
+        }
     }
 }

@@ -1,3 +1,5 @@
+using System;
+
 namespace WashYourHands.DebugTools
 {
     /// <summary>The cutscenes and scripted scenes the debug menu can jump to, skip and restart.</summary>
@@ -71,6 +73,7 @@ namespace WashYourHands.DebugTools
         private DebugScene _previous;
         private bool _pinned;
         private bool _pinnedSeen;
+        private float _lastSeenAt;
 
         /// <summary>The scene to restart: running now, or the last one seen or started.</summary>
         public DebugScene Current { get; private set; }
@@ -86,9 +89,26 @@ namespace WashYourHands.DebugTools
         {
             Current = scene;
             StartedAt = time;
+            _lastSeenAt = time;
             _pinned = scene != DebugScene.None;
             _pinnedSeen = false;
         }
+
+        /// <summary>
+        /// Game seconds <see cref="Current"/> has played at game time <paramref name="now"/>: up to now
+        /// while it runs, up to its last frame once it is over (0 before it has been seen).
+        /// </summary>
+        public float Elapsed(float now)
+        {
+            float end = Current != DebugScene.None && _previous == Current ? now : _lastSeenAt;
+            return Math.Max(0f, end - StartedAt);
+        }
+
+        /// <summary>
+        /// Where a rewind of <paramref name="seconds"/> lands, in seconds from the scene's start, when
+        /// <paramref name="elapsed"/> seconds have played. Never before the start.
+        /// </summary>
+        public static float RewindTarget(float elapsed, float seconds) => Math.Max(0f, elapsed - seconds);
 
         /// <summary>Takes the scene the directors report this frame, at game time <paramref name="time"/>.</summary>
         public void Observe(DebugScene detected, float time)
@@ -120,6 +140,7 @@ namespace WashYourHands.DebugTools
             }
 
             _previous = detected;
+            if (detected != DebugScene.None && detected == Current) _lastSeenAt = time;
         }
     }
 }

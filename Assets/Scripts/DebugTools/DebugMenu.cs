@@ -15,7 +15,7 @@ namespace WashYourHands.DebugTools
     /// <summary>
     /// Khelda's testing menu (25 Nov 2026, design/quick-specs/debug-mode-2026-11-25.md): FPS and
     /// frame stats, jumps to every part and cutscene, cutscene tools (skip, restart, fast-forward,
-    /// speed, pause, frame step), story state, free camera, teleport, HUD hide, screenshot.
+    /// rewind, speed, pause, frame step), story state, free camera, teleport, HUD hide, screenshot.
     /// Exists only in the Editor and development builds: the whole file compiles out of a
     /// release build. It boots itself after the first scene loads, so no scene holds it, and
     /// survives scene reloads. Keys and values come from <see cref="DebugMenuSettings"/>
@@ -56,6 +56,10 @@ namespace WashYourHands.DebugTools
         private bool _pausedAudio;
         private Coroutine _busy;
         private string _busyLabel;
+
+        private DebugScene _rewindScene;
+        private float _rewindTo = -1f;  // seconds into _rewindScene to fast-forward to after a rewind's restart; < 0 = none
+        private float _rewindUntil;     // real time a pending rewind gives up
 
         private bool _hideHud;
         private bool _autoQte;
@@ -158,6 +162,7 @@ namespace WashYourHands.DebugTools
             _frames.Add(Time.unscaledDeltaTime);
             HandleKeys();
             _tracker.Observe(_game.DetectScene(), Time.time);
+            ResumeRewind();
             KeepTimeInSync();
 
             if (_game.Ui != null) _game.Ui.DebugHideHud = _hideHud;
@@ -190,6 +195,7 @@ namespace WashYourHands.DebugTools
             if (Pressed(k, _s.SkipCutsceneKey)) SkipCutscene();
             if (Pressed(k, _s.RestartCutsceneKey)) RestartCutscene();
             if (Pressed(k, _s.SeekKey)) Seek(_s.SeekSeconds);
+            if (Pressed(k, _s.RewindKey)) Rewind(_s.SeekSeconds);
         }
 
         private static bool Pressed(Keyboard k, Key key) => key != Key.None && k[key].wasPressedThisFrame;
@@ -340,6 +346,7 @@ namespace WashYourHands.DebugTools
 
         private void SkipCutscene()
         {
+            CancelRewind();
             DebugScene scene = _tracker.Running;
             if (_game.TrySkip(scene))
             {
@@ -371,8 +378,62 @@ namespace WashYourHands.DebugTools
 
         private void Seek(float seconds)
         {
+            CancelRewind();
             StartBusy(FastForward(() => false, seconds), "Maju " + seconds.ToString("0") + " dtk");
         }
+
+        /// <summary>
+        /// Goes <paramref name="seconds"/> back in the current cutscene. Coroutine cutscenes cannot play
+        /// backwards, so it restarts the scene (as Home does) and, once the scene runs again, fast-forwards
+        /// to that many seconds before where it was. Presses in a row go further back.
+        /// </summary>
+        private void Rewind(float seconds)
+        {
+            DebugScene scene = _tracker.Current;
+            if (scene == DebugScene.None)
+            {
+                Toast("Belum ada cutscene untuk dimundurkan");
+                return;
+            }
+
+            // A press while the last rewind is still on its way counts from where that one lands.
+            float elapsed = _rewindTo >= 0f && _rewindScene == scene ? _rewindTo : _tracker.Elapsed(Time.time);
+            float target = CutsceneTracker.RewindTarget(elapsed, seconds);
+            PlayScene(scene);
+            if (target <= 0f)
+            {
+                Toast("Mundur ke awal: " + SceneName(scene));
+                return;
+            }
+
+            _rewindScene = scene;
+            _rewindTo = target;
+            _rewindUntil = Time.unscaledTime + _s.FastForwardMaxRealSeconds;
+            Toast("Mundur ke detik " + target.ToString("0") + ": " + SceneName(scene));
+        }
+
+        /// <summary>
+        /// After a rewind's restart: once the scene runs again and the jump's own fast-forward is over,
+        /// fast-forward to where the rewind lands (or until the scene ends or the player must act).
+        /// </summary>
+        private void ResumeRewind()
+        {
+            if (_rewindTo < 0f) return;
+            if (Time.unscaledTime > _rewindUntil)
+            {
+                CancelRewind();
+                return;
+            }
+
+            if (_busy != null || _tracker.Running != _rewindScene) return;
+            DebugScene scene = _rewindScene;
+            float target = _rewindTo;
+            CancelRewind();
+            StartBusy(FastForward(() => _tracker.Elapsed(Time.time) >= target || _game.DetectScene() != scene || _game.PlayerMustAct,
+                                  target + 1f), "Mundur: maju cepat ke detik " + target.ToString("0"));
+        }
+
+        private void CancelRewind() => _rewindTo = -1f;
 
         /// <summary>Starts <paramref name="scene"/> from its beginning (a jump or a restart).</summary>
         private void PlayScene(DebugScene scene)
@@ -450,6 +511,7 @@ namespace WashYourHands.DebugTools
         /// <summary>Clears what would get in a jump's way. False when the scene has no game to jump in.</summary>
         private bool PrepareJump()
         {
+            CancelRewind();
             StopBusy();
             if (_paused) SetPaused(false);
             if (_freeCam.Active) _freeCam.End();
@@ -713,6 +775,7 @@ namespace WashYourHands.DebugTools
             if (Button("Ulang dari awal  (Home)")) RestartCutscene();
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
+            if (Button("Mundur " + _s.SeekSeconds.ToString("0") + " dtk  (PageUp)")) Rewind(_s.SeekSeconds);
             if (Button("Maju " + _s.SeekSeconds.ToString("0") + " dtk  (PageDown)")) Seek(_s.SeekSeconds);
             if (Button("Maju " + (_s.SeekSeconds * 3f).ToString("0") + " dtk")) Seek(_s.SeekSeconds * 3f);
             GUILayout.EndHorizontal();
@@ -730,9 +793,11 @@ namespace WashYourHands.DebugTools
             if (Button("Maju 1 frame  (.)")) StepFrame();
             GUILayout.EndHorizontal();
 
-            GUILayout.Label("Cutscene di game ini dibuat dengan kode (coroutine), bukan Timeline, jadi tidak bisa digeser mundur. " +
-                            "Pakai Ulang dari awal + Maju. Skip = sama dengan tahan klik kiri 1 detik; untuk adegan yang tidak " +
-                            "punya skip (keluarga, owner, dialog), Skip mempercepat sampai pemain harus bertindak.", _small);
+            GUILayout.Label("Cutscene di game ini dibuat dengan kode (coroutine), bukan Timeline, jadi tidak bisa diputar mundur. " +
+                            "Mundur = ulang dari awal lalu maju cepat ke " + _s.SeekSeconds.ToString("0") + " dtk sebelumnya; " +
+                            "waktu menunggu klik ikut terhitung, jadi bisa meleset sedikit. Skip = sama dengan tahan klik kiri " +
+                            "1 detik; untuk adegan yang tidak punya skip (keluarga, owner, dialog), Skip mempercepat sampai " +
+                            "pemain harus bertindak.", _small);
         }
 
         private void DrawStory()
