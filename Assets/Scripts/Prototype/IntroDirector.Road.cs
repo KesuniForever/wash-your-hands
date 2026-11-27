@@ -72,6 +72,10 @@ namespace WashYourHands.Prototype
         private float _roadFocus = 15f;
         [SerializeField, Min(0.005f), Tooltip("Near clip for the shot on her chest (m).")]
         private float _watchNearClip = 0.02f;
+        [SerializeField, Range(0f, 1f), Tooltip("How far the glance swings round onto the dial's face: 0 stays on the chest line (the dial was seen edge-on, Khelda 26 Nov), 1 looks straight down onto it.")]
+        private float _watchFaceOn = 0.85f;
+        [SerializeField, Min(0.05f), Tooltip("Camera to the dial at the end of the glance (m).")]
+        private float _watchDistance = 0.2f;
 
         [Header("Seq 5: from the front")]
         [SerializeField, Min(0.1f), Tooltip("A01 speed in seq 5 (Lia is slower than the card, as A04B).")]
@@ -324,11 +328,21 @@ namespace WashYourHands.Prototype
                     Vector3 dial = _watch != null ? _watch.position : hand != null ? hand.position : from + forward;
                     float g = Mathf.SmoothStep(0f, 1f, (t - _glance.x) / Mathf.Max(0.05f, _glance.y));
                     // The road's small judder, every few frames.
-                    float judder = (Mathf.PerlinNoise(Time.time * 9f, 7.3f) - 0.5f) * 0.004f;
-                    position = from + (dial - from).normalized * (_watchCreep * g) + Vector3.down * (0.02f * g) + Vector3.up * judder;
+                    // Settings (front-end shell, 26 Nov): Camera shake scales the judder (Off = none).
+                    float judder = (Mathf.PerlinNoise(Time.time * 9f, 7.3f) - 0.5f) * 0.004f * WashYourHands.Shell.GameSettings.CameraShakeMultiplier;
+                    // The glance swings round the watch from the chest line onto the dial's face (its
+                    // up), so 8:45 reads; from the chest alone the dial was seen edge-on.
+                    Vector3 chestSide = from - dial;
+                    Vector3 face = _watch != null ? _watch.up : Vector3.up;
+                    Vector3 side = chestSide.sqrMagnitude > 0.0001f ? chestSide.normalized : face;
+                    Vector3 onFace = Vector3.Slerp(side, face, _watchFaceOn).normalized;
+                    Vector3 look = Vector3.Slerp(side, onFace, g).normalized;
+                    float distance = Mathf.Lerp(chestSide.magnitude, Mathf.Min(chestSide.magnitude, _watchDistance), g) - _watchCreep * g;
+                    position = dial + look * Mathf.Max(_watchNearClip * 3f, distance) + Vector3.up * judder;
                     Quaternion road = heading * Quaternion.Euler(_roadPitch, 0f, 0f);
                     Vector3 toDial = dial - position;
-                    Quaternion onDial = toDial.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toDial, Vector3.up) : road;
+                    Vector3 lookUp = Mathf.Abs(Vector3.Dot(toDial.normalized, Vector3.up)) > 0.97f ? forward : Vector3.up;
+                    Quaternion onDial = toDial.sqrMagnitude > 0.0001f ? Quaternion.LookRotation(toDial, lookUp) : road;
                     rotation = Quaternion.Slerp(road, onDial, g);
                     SetFocus(true, Mathf.Lerp(_roadFocus, toDial.magnitude, Mathf.Clamp01(g * 1.15f)));
                     break;
@@ -354,10 +368,12 @@ namespace WashYourHands.Prototype
                     float n = Time.time;
                     float Wave(float a, float b, float p1, float p2) =>
                         0.65f * Mathf.Sin(2f * Mathf.PI * a * n + p1) + 0.35f * Mathf.Sin(2f * Mathf.PI * b * n + p2);
-                    Vector3 shake = new Vector3(Wave(1.1f, 4.1f, 2.2f, 0.3f), Wave(1.7f, 3.3f, 4.4f, 1.9f), Wave(1.3f, 3.7f, 0.8f, 5.1f)) * _frontShake.x;
+                    // Settings (front-end shell, 26 Nov): Camera shake scales the front shake (Off = static horizon).
+                    Vector2 frontShake = _frontShake * WashYourHands.Shell.GameSettings.CameraShakeMultiplier;
+                    Vector3 shake = new Vector3(Wave(1.1f, 4.1f, 2.2f, 0.3f), Wave(1.7f, 3.3f, 4.4f, 1.9f), Wave(1.3f, 3.7f, 0.8f, 5.1f)) * frontShake.x;
                     position = _road.Lane(_frontCamAt) - right * _frontSide + Vector3.up * _frontHeight + heading * shake;
-                    rotation = heading * Quaternion.Euler(_frontPitch + Wave(1.2f, 3.1f, 3.3f, 2.7f) * _frontShake.y,
-                        180f + Wave(0.9f, 2.7f, 5.9f, 4.2f) * _frontShake.y, 0f);
+                    rotation = heading * Quaternion.Euler(_frontPitch + Wave(1.2f, 3.1f, 3.3f, 2.7f) * frontShake.y,
+                        180f + Wave(0.9f, 2.7f, 5.9f, 4.2f) * frontShake.y, 0f);
                     break;
                 }
             }
@@ -406,7 +422,7 @@ namespace WashYourHands.Prototype
                 _focusVolume.priority = 100f;
                 _focusProfile = ScriptableObject.CreateInstance<VolumeProfile>();
                 _focus = _focusProfile.Add<DepthOfField>(true);
-                _focus.mode.Override(DepthOfFieldMode.Bokeh);
+                _focus.mode.Override(Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer ? DepthOfFieldMode.Gaussian : DepthOfFieldMode.Bokeh); // WorldGrade (polish 26 Nov): Gaussian on WebGL/Mobile
                 _focus.focalLength.Override(_focalLength);
                 _focus.aperture.Override(_watchFStop);
                 _focusVolume.sharedProfile = _focusProfile;
@@ -414,6 +430,7 @@ namespace WashYourHands.Prototype
             }
 
             _focus.focusDistance.Override(Mathf.Max(0.05f, distance));
+            if (_focus.mode.value == DepthOfFieldMode.Gaussian) { _focus.gaussianStart.Override(distance + 0.5f); _focus.gaussianEnd.Override(distance + 4f); } // polish 26 Nov: Gaussian blurs the far field only
             _focusVolume.weight = on ? 1f : 0f;
             UniversalAdditionalCameraData data = _camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = on || _postWas;

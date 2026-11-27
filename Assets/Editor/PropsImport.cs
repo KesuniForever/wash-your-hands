@@ -93,12 +93,21 @@ namespace WashYourHands.EditorTools
                             if (i == 1 && isGlow) glass = glass ?? MakeGlow($"{folder}/{name}_Glow.mat", tex);
                             // izin: slot 1 = the licence paper, its own 0-1 texture (Prop_Izin_Paper.png)
                             // wall prints (calendar, poster, sign): slot 1 = <name>_Print.png, same treatment
+                            // A print with words has an English twin (<name>_Print_en.png): the material shows that
+                            // one, since the game ships in English; LocalizedPrint swaps in the Indonesian one on F12.
                             var printPath = $"{folder}/{name}_Print.png";
+                            var printPathEn = $"{folder}/{name}_Print_en.png";
                             if (i == 1 && glass == null && File.Exists(printPath))
                             {
                                 SetupTexture(printPath);
+                                var shown = printPath;
+                                if (File.Exists(printPathEn))
+                                {
+                                    SetupTexture(printPathEn);
+                                    shown = printPathEn;
+                                }
                                 glass = MakeMaterial($"{folder}/{name}_Print.mat",
-                                                     AssetDatabase.LoadAssetAtPath<Texture2D>(printPath), 0.15f, false);
+                                                     AssetDatabase.LoadAssetAtPath<Texture2D>(shown), 0.15f, false);
                             }
                             if (i == 1 && folder.EndsWith("Izin") && glass == null)
                             {

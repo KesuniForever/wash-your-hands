@@ -50,7 +50,7 @@ namespace WashYourHands.Prototype
 
         private enum PenHolder { None, Kate, Bauica }
 
-        private enum HelmetHolder { StandIn, Head, Hands, LeftHand }
+        private enum HelmetHolder { StandIn, Head, Lifting, Hands, LeftHand }
 
         [SerializeField] private Localizer _localizer;
         [SerializeField] private PrototypeUI _ui;
@@ -186,6 +186,44 @@ namespace WashYourHands.Prototype
         private float _attendantByeHold = 26.5f;
         [SerializeField, Tooltip("While A10 plays the broom hangs from his left hand: its turn from the way he faces (24 on x hangs the handle straight down).")]
         private Vector3 _broomCarryEuler = new Vector3(24f, 0f, 0f);
+        [SerializeField, Tooltip("The broom handle's direction toward its top, in Sapu_Pivot's own axes (the pivot sits at his hands).")]
+        private Vector3 _broomHandleAxis = new Vector3(0f, 0.904f, -0.427f);
+        [SerializeField, Min(0.1f), Tooltip("From the pivot down the handle to the bristles' tips (m): the broom is slid along his grip until they touch the ground.")]
+        private float _broomLength = 1.03f;
+        [SerializeField, Tooltip("The handle's lean from the ground while he holds it, least (x) and most (y), degrees.")]
+        private Vector2 _broomLean = new Vector2(50f, 80f);
+
+        [Header("Hands, helmet, walk (Khelda's playtest, 26 Nov 2026)")]
+        [SerializeField, Tooltip("Puts her body's hands on the grips, the counter top and the helmet (the takes were recorded on stand-in furniture).")]
+        private HandReach _bauicaHands;
+        [SerializeField, Tooltip("The scooter's grips (children of the bike), for G01, A01 and A02.")]
+        private HandGoal _gripLeft;
+        [SerializeField] private HandGoal _gripRight;
+        [SerializeField, Tooltip("Seconds of A01 her left hand is off its grip: the watch (from ±8.6), then the visor (±14.0), back for the throttle (±16).")]
+        private Vector2 _watchHandOff = new Vector2(8.4f, 15.7f);
+        [SerializeField, Tooltip("The counter's glass top, for A05 and A07 (Lia leaned on a lower table: the hands sank into the glass).")]
+        private HandGoal _counterTop;
+        [SerializeField, Tooltip("Where her hands hold the helmet (children of the helmet): from the grab in A03 to the walk to the door.")]
+        private HandGoal _helmetHoldLeft;
+        [SerializeField] private HandGoal _helmetHoldRight;
+        [SerializeField, Tooltip("Seconds of A03: the helmet is lifted clear of her head (x), then brought round in front of her face (y), then carried by the hands again (z). Lia lifted it only 14 cm, so carried by the hands alone it sank back through her head (26 Nov).")]
+        private Vector3 _helmetLift = new Vector3(6.6f, 7.8f, 9.4f);
+        [SerializeField, Tooltip("Clear of her head: up (y) and forward (z) from where it is worn, along her head and the way her body faces (m).")]
+        private Vector3 _helmetClearOffset = new Vector3(0f, 0.27f, 0.03f);
+        [SerializeField, Tooltip("In front of her face, before the hands carry it down (m).")]
+        private Vector3 _helmetFrontOffset = new Vector3(0f, 0.04f, 0.3f);
+        [SerializeField, Tooltip("Tilt (degrees, front edge up) when clear (x) and in front of her face (y).")]
+        private Vector2 _helmetTilt = new Vector2(-18f, -55f);
+        [SerializeField, Min(0f), Tooltip("Once off, the helmet's centre keeps this far from the line through her neck and head (m).")]
+        private float _helmetKeepOut = 0.27f;
+        [SerializeField, Tooltip("Her walk from the bike to the swing door: Lia's walk in Kate's A06 (same performer, Humanoid), played on Bauica's body. Empty: the grey stand-in walks.")]
+        private MocapTake _bauicaWalkTake = new MocapTake();
+        [SerializeField, Tooltip("Where the walk's take plays (placed so its straight stretch ends at the door).")]
+        private Transform _bauicaWalkMark;
+        [SerializeField, Tooltip("Second of A06 where her walk starts (after Kate's nod and turn).")]
+        private float _bauicaWalkStart = 9.2f;
+        [SerializeField, Min(0.1f), Tooltip("A06 speed for her walk (Lia walked slowly in the small room).")]
+        private float _bauicaWalkSpeed = 1.25f;
 
         [Header("Stand-ins and props")]
         [SerializeField, Tooltip("Bauica's stand-in (pivot on the ground).")]
@@ -534,16 +572,26 @@ namespace WashYourHands.Prototype
         {
             // He is out of every shot until CAM 02: his body goes back to its idle there.
             StopAttendant();
-            // No take for the walk to the door yet: the stand-in takes over, helmet in hand.
-            if (_bauicaBody != null && _bauicaBody.IsPlaying)
+            // Her body walks to the door on Lia's walk from A06, the helmet still in her left hand.
+            // Without that take the stand-in takes over, helmet in hand.
+            bool walks = _bauicaWalkMark != null && PlayBauica(_bauicaWalkTake, _bauicaWalkMark, _bauicaWalkStart);
+            if (walks)
             {
-                HideBauicaBody();
-                _bauica.gameObject.SetActive(true);
+                _bauicaBody.SetSpeed(_bauicaWalkSpeed);
+            }
+            else
+            {
+                if (_bauicaBody != null && _bauicaBody.IsPlaying)
+                {
+                    HideBauicaBody();
+                    _bauica.gameObject.SetActive(true);
+                }
+
+                ReturnHelmet(true);
             }
 
-            ReturnHelmet(true);
             Cut(_toDoor);
-            StartCoroutine(Walk(_bauica, _toDoorPath, PathSpeed(_bauica.position, _toDoorPath, _toDoor.Seconds - 0.3f)));
+            if (!walks) StartCoroutine(Walk(_bauica, _toDoorPath, PathSpeed(_bauica.position, _toDoorPath, _toDoor.Seconds - 0.3f)));
             yield return HoldShot(_monoLineAt);
             _ui.Say("speaker.bauica_thought", "mono.n1.2", _ui.ReadingSeconds("mono.n1.2") + 0.6f);
             yield return HoldShot(_toDoor.Seconds - 0.45f);
@@ -555,6 +603,8 @@ namespace WashYourHands.Prototype
         {
             StopHelpers();
             SetDoor(0f);
+            // She has put the helmet down off screen: it goes back to her hidden stand-in.
+            ReturnHelmet(true);
             // Only hands in the insert: her stand-in waits, hidden, at her place behind the counter.
             Place(_bauica, _bauicaCounter);
             _bauica.gameObject.SetActive(false);
@@ -727,8 +777,10 @@ namespace WashYourHands.Prototype
             yield return HoldShot(_titleAt);
             _titleOn = true;
             _dim = _titleDim;
+            WashYourHands.Audio.GameSfx.Play("mus_title_dung_1"); // Sound pass (sfx-spec §2.9): the title cuts in.
             yield return HoldShot(_blackAt);
             _black = true;
+            WashYourHands.Audio.GameSfx.Play("mus_title_dung_2"); // Sound pass: the hard cut to black (D8).
             yield return HoldShot(_titleGoneAt);
             _titleOn = false;
             yield return HoldShot(_alone.Seconds);
@@ -748,6 +800,8 @@ namespace WashYourHands.Prototype
 
             _bauicaBody.Play(take, anchor, startSeconds);
             _bauica.gameObject.SetActive(false);
+            // A new take starts on a cut: her hands are already where they belong, not travelling there.
+            if (_bauicaHands != null) _bauicaHands.Snap();
             return true;
         }
 
@@ -912,9 +966,11 @@ namespace WashYourHands.Prototype
             }
 
             UpdateHelmet();
+            AimBauicaHands();
             WearWatch();
             FitPenArm();
-            if (_sweeping && _broom != null)
+            // His body holds the broom in both hands; only the grey stand-in has it swung by code.
+            if (!HoldBroom() && _sweeping && _broom != null)
                 _broom.localRotation = _broomRest * Quaternion.Euler(0f, Mathf.Sin(Time.time * 5.2f) * 22f, 0f);
             CarryBroom();
             UpdatePen();
@@ -953,7 +1009,9 @@ namespace WashYourHands.Prototype
                 : Quaternion.Slerp(_shot.From.rotation, to.rotation, e);
             float t = Time.time * _handheldSpeed;
             float Noise(float seed) => (Mathf.PerlinNoise(t, seed) - 0.5f) * 2f;
-            float amount = _shot.Handheld;
+            // Settings (front-end shell, 26 Nov): Camera shake scales the hand-held amplitude only
+            // (Off = static horizon); the move, the 35 mm lens and the framing are unchanged.
+            float amount = _shot.Handheld * WashYourHands.Shell.GameSettings.CameraShakeMultiplier;
             Vector3 drift = new Vector3(Noise(3.1f), Noise(17.7f), 0f) * (_handheldMetres * amount);
             Quaternion sway = Quaternion.Euler(Noise(41.3f) * _handheldDegrees * amount, Noise(59.9f) * _handheldDegrees * amount, 0f);
             _camera.transform.SetPositionAndRotation(pos + rot * drift, rot * sway);
@@ -1171,7 +1229,14 @@ namespace WashYourHands.Prototype
             else if (take == _bauicaGreetTake)
             {
                 float t = _bauicaBody.Seconds;
-                want = t < _helmetGrip.x ? HelmetHolder.Head : t < _helmetGrip.y ? HelmetHolder.Hands : HelmetHolder.LeftHand;
+                want = t < _helmetGrip.x ? HelmetHolder.Head
+                    : t < _helmetLift.z ? HelmetHolder.Lifting
+                    : t < _helmetGrip.y ? HelmetHolder.Hands
+                    : HelmetHolder.LeftHand;
+            }
+            else if (take == _bauicaWalkTake && _bauicaWalkTake.IsSet)
+            {
+                want = HelmetHolder.LeftHand;
             }
             else
             {
@@ -1182,8 +1247,14 @@ namespace WashYourHands.Prototype
             if (want != _helmetHolder)
             {
                 // Picked up without being seen on her head first: start from where it would sit there.
-                if (want == HelmetHolder.Hands && _helmetHolder != HelmetHolder.Head) PlaceHelmetOnHead();
-                if (want != HelmetHolder.Head && HelmetFrame(want, out Vector3 grabAt, out Quaternion grabTurn))
+                if ((want == HelmetHolder.Hands || want == HelmetHolder.Lifting) &&
+                    _helmetHolder != HelmetHolder.Head && _helmetHolder != HelmetHolder.Lifting) PlaceHelmetOnHead();
+                // The hands take the helmet where the take's hands are at the grab; from then on
+                // they stay on those spots of the helmet (AimBauicaHands).
+                if (want == HelmetHolder.Lifting || (want == HelmetHolder.Hands && _helmetHolder != HelmetHolder.Lifting))
+                    GripHelmetWhereHandsAre();
+                HelmetHolder frame = want == HelmetHolder.Lifting ? HelmetHolder.Hands : want;
+                if (want != HelmetHolder.Head && HelmetFrame(frame, out Vector3 grabAt, out Quaternion grabTurn))
                 {
                     Quaternion inverse = Quaternion.Inverse(grabTurn);
                     _helmetRelPos = inverse * (_helmet.position - grabAt);
@@ -1194,9 +1265,173 @@ namespace WashYourHands.Prototype
             }
 
             if (_helmetHolder == HelmetHolder.Head)
+            {
                 PlaceHelmetOnHead();
+            }
+            else if (_helmetHolder == HelmetHolder.Lifting)
+            {
+                LiftHelmet(_bauicaBody.Seconds);
+            }
             else if (HelmetFrame(_helmetHolder, out Vector3 at, out Quaternion turn))
+            {
                 _helmet.SetPositionAndRotation(at + turn * _helmetRelPos, turn * _helmetRelRot);
+                KeepHelmetOffHead();
+            }
+        }
+
+        /// <summary>
+        /// A03 between the grab and the carry: the helmet rises straight off her head until it is
+        /// clear, comes round in front of her face, then eases into where her hands carry it. Her
+        /// hands follow it (<see cref="AimBauicaHands"/>), not the other way round.
+        /// </summary>
+        private void LiftHelmet(float t)
+        {
+            Transform head = _bauicaBody.Bone(HumanBodyBones.Head);
+            if (head == null) return;
+            Vector3 up = head.up;
+            Vector3 facing = Vector3.ProjectOnPlane(_bauicaBody.BodyForward, up);
+            if (facing.sqrMagnitude < 0.0001f) facing = Vector3.ProjectOnPlane(head.forward, up);
+            if (facing.sqrMagnitude < 0.0001f) return;
+            Quaternion frame = Quaternion.LookRotation(facing.normalized, up);
+
+            float clear = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_helmetGrip.x, _helmetLift.x, t));
+            float front = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_helmetLift.x, _helmetLift.y, t));
+            Vector3 offset = Vector3.Lerp(Vector3.Lerp(Vector3.zero, _helmetClearOffset, clear), _helmetFrontOffset, front);
+            float tilt = Mathf.Lerp(Mathf.Lerp(0f, _helmetTilt.x, clear), _helmetTilt.y, front);
+
+            Vector3 position = head.position + head.rotation * _helmetHeadOffset + frame * offset;
+            Quaternion rotation = Quaternion.AngleAxis(tilt, frame * Vector3.right) * head.rotation * Quaternion.Euler(_helmetHeadEuler);
+
+            // Then down into her hands' carry, the same hold the next part keeps.
+            float carry = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(_helmetLift.y, _helmetLift.z, t));
+            if (carry > 0f && HelmetFrame(HelmetHolder.Hands, out Vector3 at, out Quaternion turn))
+            {
+                position = Vector3.Lerp(position, at + turn * _helmetRelPos, carry);
+                rotation = Quaternion.Slerp(rotation, turn * _helmetRelRot, carry);
+            }
+
+            _helmet.SetPositionAndRotation(position, rotation);
+            if (t >= _helmetLift.x) KeepHelmetOffHead();
+        }
+
+        /// <summary>Moves the helmet's two hold goals (its children) onto her hands as the take has them now.</summary>
+        private void GripHelmetWhereHandsAre()
+        {
+            if (_bauicaHands == null) return;
+            if (_helmetHoldLeft != null && _bauicaHands.Pose(true, out Vector3 lp, out Vector3 lf, out Vector3 lb))
+                _helmetHoldLeft.transform.SetPositionAndRotation(lp, Quaternion.LookRotation(lf, lb));
+            if (_helmetHoldRight != null && _bauicaHands.Pose(false, out Vector3 rp, out Vector3 rf, out Vector3 rb))
+                _helmetHoldRight.transform.SetPositionAndRotation(rp, Quaternion.LookRotation(rf, rb));
+        }
+
+        /// <summary>
+        /// Once the helmet is off, its centre never comes closer than <see cref="_helmetKeepOut"/>
+        /// to the line from her neck to the middle of her head: it slides round her face instead of
+        /// passing through it.
+        /// </summary>
+        private void KeepHelmetOffHead()
+        {
+            Transform head = _bauicaBody.Bone(HumanBodyBones.Head);
+            Transform neck = _bauicaBody.Bone(HumanBodyBones.Neck);
+            if (head == null || _helmetKeepOut <= 0f) return;
+            Vector3 top = head.position + head.up * 0.1f;
+            Vector3 bottom = neck != null ? neck.position : head.position - head.up * 0.1f;
+            Vector3 centre = _helmet.position;
+            Vector3 line = top - bottom;
+            float along = line.sqrMagnitude > 0.000001f ? Mathf.Clamp01(Vector3.Dot(centre - bottom, line) / line.sqrMagnitude) : 0f;
+            Vector3 nearest = bottom + line * along;
+            Vector3 away = centre - nearest;
+            if (away.sqrMagnitude >= _helmetKeepOut * _helmetKeepOut) return;
+            Vector3 push = away.sqrMagnitude > 0.000001f ? away.normalized : _bauicaBody.BodyForward;
+            _helmet.position = nearest + push * _helmetKeepOut;
+        }
+
+        /// <summary>
+        /// Where her body's hands belong for the take it plays: the grips while she rides, the
+        /// counter top while she leans on it, the helmet while she holds it. A hand the take lifts
+        /// away on purpose (the watch, the visor) lets go by itself (<see cref="HandGoal.LetGoBeyond"/>).
+        /// </summary>
+        private void AimBauicaHands()
+        {
+            if (_bauicaHands == null || _bauicaBody == null || !_bauicaBody.IsPlaying) return;
+            MocapTake take = _bauicaBody.Current;
+            HandGoal left = null;
+            HandGoal right = null;
+            if (take == _roadLoopTake || take == _roadWatchTake || take == _bauicaRideTake)
+            {
+                left = _gripLeft;
+                right = _gripRight;
+                // A01: her left hand leaves the grip to read the watch, then to pull the visor down.
+                float t = _bauicaBody.Seconds;
+                if (take == _roadWatchTake && t >= _watchHandOff.x && t < _watchHandOff.y) left = null;
+            }
+            else if (take == _bauicaWatchTake || take == _bauicaAloneTake)
+            {
+                left = right = _counterTop;
+            }
+            else if (take == _bauicaGreetTake || take == _bauicaWalkTake)
+            {
+                if (_helmetHolder == HelmetHolder.Lifting || _helmetHolder == HelmetHolder.Hands)
+                {
+                    left = _helmetHoldLeft;
+                    right = _helmetHoldRight;
+                }
+                else if (_helmetHolder == HelmetHolder.LeftHand)
+                {
+                    left = _helmetHoldLeft;
+                }
+            }
+
+            _bauicaHands.Hold(left, right);
+        }
+
+        /// <summary>
+        /// His body holds the broom: the handle runs through both his fists, slid along them until
+        /// the bristles touch the ground (the broom used to be swung by code beside his hands).
+        /// False when there is no body to hold it (the stand-in's broom is swung as before) or while
+        /// A10 carries it in one hand (<see cref="CarryBroom"/>).
+        /// </summary>
+        private bool HoldBroom()
+        {
+            if (_broom == null || _attendantBody == null || !_attendantBody.isActiveAndEnabled) return false;
+            if (_attendantByeTake.IsSet && _attendantBody.Current == _attendantByeTake) return false;
+            if (!Fist(HumanBodyBones.LeftHand, HumanBodyBones.LeftMiddleProximal, out Vector3 left) ||
+                !Fist(HumanBodyBones.RightHand, HumanBodyBones.RightMiddleProximal, out Vector3 right)) return false;
+
+            Vector3 high = left.y >= right.y ? left : right;
+            Vector3 low = left.y >= right.y ? right : left;
+            Vector3 axis = high - low;
+            // Hands together: no line to put the handle on; it keeps its last hold.
+            if (axis.magnitude < 0.06f) return true;
+            // Lia's fists sit close on the handle, so their line can lie almost flat; a sweeping
+            // broom leans between 50° and 80°, keeping the way the take points it.
+            Vector3 flat = Vector3.ProjectOnPlane(axis, Vector3.up);
+            if (flat.sqrMagnitude < 0.000001f) flat = _attendantBody.BodyForward;
+            float rise = Mathf.Clamp(Mathf.Atan2(axis.y, flat.magnitude) * Mathf.Rad2Deg, _broomLean.x, _broomLean.y) * Mathf.Deg2Rad;
+            axis = (flat.normalized * Mathf.Cos(rise) + Vector3.up * Mathf.Sin(rise)).normalized;
+
+            Vector3 middle = (high + low) * 0.5f;
+            float slide = Mathf.Clamp((_attendant.position.y - middle.y) / axis.y + _broomLength, -0.3f, 0.45f);
+            Vector3 pivot = middle + axis * slide;
+
+            Vector3 lean = Vector3.ProjectOnPlane(axis, Vector3.up);
+            Vector3 across = lean.sqrMagnitude > 0.0001f ? Vector3.Cross(Vector3.up, lean) : Vector3.Cross(Vector3.up, _attendantBody.BodyForward);
+            if (across.sqrMagnitude < 0.0001f) return true;
+            across.Normalize();
+            Vector3 localAxis = _broomHandleAxis.normalized;
+            Vector3 localFront = Vector3.Cross(Vector3.right, localAxis).normalized;
+            Quaternion turn = Quaternion.LookRotation(Vector3.Cross(across, axis), axis) * Quaternion.Inverse(Quaternion.LookRotation(localFront, localAxis));
+            _broom.SetPositionAndRotation(pivot, turn);
+            return true;
+        }
+
+        /// <summary>The middle of one of the attendant's fists: halfway from the wrist to the middle knuckle.</summary>
+        private bool Fist(HumanBodyBones wrist, HumanBodyBones knuckle, out Vector3 point)
+        {
+            Transform w = _attendantBody.Bone(wrist);
+            Transform k = _attendantBody.Bone(knuckle);
+            point = w != null ? (k != null ? Vector3.Lerp(w.position, k.position, 0.6f) : w.position) : Vector3.zero;
+            return w != null;
         }
 
         private void PlaceHelmetOnHead()
@@ -1527,7 +1762,10 @@ namespace WashYourHands.Prototype
             GUI.color = new Color(1f, 1f, 1f, _grain);
             float ox = Mathf.Floor(Time.time * _cctvFps) * 0.371f % 1f;
             float oy = Mathf.Floor(Time.time * _cctvFps) * 0.613f % 1f;
-            GUI.DrawTextureWithTexCoords(frame, _grainTexture, new Rect(ox, oy, fw / 160f, fh / 160f));
+            // Settings (front-end shell, 26 Nov): Reduce VHS and flashing drops the moving grain (the VHS
+            // noise); the 4:3 frame, the held picture and the timestamp stay.
+            if (!WashYourHands.Shell.GameSettings.ReduceFlashing)
+                GUI.DrawTextureWithTexCoords(frame, _grainTexture, new Rect(ox, oy, fw / 160f, fh / 160f));
 
             GUI.color = Color.white;
             float pad = fh * 0.04f;
