@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/MainMenu.unity
+    guid: 138d4f9edeb544542bcc78267d942519
+  - enabled: 1
     path: Assets/Scenes/Greybox_Apotek.unity
     guid: a85fc808841d1ed48a18a1a853f98e95
   m_configObjects:

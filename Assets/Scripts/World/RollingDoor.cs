@@ -1,4 +1,6 @@
 using UnityEngine;
+using WashYourHands.Audio;
+using WashYourHands.Shell;
 
 namespace WashYourHands.World
 {
@@ -55,6 +57,7 @@ namespace WashYourHands.World
         /// <summary>Puts the shutters at <paramref name="position"/> at once (a new night or morning starts).</summary>
         public void Snap(Position position)
         {
+            StopMoveSound(false);
             Target = position;
             _bottomY = BottomFor(position);
             Apply();
@@ -62,6 +65,12 @@ namespace WashYourHands.World
 
         /// <summary>True once the shutters have reached their target.</summary>
         public bool Settled => Mathf.Approximately(_bottomY, BottomFor(Target));
+
+        /// <summary>Bottom edge from closed (0) to open (1): the street filter's input (direction.md A2).</summary>
+        public float OpenFraction => Mathf.InverseLerp(_closedBottomY, _openBottomY, _bottomY);
+
+        /// <summary>Where the half position sits on the <see cref="OpenFraction"/> scale.</summary>
+        public float HalfFraction => Mathf.InverseLerp(_closedBottomY, _openBottomY, _halfBottomY);
 
         /// <summary>Moves one step down (Open → Half → Closed), and from Closed back up to Open.</summary>
         public void Step()
@@ -82,8 +91,30 @@ namespace WashYourHands.World
                 return;
             }
 
+            if (!_moving) StartMoveSound();
             _bottomY = Mathf.MoveTowards(_bottomY, goal, _speed * Time.deltaTime);
             Apply();
+            if (Mathf.Approximately(_bottomY, goal)) StopMoveSound(true);
+        }
+
+        // Sound pass (sfx-spec §2.7 wld_shutter_move / wld_shutter_stop): the move loop runs while the
+        // shutters travel; settling at half clanks, at the floor thuds; opening and Snap are silent.
+        private AudioBusMember _moveSound;
+        private bool _moving;
+
+        private void StartMoveSound()
+        {
+            _moving = true;
+            if (_moveSound == null) _moveSound = GameSfx.CreateSource("wld_shutter_move", gameObject);
+            if (_moveSound != null && _moveSound.Source.clip != null) _moveSound.Source.Play();
+        }
+
+        private void StopMoveSound(bool settled)
+        {
+            _moving = false;
+            if (_moveSound != null) _moveSound.Source.Stop();
+            if (!settled || Target == Position.Open) return;
+            GameSfx.Play(Target == Position.Half ? "wld_shutter_stop_half" : "wld_shutter_stop_floor", transform.position);
         }
 
         private float BottomFor(Position position) => position switch

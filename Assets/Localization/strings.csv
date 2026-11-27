@@ -221,7 +221,7 @@ chat.supplier.reply,"Masih aman, Om. Nanti aku kabarin.",Still good. I'll let yo
 chat.owner.1,"Malam. CCTV masih nyala, kan? Tadi siang sempat mati.","Evening. CCTV's still on, right? It was down this afternoon."
 chat.owner.reply,"Nyala, Pak. Dua kameranya aman.",It's on. Both cameras are fine.
 chat.owner.2,Oke. Nanti saya mampir sebentar.,Good. I'll drop by later.
-ui.hints,[I] Inventori {0}/{1}     [Esc] Log,[I] Inventory {0}/{1}     [Esc] Log
+ui.hints,[I] Inventori {0}/{1}     [Esc] Menu dan log,[I] Inventory {0}/{1}     [Esc] Menu and log
 choice.hand_over,Serahkan {0},Hand over {0}
 thought.hands_full,Tanganku penuh. Balikin dulu yang nggak perlu.,Hands full. Put back what I don't need first.
 inv.title,Inventori ({0}/{1}),Inventory ({0}/{1})
@@ -237,18 +237,15 @@ log.empty,Belum ada percakapan.,Nothing has been said yet.
 log.footer,[Esc] Menu     [Klik di luar] Kembali ke game     · Game berhenti selama log terbuka,[Esc] Menu     [Click outside] Back to the game     · The game is paused while the log is open
 log.message_from,WA dari {0}:,Message from {0}:
 log.message_to,WA ke {0}:,Message to {0}:
-menu.title,Menu sementara (playtest),Temporary menu (playtest)
-menu.paused,Game sedang berhenti.,The game is paused.
 menu.resume,Lanjut main,Resume
 menu.log,Log percakapan,Conversation log
-menu.restart,Ulang Malam 1,Restart Night 1
+menu.restart,Ulang dari Malam 1,Restart from Night 1
 menu.jump_day2,Debug: mulai Siang 2 (F6),Debug: start Day 2 (F6)
 menu.jump_night2,Debug: mulai Malam 2 (F7),Debug: start Night 2 (F7)
 menu.jump_lastnight,"Debug: mulai malam terakhir, hari ke-3 (F8)","Debug: start the last night, day 3 (F8)"
 menu.editor_pause,Pause Unity (editor),Pause Unity (editor)
 menu.editor_stop,Stop Unity (keluar dari Play),Stop Unity (leave Play mode)
 menu.quit,Keluar,Quit
-menu.footer,[Esc] Tutup menu     [Klik di luar] Kembali ke game,[Esc] Close the menu     [Click outside] Back to the game
 line.pickup.is_it_safe,"Kak… ini beneran aman, kan?","It's… really safe, right?"
 reply.pickup.safe,"Empat bulan masih aman kok, Kak.","Four months is still safe, don't worry."
 thought.customer_waiting,Ada yang nunggu di konter.,Someone's waiting at the counter.
@@ -787,3 +784,137 @@ Diterima:","Handed over by:
 Received by:"
 intro.book.sign_kate,Kate,Kate
 intro.book.sign_bauica,Bauica,Bauica
+boot.warning.title,Peringatan fotosensitif,Photosensitivity warning
+boot.warning.body,"Game ini punya efek video berkedip, lampu berkilat, dan guncangan kamera genggam. Kalau kamu punya epilepsi fotosensitif atau mudah mabuk gerak, kurangi efeknya di sini atau nanti di Pengaturan > Aksesibilitas.","This game has flickering video effects, flashing lights and handheld camera shake. If you have photosensitive epilepsy or get motion sick, turn them down here or later in Settings > Accessibility."
+boot.continue,Lanjut,Continue
+boot.loading,Memuat…,Loading…
+menu.main.play,Main,Play
+menu.settings,Pengaturan,Settings
+menu.main.credits,Kredit,Credits
+menu.main.tagline,Bohongmu. Salah mereka.,Your lies. Their fault.
+menu.main.studio,Double Y Interactive,Double Y Interactive
+menu.main.version,Versi {0},Version {0}
+menu.pause.title,Jeda,Paused
+menu.main_menu,Menu utama,Main menu
+menu.debug_divider,Debug (build dev),Debug (dev build)
+menu.log.empty,Belum ada yang bicara.,Nothing has been said yet.
+menu.pause.hint,{0} Lanjut     {1} Baca log,{0} Resume     {1} Read the log
+menu.click_to_resume,Klik untuk lanjut,Click to resume
+menu.confirm.restart,Ulang dari Malam 1?,Restart from Night 1?
+menu.confirm.main_menu,Kembali ke menu utama?,Return to the main menu?
+menu.confirm.quit,Keluar dari game?,Quit the game?
+menu.confirm.lost,Permainan ini akan hilang. Game ini tidak menyimpan.,This run will be lost. The game does not save.
+menu.confirm.restart_yes,Ulang,Restart
+menu.confirm.main_menu_yes,Menu utama,Main menu
+menu.confirm.quit_yes,Keluar,Quit
+menu.confirm.cancel,Batal,Cancel
+settings.title,Pengaturan,Settings
+settings.cat.display,Tampilan,Display
+settings.cat.audio,Audio,Audio
+settings.cat.controls,Kontrol,Controls
+settings.cat.accessibility,Aksesibilitas,Accessibility
+settings.back,Kembali,Back
+settings.reset,Kembalikan ke bawaan,Reset to defaults
+settings.confirm.reset,Kembalikan pengaturan {0} ke bawaan?,Reset {0} settings to defaults?
+settings.confirm.reset_yes,Kembalikan,Reset
+settings.on,Nyala,On
+settings.off,Mati,Off
+settings.value.percent,{0}%,{0}%
+settings.hint,{0} Kembali     {1} Ubah     {2} Pilih,{0} Back     {1} Change     {2} Select
+settings.display.window_mode,Mode jendela,Window mode
+settings.display.mode.fullscreen,Layar penuh,Fullscreen
+settings.display.mode.borderless,Jendela tanpa bingkai,Borderless window
+settings.display.mode.windowed,Berjendela,Windowed
+settings.display.resolution,Resolusi,Resolution
+settings.display.resolution_value,{0} × {1},{0} × {1}
+settings.display.apply,Terapkan,Apply
+settings.display.no_changes,Tidak ada perubahan,No changes to apply
+settings.display.vsync,VSync,VSync
+settings.display.brightness,Kecerahan,Brightness
+settings.display.brightness_hint,Atur sampai kotak kiri hampir tidak terlihat.,Adjust until the left square is barely visible.
+settings.display.webgl_fullscreen,"Untuk layar penuh, pakai tombol di bawah game.","For fullscreen, use the button under the game."
+settings.display.keep.title,Pakai pengaturan tampilan ini?,Keep these display settings?
+settings.display.keep.countdown,Kembali dalam {0} dtk.,Going back in {0} s.
+settings.display.keep.yes,Pakai,Keep
+settings.display.keep.no,Kembalikan,Revert
+settings.display.failed,Mode tampilan itu gagal. Pengaturan sebelumnya sudah kembali.,That display mode didn't work. Your previous settings are back.
+settings.audio.master,Volume utama,Master volume
+settings.audio.music,Musik,Music
+settings.audio.sfx,Efek suara,Sound effects
+settings.audio.voice,Suara tokoh,Voice
+settings.audio.ambience,Suasana,Ambience
+settings.controls.sensitivity,Sensitivitas mouse,Mouse sensitivity
+settings.controls.invert_y,Balik sumbu Y mouse,Invert mouse Y
+settings.controls.list_title,Kontrol,Controls
+settings.controls.move,Jalan,Move
+settings.controls.look,Lihat,Look
+settings.controls.interact,Interaksi dan memilih,Interact and choose
+settings.controls.sprint,Lari,Sprint
+settings.controls.inventory,Inventori,Inventory
+settings.controls.menu,Menu dan log,Menu and log
+settings.controls.qte,Quick-time event,Quick-time events
+settings.controls.close_up,Keluar dari close-up,Leave a close-up
+settings.controls.key.mouse,Mouse,Mouse
+settings.controls.key.left_click,Klik kiri,Left click
+settings.controls.key.hold,Tahan {0},Hold {0}
+settings.controls.key.or,{0} atau {1},{0} or {1}
+settings.controls.key.click_outside,Klik di luar,Click outside
+settings.controls.note,Hanya keyboard dan mouse.,Keyboard and mouse only.
+settings.access.subtitle_size,Ukuran subtitle,Subtitle size
+settings.access.size.s,Kecil,Small
+settings.access.size.m,Sedang,Medium
+settings.access.size.l,Besar,Large
+settings.access.subtitle_opacity,Kepekatan kotak subtitle,Subtitle box opacity
+settings.access.subtitle_preview,Seperti inilah tampilan subtitle.,This is how subtitles will look.
+settings.access.reduce_flashing,Kurangi VHS dan kilatan,Reduce VHS and flashing
+settings.access.camera_shake,Guncangan kamera,Camera shake
+settings.access.shake.on,Nyala,On
+settings.access.shake.reduced,Dikurangi,Reduced
+settings.access.shake.off,Mati,Off
+settings.access.captions,Teks suara,Sound captions
+settings.access.timed,Waktu untuk aksi berwaktu,Time for timed actions
+settings.access.timed.normal,Normal,Normal
+settings.access.timed.x15,"1,5×",1.5×
+settings.access.timed.x2,2×,2×
+credits.title,Kredit,Credits
+credits.back,Kembali,Back
+credits.made_by.title,Dibuat oleh,Made by
+credits.made_by.body,"Khelda — game director, penulis, desainer, developer
+Lia — produser, marketing
+Double Y Interactive","Khelda — game director, writer, designer, developer
+Lia — producer, marketing
+Double Y Interactive"
+credits.fonts.title,Font,Fonts
+credits.fonts.body,"Atkinson Hyperlegible Next oleh Braille Institute
+SIL Open Font License 1.1","Atkinson Hyperlegible Next by Braille Institute
+SIL Open Font License 1.1"
+credits.characters.title,Karakter dan animasi,Characters and animation
+credits.characters.body,"Model karakter: Tripo AI
+Rig dan animasi: Mixamo (Adobe)
+Motion capture: diperankan tim, diolah dengan alat riset (daftar di log lisensi)","Character models: Tripo AI
+Rigging and animation: Mixamo (Adobe)
+Motion capture: performed by the team, processed with research tools (see the licence log)"
+credits.audio.title,Audio,Audio
+credits.audio.body,Semua suara disintesis secara prosedural oleh Double Y Interactive.,All sound synthesized procedurally by Double Y Interactive.
+credits.tools.title,Engine dan alat,Engine and tools
+credits.tools.body,"Dibuat dengan Unity. Juga Blender, Python, dan Claude Code.","Made with Unity. Also Blender, Python and Claude Code."
+credits.thanks.title,Terima kasih,Thanks
+credits.thanks.body,"Konsultan apotek kami, para playtester, dan GitHub Game Off 2026.","Our pharmacy consultant, our playtesters, and GitHub Game Off 2026."
+credits.jam,Dibuat untuk GitHub Game Off 2026.,Made for GitHub Game Off 2026.
+credits.more_above,▲ lagi,▲ more
+credits.more_below,▼ lagi,▼ more
+credits.assets.title,Aset 3D,3D assets
+credits.assets.body,"""Computer Keyboard A01"" and ""Computer Desktop Tower A01"" by NVIDIA, NVIDIA SimReady Assets
+(huggingface.co/datasets/nvidia/simready-assets), CC BY 4.0.
+Modified: decimated, rescaled, repainted.
+Textures and props from Poly Haven and ambientCG (CC0).","""Computer Keyboard A01"" and ""Computer Desktop Tower A01"" by NVIDIA, NVIDIA SimReady Assets
+(huggingface.co/datasets/nvidia/simready-assets), CC BY 4.0.
+Modified: decimated, rescaled, repainted.
+Textures and props from Poly Haven and ambientCG (CC0)."
+caption.bell,[Bel konter berbunyi],[Counter bell rings]
+caption.bell_twice,[Bel konter berbunyi dua kali],[Counter bell rings twice]
+caption.phone,[HP bergetar],[Phone buzzes]
+caption.trace,[Dengung rendah],[Low hum]
+caption.heartbeat,[Detak jantung makin cepat],[Heartbeat quickens]
+credits.more_above.plain,lagi di atas,more above
+credits.more_below.plain,lagi di bawah,more below

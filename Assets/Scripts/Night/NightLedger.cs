@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
 using WashYourHands.Localization;
+using WashYourHands.Shell;
 
 namespace WashYourHands.Night
 {
@@ -54,7 +55,12 @@ namespace WashYourHands.Night
         public void AddTrace(string traceKey)
         {
             _traces.Add(traceKey);
-            if (_traceSting != null) _traceSting.Play();
+            if (_traceSting != null)
+            {
+                _traceSting.Play();
+                // Settings (front-end shell, 26 Nov): a caption for the trace hum (only when Sound captions is On).
+                SoundCaptions.Raise("caption.trace");
+            }
             TraceAdded?.Invoke(traceKey);
         }
 

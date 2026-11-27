@@ -8,6 +8,7 @@ using WashYourHands.Items;
 using WashYourHands.Localization;
 using WashYourHands.Night;
 using WashYourHands.Player;
+using WashYourHands.Shell;
 
 namespace WashYourHands.UI
 {
@@ -50,16 +51,13 @@ namespace WashYourHands.UI
     /// stock software, the CCTV screen, the inventory (I), the end summary, the current task line
     /// and a hidden debug overlay (F11). Panels free the cursor; a click outside a panel closes
     /// it (design/game-system-document.md §3).
-    /// Esc opens the conversation log over everything and freezes the game; Esc again opens a
-    /// temporary playtest menu (resume, restart, pause or stop Unity); a third Esc closes it
-    /// (Khelda, 7 Nov 2026). Temporary: in a browser the first Esc only releases the mouse, so
-    /// the jam build needs another key. Replaced when the real GUI is designed.
+    /// Esc or Tab opens the pause screen (PrototypeUI.Pause.cs; UX spec
+    /// design/ux/main-menu-settings.md §7.4, decision D6): it freezes the game and holds the menu
+    /// and the conversation log. It replaced the old three-press Esc cycle (7 Nov 2026).
     /// </summary>
     public sealed partial class PrototypeUI : MonoBehaviour
     {
         private enum Panel { None, Choices, Paper, Cctv, Chat, Stock, End, Inventory, Padlock, Qte, Work }
-
-        private enum Overlay { None, Log, Menu }
 
         /// <summary>A line on screen: who says it, its key, and when it started and ends.</summary>
         private struct Subtitle
@@ -157,7 +155,6 @@ namespace WashYourHands.UI
         private bool _showDebug;
         private Func<string> _debugProvider;
         private readonly List<(string key, Action action)> _debugJumps = new List<(string key, Action action)>();
-        private Overlay _overlay;
         private string _protagonistSpeaker = "speaker.bauica";
         private string _protagonistThought = "speaker.bauica_thought";
         private bool _cinematic;
@@ -172,7 +169,6 @@ namespace WashYourHands.UI
         private float _chatTimerStarted;
         private Action _chatOnTimeout;
         private float _nextHeartbeat;
-        private float _savedTimeScale = 1f;
         private readonly List<LogEntry> _log = new List<LogEntry>();
         private Vector2 _logScroll;
         private bool _logScrollToEnd;
@@ -222,8 +218,8 @@ namespace WashYourHands.UI
         private GUIStyle _lightSmallStyle;
         private GUIStyle _headingStyle;
 
-        /// <summary>True while a panel, the log or the menu holds the cursor (timers wait).</summary>
-        public bool PanelOpen => _panel != Panel.None || _overlay != Overlay.None;
+        /// <summary>True while a panel or the pause screen holds the cursor (timers wait).</summary>
+        public bool PanelOpen => _panel != Panel.None || ShellPause.IsPaused;
 
         /// <summary>Text for a localization key in the current language.</summary>
         public string Text(string key) => _localizer.Get(key);
@@ -258,6 +254,7 @@ namespace WashYourHands.UI
             seconds = Mathf.Max(seconds, ReadingSeconds(lineKey));
             _subtitles.RemoveAll(s => s.SpeakerKey == speakerKey);
             _subtitles.Add(new Subtitle { SpeakerKey = speakerKey, LineKey = lineKey, Since = Time.time, Until = Time.time + seconds });
+            WashYourHands.Audio.DialogueVoice.BeginLine(speakerKey, _localizer.Get(lineKey), Time.time); // Sound pass: breath, hm, ticks (direction.md §8).
             while (_subtitles.Count > _maxSubtitles) _subtitles.RemoveAt(0);
 
             LogKind kind = string.IsNullOrEmpty(speakerKey) ? LogKind.Narration
@@ -289,7 +286,7 @@ namespace WashYourHands.UI
             _phoneSender = senderKey;
             _phoneText = messageKey;
             _phoneUntil = Time.time + seconds;
-            if (_phoneBuzz != null) _phoneBuzz.Play();
+            PlayPhoneBuzz();
             AddLog(LogKind.MessageIn, senderKey, messageKey);
         }
 
@@ -369,8 +366,9 @@ namespace WashYourHands.UI
                 yield return null;
                 while (_monoShown < _monoText.Length)
                 {
-                    typed += Time.unscaledDeltaTime * MonologueCharsPerSecond;
+                    typed += ShellPause.UnscaledDelta * MonologueCharsPerSecond;
                     _monoShown = MonologueClicked() ? _monoText.Length : Mathf.Min(_monoText.Length, (int)typed);
+                    WashYourHands.Audio.DialogueVoice.Monologue(_monoText, _monoShown); // Sound pass: a tick every second letter.
                     yield return null;
                 }
 
@@ -378,7 +376,7 @@ namespace WashYourHands.UI
                 yield return null;
                 while (!MonologueClicked()) yield return null;
                 _monoWaiting = false;
-                for (float t = 0f; t < 0.3f; t += Time.unscaledDeltaTime)
+                for (float t = 0f; t < 0.3f; t += ShellPause.UnscaledDelta)
                 {
                     _monoAlpha = 1f - t / 0.3f;
                     yield return null;
@@ -392,15 +390,15 @@ namespace WashYourHands.UI
             {
                 // The game title on its own, faded out again before the shift card.
                 _cardTitle = Spaced(_localizer.Get(introTitleKey));
-                for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
+                for (float t = 0f; t < 0.7f; t += ShellPause.UnscaledDelta)
                 {
                     _cardAlpha = t / 0.7f;
                     yield return null;
                 }
 
                 _cardAlpha = 1f;
-                for (float t = 0f; t < 2.2f && !MonologueClicked(); t += Time.unscaledDeltaTime) yield return null;
-                for (float t = 0f; t < 0.5f; t += Time.unscaledDeltaTime)
+                for (float t = 0f; t < 2.2f && !MonologueClicked(); t += ShellPause.UnscaledDelta) yield return null;
+                for (float t = 0f; t < 0.5f; t += ShellPause.UnscaledDelta)
                 {
                     _cardAlpha = 1f - t / 0.5f;
                     yield return null;
@@ -417,19 +415,19 @@ namespace WashYourHands.UI
                 _cardName = string.IsNullOrEmpty(nameKey) ? null : _localizer.Get(nameKey);
                 string date = string.IsNullOrEmpty(dateKey) ? null : _localizer.Get(dateKey);
                 _cardDate = date == null ? null : (_cardName != null ? date : Spaced(date));
-                for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
+                for (float t = 0f; t < 0.7f; t += ShellPause.UnscaledDelta)
                 {
                     _cardAlpha = t / 0.7f;
                     yield return null;
                 }
 
                 _cardAlpha = 1f;
-                for (float t = 0f; t < 2.6f && !MonologueClicked(); t += Time.unscaledDeltaTime) yield return null;
+                for (float t = 0f; t < 2.6f && !MonologueClicked(); t += ShellPause.UnscaledDelta) yield return null;
             }
 
             // The card and the black fade together, into the world.
             onFadeIn?.Invoke();
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime)
+            for (float t = 0f; t < 1f; t += ShellPause.UnscaledDelta)
             {
                 _cardAlpha = card ? 1f - Mathf.Clamp01(t / 0.6f) : 0f;
                 _monoBlack = 1f - t;
@@ -457,7 +455,7 @@ namespace WashYourHands.UI
         private bool MonologueClicked()
         {
             bool clicked = _monoAdvance ||
-                (_overlay == Overlay.None && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
+                (!ShellPause.IsPaused && !ShellPause.ResumeHoldActive && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame);
             _monoAdvance = false;
             return clicked;
         }
@@ -873,8 +871,11 @@ namespace WashYourHands.UI
             if (!on) _skipProgress = -1f;
         }
 
-        /// <summary>Shows the hold-to-skip hint with its progress (0–1); a negative value hides it.</summary>
-        public void SetSkipProgress(float progress) => _skipProgress = progress;
+        /// <summary>True while a cutscene shows its black bars.</summary>
+        public bool Cinematic => _cinematic;
+
+        /// <summary>Shows the hold-to-skip hint with its progress (0–1); a negative value hides it. Reads 0 while paused (pause resets the skip).</summary>
+        public void SetSkipProgress(float progress) => _skipProgress = ShellPause.IsPaused && progress > 0f ? 0f : progress;
 
         /// <summary>Covers the world with black (0 = none, 1 = fully black). Panels and subtitles stay on top.</summary>
         public void SetBlackout(float alpha) => _blackout = Mathf.Clamp01(alpha);
@@ -907,7 +908,7 @@ namespace WashYourHands.UI
             _chatOnReply = null;
             _chatTyping = false;
             ClearPhoneOptions();
-            if (_phoneBuzz != null) _phoneBuzz.Play();
+            PlayPhoneBuzz();
         }
 
         /// <summary>A new message in the open phone chat (logged as sent or received).</summary>
@@ -1009,6 +1010,7 @@ namespace WashYourHands.UI
 
         private void OnEnable()
         {
+            SoundCaptions.Raised += OnSoundCaption;
             if (_controller == null) return;
             _controller.MenuRequested += OnMenuKey;
             _controller.InventoryRequested += OnInventoryKey;
@@ -1022,51 +1024,24 @@ namespace WashYourHands.UI
                 _controller.InventoryRequested -= OnInventoryKey;
             }
 
-            // A restart (F5) or leaving Play mode while the log is open must not keep the game frozen.
-            if (_overlay != Overlay.None) RestoreTime();
+            SoundCaptions.Raised -= OnSoundCaption;
+
+            // A restart (F5), a scene change or leaving Play mode while paused must not keep the game frozen.
+            ReleasePause();
         }
 
-        /// <summary>Esc: log, then menu, then back to the game.</summary>
+        /// <summary>Esc: opens the pause screen. Once open, it reads Esc itself through ShellInput (back one level).</summary>
         private void OnMenuKey()
         {
-            switch (_overlay)
-            {
-                case Overlay.None: OpenOverlay(); break;
-                case Overlay.Log: _overlay = Overlay.Menu; break;
-                default: CloseOverlay(); break;
-            }
+            if (!ShellPause.IsPaused) RequestPause(PauseReason.Key);
         }
 
         /// <summary>I: opens or closes the inventory, but never over another panel.</summary>
         private void OnInventoryKey()
         {
-            if (_overlay != Overlay.None || _carrier == null) return;
+            if (ShellPause.IsPaused || _carrier == null) return;
             if (_panel == Panel.Inventory) ClosePanel();
             else if (_panel == Panel.None) ShowInventory();
-        }
-
-        private void OpenOverlay()
-        {
-            _overlay = Overlay.Log;
-            _logScrollToEnd = true;
-            _savedTimeScale = Time.timeScale;
-            Time.timeScale = 0f;
-            AudioListener.pause = true;
-            if (!_controller.InUiMode) _controller.EnterUiMode();
-        }
-
-        private void CloseOverlay()
-        {
-            if (_overlay == Overlay.None) return;
-            _overlay = Overlay.None;
-            RestoreTime();
-            if (_panel == Panel.None) _controller.ExitUiMode();
-        }
-
-        private void RestoreTime()
-        {
-            Time.timeScale = _savedTimeScale > 0f ? _savedTimeScale : 1f;
-            AudioListener.pause = false;
         }
 
         private void AddLog(LogKind kind, string speakerKey, string textKey)
@@ -1089,7 +1064,9 @@ namespace WashYourHands.UI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null && Keyboard.current.f11Key.wasPressedThisFrame) _showDebug = !_showDebug;
 #endif
-            if (_panel == Panel.Chat && _chatOptions.Count > 0 && _chatTimerSeconds > 0f)
+            // Tab, the WebGL lock watch, and the 500 ms timer hold after Resume (PrototypeUI.Pause.cs).
+            PauseUpdate();
+            if (_panel == Panel.Chat && _chatOptions.Count > 0 && _chatTimerSeconds > 0f && !ShellPause.IsPaused)
             {
                 float elapsed = Time.time - _chatTimerStarted;
                 if (elapsed >= _chatTimerSeconds)
@@ -1101,7 +1078,7 @@ namespace WashYourHands.UI
                 else Heartbeat(elapsed / _chatTimerSeconds);
             }
 
-            if (_panel == Panel.Choices && _choicesTimerSeconds > 0f && _overlay == Overlay.None)
+            if (_panel == Panel.Choices && _choicesTimerSeconds > 0f && !ShellPause.IsPaused)
             {
                 float elapsed = Time.time - _choicesTimerStarted;
                 if (elapsed >= _choicesTimerSeconds)
@@ -1115,7 +1092,7 @@ namespace WashYourHands.UI
                 else Heartbeat(elapsed / _choicesTimerSeconds);
             }
 
-            if (_panel == Panel.Qte && _overlay == Overlay.None)
+            if (_panel == Panel.Qte && !ShellPause.IsPaused)
             {
                 if (!QteInLead && Time.time - _qteKeyStarted >= QteKeyLimit) FinishQte(false);
                 else
@@ -1142,6 +1119,9 @@ namespace WashYourHands.UI
         private void Heartbeat(float urgency)
         {
             if (Time.time < _nextHeartbeat || _heartbeat == null || _heartbeatClip == null) return;
+            // The first beat of a run raises its sound caption (sound pass sfx-spec.md §5.2).
+            if (Time.time - _lastHeartbeat > HeartbeatRunGap) SoundCaptions.Raise("caption.heartbeat");
+            _lastHeartbeat = Time.time;
             _heartbeat.PlayOneShot(_heartbeatClip);
             _nextHeartbeat = Time.time + Mathf.Lerp(0.95f, 0.4f, Mathf.Clamp01(urgency));
         }
@@ -1189,6 +1169,7 @@ namespace WashYourHands.UI
         {
             if (_localizer == null || _controller == null) return;
             BuildStyles();
+            ApplySubtitleSettings(Screen.height);
 
             float w = Screen.width;
             float h = Screen.height;
@@ -1200,11 +1181,10 @@ namespace WashYourHands.UI
                 GUI.color = Color.white;
             }
 
-            if (_overlay != Overlay.None)
+            if (ShellPause.IsPaused)
             {
-                // The log and the menu cover everything; panels underneath wait, untouched.
-                if (_overlay == Overlay.Log) DrawLog(w, h);
-                else DrawMenu(w, h);
+                // The pause screen covers everything; panels underneath wait, untouched.
+                DrawPause();
                 return;
             }
 
@@ -1345,7 +1325,8 @@ namespace WashYourHands.UI
             GUI.color = new Color(0f, 0f, 0f, 0.6f);
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             bool wrong = Time.time < _padlockWrongUntil;
-            float shake = wrong ? Mathf.Sin(Time.time * 60f) * 6f * (_padlockWrongUntil - Time.time) : 0f;
+            // Settings → Camera shake scales the wrong-code shake (Off = none).
+            float shake = wrong ? Mathf.Sin(Time.time * 60f) * 6f * (_padlockWrongUntil - Time.time) * GameSettings.CameraShakeMultiplier : 0f;
             rect.x += shake;
             GUI.color = new Color(0.55f, 0.5f, 0.38f);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
@@ -1384,7 +1365,8 @@ namespace WashYourHands.UI
             if (_qteIndex >= _qteSequence.Length) return;
 
             // Each key pops in (bigger at the start of the lead-in) so the eye catches it.
-            float pop = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Time.time - _qtePopStarted) / 0.25f));
+            // Settings → Reduce VHS and flashing turns the pop-in pulse off (GameSettings.ReduceFlashing).
+            float pop = GameSettings.ReduceFlashing ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Time.time - _qtePopStarted) / 0.25f));
             float size = 120f * Mathf.Lerp(_qteIndex == 0 ? 0.55f : 0.85f, 1f, pop);
             var box = new Rect(w * 0.5f - size * 0.5f, h * 0.4f + 60f - size * 0.5f, size, size);
             GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.9f);
@@ -1464,7 +1446,8 @@ namespace WashYourHands.UI
         private void DrawSubtitles(float w, float h)
         {
             _subtitles.RemoveAll(s => Time.time >= s.Until);
-            if (_subtitles.Count == 0) return;
+            _captions.RemoveAll(c => Time.time >= c.Until);
+            if (_subtitles.Count == 0 && _captions.Count == 0) return;
 
             _subtitleOrder.Clear();
             _subtitleOrder.AddRange(_subtitles);
@@ -1474,18 +1457,25 @@ namespace WashYourHands.UI
                 return byVoice != 0 ? byVoice : a.Since.CompareTo(b.Since);
             });
 
+            // Sound captions sit above the spoken lines and are never logged (PrototypeUI.Pause.cs).
+            _subtitleLines.Clear();
+            foreach (Caption c in _captions) _subtitleLines.Add(CaptionText(c.Key));
+            foreach (Subtitle s in _subtitleOrder) _subtitleLines.Add(SubtitleText(s));
+
+            // Size and box opacity follow Settings → Accessibility (GameSettings).
             float width = w * 0.7f;
             float y = _cinematic ? h * 0.975f : h * 0.87f;
-            for (int i = _subtitleOrder.Count - 1; i >= 0; i--)
+            float boxAlpha = GameSettings.SubtitleBoxOpacity;
+            for (int i = _subtitleLines.Count - 1; i >= 0; i--)
             {
-                var content = new GUIContent(SubtitleText(_subtitleOrder[i]));
-                float lineHeight = _subtitleStyle.CalcHeight(content, width);
-                float bandWidth = Mathf.Min(width, _subtitleStyle.CalcSize(content).x + 28f);
+                var content = new GUIContent(_subtitleLines[i]);
+                float lineHeight = _subtitleLineStyle.CalcHeight(content, width);
+                float bandWidth = Mathf.Min(width, _subtitleLineStyle.CalcSize(content).x + 28f);
                 y -= lineHeight + 6f;
-                GUI.color = new Color(0f, 0f, 0f, 0.55f);
+                GUI.color = new Color(0f, 0f, 0f, boxAlpha);
                 GUI.DrawTexture(new Rect(w * 0.5f - bandWidth * 0.5f, y - 2f, bandWidth, lineHeight + 4f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(w * 0.5f - width * 0.5f, y, width, lineHeight), content, _subtitleStyle);
+                GUI.Label(new Rect(w * 0.5f - width * 0.5f, y, width, lineHeight), content, _subtitleLineStyle);
             }
         }
 
@@ -1498,7 +1488,7 @@ namespace WashYourHands.UI
 
         private string SubtitleText(Subtitle s)
         {
-            string text = _localizer.Get(s.LineKey);
+            string text = WashYourHands.Audio.DialogueVoice.Typed(s.SpeakerKey, s.Since, _localizer.Get(s.LineKey)); // Sound pass: types at 20/s.
             if (string.IsNullOrEmpty(s.SpeakerKey)) return "<i><color=#c8c8c8>" + text + "</color></i>";
             if (s.SpeakerKey == _protagonistThought) return "<i><color=#b8c8d0>" + text + "</color></i>";
             if (s.SpeakerKey == _protagonistSpeaker) return "<color=#ffffff>" + text + "</color>";
@@ -1913,7 +1903,8 @@ namespace WashYourHands.UI
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             float pw = Mathf.Min(660f, w * 0.9f);
             var content = new GUIContent(_endText);
-            float buttonH = string.IsNullOrEmpty(_endContinueKey) ? 0f : 56f;
+            bool menuRow = EndOffersMainMenu;
+            float buttonH = (string.IsNullOrEmpty(_endContinueKey) ? 0f : 56f) + (menuRow ? 56f : 0f);
             float ph = Mathf.Min(h - 40f - buttonH, _boxStyle.CalcHeight(content, pw) + 8f);
             var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - (ph + buttonH) * 0.5f, pw, ph);
             GUI.color = new Color(0.08f, 0.09f, 0.1f);
@@ -1929,7 +1920,13 @@ namespace WashYourHands.UI
                 _panel = Panel.None;
                 _controller.ExitUiMode();
                 next?.Invoke();
+                return;
             }
+
+            // The run is over: back to the main menu, no confirm (UX spec §6.2, O5).
+            float menuY = rect.yMax + 12f + (string.IsNullOrEmpty(_endContinueKey) ? 0f : 56f);
+            if (menuRow && GUI.Button(new Rect(rect.x, menuY, pw, 44f), _localizer.Get("menu.main_menu"), _buttonStyle))
+                SceneFlow.ReturnToMenu();
         }
 
         private void DrawInventory(float w, float h)
@@ -1978,52 +1975,6 @@ namespace WashYourHands.UI
             GUI.Label(new Rect(0f, h - 40f, w, 30f), _localizer.Get("inv.close"), _subtitleStyle);
         }
 
-        private void DrawLog(float w, float h)
-        {
-            float pw = Mathf.Min(760f, w * 0.88f);
-            float ph = Mathf.Min(h * 0.84f, 700f);
-            var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph);
-            if (ClickedOutside(rect)) { CloseOverlay(); return; }
-
-            GUI.color = new Color(0f, 0f, 0f, 0.8f);
-            GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.07f, 0.08f, 0.09f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(rect.x + 16f, rect.y + 12f, pw - 32f, 32f), _localizer.Get("log.title"), _headingStyle);
-
-            var view = new Rect(rect.x + 18f, rect.y + 54f, pw - 36f, ph - 54f - 60f);
-            float innerW = view.width - 22f;
-            var lines = new string[_log.Count];
-            var heights = new float[_log.Count];
-            float total = 0f;
-            for (int i = 0; i < _log.Count; i++)
-            {
-                lines[i] = LogLine(_log[i]);
-                heights[i] = _logStyle.CalcHeight(new GUIContent(lines[i]), innerW) + 6f;
-                total += heights[i];
-            }
-
-            if (_log.Count == 0) GUI.Label(view, _localizer.Get("log.empty"), _centerSmallStyle);
-
-            if (_logScrollToEnd)
-            {
-                _logScroll.y = Mathf.Max(0f, total - view.height);
-                _logScrollToEnd = false;
-            }
-
-            _logScroll = GUI.BeginScrollView(view, _logScroll, new Rect(0f, 0f, innerW, Mathf.Max(total, view.height)));
-            float y = 0f;
-            for (int i = 0; i < lines.Length; i++)
-            {
-                GUI.Label(new Rect(0f, y, innerW, heights[i]), lines[i], _logStyle);
-                y += heights[i];
-            }
-
-            GUI.EndScrollView();
-            GUI.Label(new Rect(rect.x + 18f, rect.yMax - 48f, pw - 36f, 40f), _localizer.Get("log.footer"), _centerSmallStyle);
-        }
-
         private string LogLine(LogEntry e)
         {
             string text = _localizer.Get(e.TextKey);
@@ -2043,59 +1994,6 @@ namespace WashYourHands.UI
                     string color = e.SpeakerKey == "speaker.bauica" ? "#b6dfa0" : "#f2d9a6";
                     return "<color=" + color + "><b>" + _localizer.Get(e.SpeakerKey) + ":</b></color> " + text;
             }
-        }
-
-        private void DrawMenu(float w, float h)
-        {
-            var buttons = new List<(string key, Action action)>
-            {
-                ("menu.resume", CloseOverlay),
-                ("menu.log", () => { _overlay = Overlay.Log; _logScrollToEnd = true; }),
-                ("menu.restart", Restart),
-            };
-            foreach ((string key, Action action) jump in _debugJumps)
-            {
-                buttons.Add((jump.key, () => { CloseOverlay(); jump.action(); }));
-            }
-#if UNITY_EDITOR
-            buttons.Add(("menu.editor_pause", () => UnityEditor.EditorApplication.isPaused = true));
-            buttons.Add(("menu.editor_stop", () => { RestoreTime(); UnityEditor.EditorApplication.isPlaying = false; }));
-#elif !UNITY_WEBGL
-            buttons.Add(("menu.quit", Application.Quit));
-#endif
-            float pw = Mathf.Min(460f, w * 0.85f);
-            // Rows shrink on a short screen so every button still fits.
-            float row = Mathf.Clamp((h * 0.9f - 116f) / buttons.Count, 34f, 52f);
-            float ph = 96f + buttons.Count * row + 20f;
-            var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph);
-            if (ClickedOutside(rect)) { CloseOverlay(); return; }
-
-            GUI.color = new Color(0f, 0f, 0f, 0.8f);
-            GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.08f, 0.09f, 0.1f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(rect.x + 16f, rect.y + 12f, pw - 32f, 32f), _localizer.Get("menu.title"), _headingStyle);
-            GUI.Label(new Rect(rect.x + 18f, rect.y + 46f, pw - 36f, 26f), _localizer.Get("menu.paused"), _leftSmallStyle);
-
-            for (int i = 0; i < buttons.Count; i++)
-            {
-                var buttonRect = new Rect(rect.x + 16f, rect.y + 86f + i * row, pw - 32f, row - 8f);
-                if (GUI.Button(buttonRect, _localizer.Get(buttons[i].key), _buttonStyle))
-                {
-                    buttons[i].action?.Invoke();
-                    return;
-                }
-            }
-
-            GUI.Label(new Rect(0f, h - 40f, w, 30f), _localizer.Get("menu.footer"), _subtitleStyle);
-        }
-
-        private void Restart()
-        {
-            RestoreTime();
-            _overlay = Overlay.None;
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         private static bool ClickedOutside(Rect rect)

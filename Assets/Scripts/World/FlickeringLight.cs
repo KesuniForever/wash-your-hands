@@ -1,4 +1,5 @@
 using UnityEngine;
+using WashYourHands.Shell;
 
 namespace WashYourHands.World
 {
@@ -48,6 +49,14 @@ namespace WashYourHands.World
 
         private void Update()
         {
+            // Settings (front-end shell, 26 Nov): Reduce VHS and flashing holds the light steady (a
+            // stutter steps every 0.07 s, about 14 Hz, over the 3 Hz flash limit).
+            if (GameSettings.ReduceFlashing)
+            {
+                if (_stuttering) { _stuttering = false; SetBrightness(1f); }
+                return;
+            }
+
             _timer -= Time.deltaTime;
 
             if (!_stuttering)

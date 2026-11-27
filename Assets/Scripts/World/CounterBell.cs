@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using WashYourHands.Shell;
 
 namespace WashYourHands.World
 {
@@ -39,6 +40,8 @@ namespace WashYourHands.World
         public void Ring(int times = 1)
         {
             if (_source == null || _ding == null || times < 1) return;
+            // Settings (front-end shell, 26 Nov): a caption for the bell (shown only when Sound captions is On).
+            SoundCaptions.Raise(times >= 2 ? "caption.bell_twice" : "caption.bell");
             if (times == 1) Tap();
             else StartCoroutine(TapRepeatedly(times));
         }

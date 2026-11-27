@@ -4,6 +4,7 @@ using UnityEngine;
 using WashYourHands.Interaction;
 using WashYourHands.Items;
 using WashYourHands.Night;
+using WashYourHands.Audio;
 
 namespace WashYourHands.World
 {
@@ -80,7 +81,7 @@ namespace WashYourHands.World
                 return;
             }
 
-            if (_sound != null) _sound.Play();
+            PlayDoorSound(!IsOpen);
             StartCoroutine(Swing(!IsOpen));
         }
 
@@ -135,6 +136,16 @@ namespace WashYourHands.World
                 _leftOpenCounted = false;
                 if (_recLight != null) _recLight.Recording = false;
             }
+        }
+
+        // Sound pass (sfx-spec §2.5 int_locker_open / int_locker_close): separate open and close clips
+        // from the audio catalog; the narcotics cabinet uses its own entries (pitch 0.85). The old
+        // single _sound is the fallback when the catalog has no clip.
+        private void PlayDoorSound(bool opening)
+        {
+            string prefix = _openPromptKey != null && _openPromptKey.StartsWith("prompt.cabinet") ? "int_cabinet_" : "int_locker_";
+            Vector3 at = _sound != null ? _sound.transform.position : transform.position;
+            if (GameSfx.Play(prefix + (opening ? "open" : "close"), at) == null && _sound != null) _sound.Play();
         }
 
         private void SetContentsReachable(bool reachable)

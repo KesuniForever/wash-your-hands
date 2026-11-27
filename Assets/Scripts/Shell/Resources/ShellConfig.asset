@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1c3e5f7092b4d6f8a1c3e5f7092b4d1, type: 3}
+  m_Name: ShellConfig
+  m_EditorClassIdentifier: 
+  _defaults: {fileID: 11400000, guid: d4f6182b3c5e7091a2d4f6182b3c5e74, type: 2}
+  _theme: {fileID: 11400000, guid: e5072a3c4d6f81a2b3e5072a3c4d6f85, type: 2}
+  _localizer: {fileID: 11400000, guid: 521d51072af426f4eb22f63b7b932767, type: 2}
+  _controls: {fileID: -944628639613478452, guid: 255ce3d7a2ceb524195659b5ed39639d, type: 3}

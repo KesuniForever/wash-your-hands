@@ -18,8 +18,8 @@ namespace WashYourHands.UI
         /// <summary>True while a cutscene shows the black bars.</summary>
         internal bool DebugCinematic => _cinematic;
 
-        /// <summary>True while the Esc log or menu is open (it froze the game itself).</summary>
-        internal bool DebugOverlayOpen => _overlay != Overlay.None;
+        /// <summary>True while the pause screen is open (it froze the game itself).</summary>
+        internal bool DebugOverlayOpen => WashYourHands.Shell.ShellPause.IsPaused;
 
         /// <summary>The localizer the UI reads, for the menu's language switch.</summary>
         internal Localizer DebugLocalizer => _localizer;

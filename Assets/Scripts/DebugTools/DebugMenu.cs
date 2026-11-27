@@ -136,7 +136,8 @@ namespace WashYourHands.DebugTools
             _setPass.Dispose();
             _triangles.Dispose();
             if (_pausedAudio) AudioListener.pause = false;
-            AudioListener.volume = 1f;
+            // Settings (front-end shell, 26 Nov): restore the player's master volume, not 1.
+            WashYourHands.Shell.GameAudio.ApplyMaster();
             Time.timeScale = 1f;
             Application.targetFrameRate = _defaultFrameRate;
             QualitySettings.vSyncCount = _defaultVSync;
@@ -907,7 +908,9 @@ namespace WashYourHands.DebugTools
             if (muted != _muted)
             {
                 _muted = muted;
-                AudioListener.volume = muted ? 0f : 1f;
+                // Settings (front-end shell, 26 Nov): unmuting restores the player's master volume, not 1.
+                if (muted) AudioListener.volume = 0f;
+                else WashYourHands.Shell.GameAudio.ApplyMaster();
             }
 
             GUILayout.BeginHorizontal();

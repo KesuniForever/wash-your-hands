@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using WashYourHands.Localization;
+using WashYourHands.Shell;
 
 namespace WashYourHands.Player
 {
@@ -21,6 +22,7 @@ namespace WashYourHands.Player
         [SerializeField] private Localizer _localizer;
 
         private CharacterController _body;
+        private readonly WashYourHands.Audio.FootstepCadence _footsteps = new WashYourHands.Audio.FootstepCadence();
         private InputActionMap _map;
         private InputAction _move;
         private InputAction _look;
@@ -301,8 +303,12 @@ namespace WashYourHands.Player
 
         private void Look(Vector2 delta)
         {
-            transform.Rotate(0f, delta.x * _settings.LookSensitivity, 0f, Space.Self);
-            _pitch = Mathf.Clamp(_pitch - delta.y * _settings.LookSensitivity, _settings.MinPitch, _settings.MaxPitch);
+            // Settings (front-end shell, 26 Nov): the player's Mouse sensitivity multiplies the tuned
+            // LookSensitivity, and Invert Y flips the pitch only (design/ux/main-menu-settings.md).
+            float sensitivity = _settings.LookSensitivity * GameSettings.MouseSensitivityMultiplier;
+            float pitchSign = GameSettings.InvertY ? -1f : 1f;
+            transform.Rotate(0f, delta.x * sensitivity, 0f, Space.Self);
+            _pitch = Mathf.Clamp(_pitch - delta.y * sensitivity * pitchSign, _settings.MinPitch, _settings.MaxPitch);
 
             if (_cameraPivot != null)
             {
@@ -316,6 +322,11 @@ namespace WashYourHands.Player
             direction = Vector3.ClampMagnitude(direction, 1f);
             Vector3 velocity = direction * (_settings.WalkSpeed * speedMultiplier) + Vector3.up * _verticalVelocity;
             _body.Move(velocity * Time.deltaTime);
+
+            // Sound pass (sfx-spec §2.3 plr_footstep): a step every stride actually walked; none while scripted.
+            Vector3 moved = _body.velocity;
+            moved.y = 0f;
+            if (!InScriptedView && _body.isGrounded) _footsteps.Step(moved.magnitude * Time.deltaTime, speedMultiplier > 1f);
         }
     }
 }

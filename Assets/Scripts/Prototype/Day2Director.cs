@@ -322,6 +322,7 @@ namespace WashYourHands.Prototype
             RenderSettings.ambientLight = _dayAmbient;
             RenderSettings.fog = false;
             if (Camera.main != null) Camera.main.backgroundColor = _daySky;
+            WorldGrade.Set(WorldGrade.State.Day); // WorldGrade (polish 26 Nov)
         }
 
         /// <summary>Puts the night back as it was before <see cref="ApplyDaylight"/> (the last night).</summary>
@@ -600,11 +601,14 @@ namespace WashYourHands.Prototype
         {
             float t = Time.time * _handheldSpeed;
             float Noise(float seed) => (Mathf.PerlinNoise(t, seed) - 0.5f) * 2f;
-            Vector3 drift = new Vector3(Noise(3.1f), Noise(17.7f), 0f) * (_handheldMetres * _shake);
+            // Settings (front-end shell, 26 Nov): Camera shake scales the hand-held amplitude only
+            // (Off = static horizon); the shot, its push-in and the lens are unchanged.
+            float shake = _shake * WashYourHands.Shell.GameSettings.CameraShakeMultiplier;
+            Vector3 drift = new Vector3(Noise(3.1f), Noise(17.7f), 0f) * (_handheldMetres * shake);
             Quaternion tilt = Quaternion.Euler(
-                Noise(41.3f) * _handheldDegrees * _shake,
-                Noise(59.9f) * _handheldDegrees * _shake,
-                Noise(77.2f) * _handheldDegrees * _shake * 0.4f);
+                Noise(41.3f) * _handheldDegrees * shake,
+                Noise(59.9f) * _handheldDegrees * shake,
+                Noise(77.2f) * _handheldDegrees * shake * 0.4f);
             _cutsceneCamera.transform.SetPositionAndRotation(_shotPosition + _pushOffset + _shotRotation * drift, _shotRotation * tilt);
         }
 

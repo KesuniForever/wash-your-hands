@@ -411,6 +411,7 @@ namespace WashYourHands.Prototype
             _ui.SetProtagonist("speaker.bauica", "speaker.bauica_thought");
             _player.ResetScripted();
             if (_day2 != null) _day2.RestoreNight();
+            WorldGrade.Set(WorldGrade.State.LastNight); // WorldGrade (polish 26 Nov)
             _carrier.ReturnAll();
             _ledger.Stock.Close();
             foreach (GameObject go in _insideBag) if (go != null) go.SetActive(false);
@@ -1292,6 +1293,7 @@ namespace WashYourHands.Prototype
             // Behind black: whatever take the night left playing ends, so each body is back under its stand-in.
             StopNpcTakes();
             if (_day2 != null) _day2.ApplyDaylight();
+            WorldGrade.Set(_ending == Ending.Caught ? WorldGrade.State.EndGagal : _ending == Ending.Escaped ? WorldGrade.State.EndLolos : WorldGrade.State.EndMengaku); // WorldGrade (polish 26 Nov)
             _rollingDoor.Snap(RollingDoor.Position.Open);
             if (_darkCar != null) _darkCar.SetActive(false);
             if (_figure != null) _figure.gameObject.SetActive(false);

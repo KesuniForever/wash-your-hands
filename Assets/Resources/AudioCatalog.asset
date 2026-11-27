@@ -1,0 +1,747 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f1a9165cc9bf56478ed60310423bdd8, type: 3}
+  m_Name: AudioCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.Audio.AudioCatalog
+  Entries:
+  - Id: ui_move
+    Clips:
+    - {fileID: 8300000, guid: fb2b569ce69657747bf95a1038e23c4f, type: 3}
+    - {fileID: 8300000, guid: 5ecf7f002978225408d13becd18fe583, type: 3}
+    - {fileID: 8300000, guid: 84b8143514c829648ac0197c3d42c44d, type: 3}
+    Bus: 4
+    VolumeDb: -18
+    Pitch: 1
+    PitchJitter: 0.03
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 1
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: ui_confirm
+    Clips:
+    - {fileID: 8300000, guid: a4a76639909577b49852fd4b6bfe464a, type: 3}
+    Bus: 4
+    VolumeDb: -14
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 1
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: ui_back
+    Clips:
+    - {fileID: 8300000, guid: 983d069632aa48b4a89d153e8637ba73, type: 3}
+    Bus: 4
+    VolumeDb: -16
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 1
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: ui_slider_tick
+    Clips:
+    - {fileID: 8300000, guid: 42b27f2be66ee0742ad8440d60df1b0b, type: 3}
+    Bus: 4
+    VolumeDb: -16
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 1
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: ui_slider_tick_voice
+    Clips:
+    - {fileID: 8300000, guid: 2c0565732352e6748bae9834ad6cec97, type: 3}
+    Bus: 2
+    VolumeDb: -16
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 1
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: vo_breath
+    Clips:
+    - {fileID: 8300000, guid: 3e1297ff411b17947a27f18661347537, type: 3}
+    - {fileID: 8300000, guid: b2e4f048e43b28a42a2cad8443fa43a3, type: 3}
+    - {fileID: 8300000, guid: 53b3460edb123074e9598b36959feb68, type: 3}
+    Bus: 2
+    VolumeDb: -10
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: vo_hm
+    Clips:
+    - {fileID: 8300000, guid: 93225e721be8a5749b55c0ff95ba08b7, type: 3}
+    - {fileID: 8300000, guid: e258568f12eaf564cb59034566370098, type: 3}
+    - {fileID: 8300000, guid: 6363f48c29408a74db5b1e86ccb72c3c, type: 3}
+    Bus: 2
+    VolumeDb: -6
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: vo_tick
+    Clips:
+    - {fileID: 8300000, guid: 2c0565732352e6748bae9834ad6cec97, type: 3}
+    Bus: 2
+    VolumeDb: -16
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: vo_tick_thought
+    Clips:
+    - {fileID: 8300000, guid: 2c0565732352e6748bae9834ad6cec97, type: 3}
+    Bus: 2
+    VolumeDb: -22
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 800
+    FadeSeconds: 0
+  - Id: plr_footstep
+    Clips:
+    - {fileID: 8300000, guid: 28bd70f4911ecef4ca1bd791df804c0f, type: 3}
+    - {fileID: 8300000, guid: 2358070d2569b1249ae80933fa5660b6, type: 3}
+    - {fileID: 8300000, guid: 29a4cd5a2438c8f4d9fecc9ef4f15294, type: 3}
+    - {fileID: 8300000, guid: d9297586987536a40921fee433b86a2a, type: 3}
+    - {fileID: 8300000, guid: f19c6eb06eac8a14a9caadfd400687a7, type: 3}
+    - {fileID: 8300000, guid: 939cd68b0b408e142a5e6e682aa4f89f, type: 3}
+    Bus: 1
+    VolumeDb: -26
+    Pitch: 1
+    PitchJitter: 0.04
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_counter_bell
+    Clips:
+    - {fileID: 8300000, guid: 07dad15251fad8c409b4538ef9f0e4b0, type: 3}
+    Bus: 1
+    VolumeDb: -1
+    Pitch: 1
+    PitchJitter: 0.03
+    Loop: 0
+    SpatialBlend: 0.8
+    MinDistance: 1.5
+    MaxDistance: 20
+    Rolloff: 1
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_phone_buzz
+    Clips:
+    - {fileID: 8300000, guid: 92b4a5856734bc64fa59381ff88f9ea6, type: 3}
+    Bus: 1
+    VolumeDb: -6
+    Pitch: 1
+    PitchJitter: 0.02
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_heartbeat
+    Clips:
+    - {fileID: 8300000, guid: abff8e173ecdddf4dbdd3645feb81609, type: 3}
+    Bus: 1
+    VolumeDb: -6
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_trace_hum
+    Clips:
+    - {fileID: 8300000, guid: c6c853dddae5d504a8532b80b4086c66, type: 3}
+    Bus: 1
+    VolumeDb: -4
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_fan_hum
+    Clips:
+    - {fileID: 8300000, guid: 62ac4252c9dc1014b816c28495f91aea, type: 3}
+    Bus: 3
+    VolumeDb: -12
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 1
+    MinDistance: 0.8
+    MaxDistance: 7
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_car_idle
+    Clips:
+    - {fileID: 8300000, guid: e5f4b9e93f60a9c43809d6c52a8e36aa, type: 3}
+    Bus: 3
+    VolumeDb: -18
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 1
+    MinDistance: 5
+    MaxDistance: 40
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_board_creak
+    Clips:
+    - {fileID: 8300000, guid: 77ebf25aa7eabb04e8a4bd88fe408dd9, type: 3}
+    Bus: 1
+    VolumeDb: -6
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_sink_water
+    Clips:
+    - {fileID: 8300000, guid: de3ce8e927572c74fa60c340cd40d696, type: 3}
+    Bus: 1
+    VolumeDb: -12
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 1
+    MinDistance: 1
+    MaxDistance: 8
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0.15
+  - Id: int_mortar_grind
+    Clips:
+    - {fileID: 8300000, guid: 42f1f46e01dc1cd42b78c3c86772438c, type: 3}
+    Bus: 1
+    VolumeDb: -12
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 1
+    MinDistance: 0.5
+    MaxDistance: 6
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_pen_write
+    Clips:
+    - {fileID: 8300000, guid: d3453b907f8d23643bc78bf0031f01b7, type: 3}
+    Bus: 1
+    VolumeDb: -16
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_pen_initial
+    Clips:
+    - {fileID: 8300000, guid: 5aa80c771c424d94a932b9cc5ec9f2a3, type: 3}
+    - {fileID: 8300000, guid: 49a923c5d32132c4fbb4f0c0ade26baf, type: 3}
+    Bus: 1
+    VolumeDb: -12
+    Pitch: 1
+    PitchJitter: 0.03
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_pickup_pills
+    Clips:
+    - {fileID: 8300000, guid: 37cad717de754c9458bcafcd96abaf49, type: 3}
+    - {fileID: 8300000, guid: 4aa8cc9ade898ae458b41d664c4b79bd, type: 3}
+    - {fileID: 8300000, guid: ae8d96cac7a9bda4aa1363d2c549b6e7, type: 3}
+    - {fileID: 8300000, guid: 7b05c8698268f6d44b2b319e72a3f5fa, type: 3}
+    Bus: 1
+    VolumeDb: -14
+    Pitch: 1
+    PitchJitter: 0.05
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 0.5
+    MaxDistance: 5
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_locker_open
+    Clips:
+    - {fileID: 8300000, guid: 616e501a25e1e8b438a3bcbf1d9e3c37, type: 3}
+    Bus: 1
+    VolumeDb: -10
+    Pitch: 1
+    PitchJitter: 0.04
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_locker_close
+    Clips:
+    - {fileID: 8300000, guid: e0873769e071eeb41a21865624c289f8, type: 3}
+    Bus: 1
+    VolumeDb: -10
+    Pitch: 1
+    PitchJitter: 0.04
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_cabinet_open
+    Clips:
+    - {fileID: 8300000, guid: 616e501a25e1e8b438a3bcbf1d9e3c37, type: 3}
+    Bus: 1
+    VolumeDb: -10
+    Pitch: 0.85
+    PitchJitter: 0.04
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: int_cabinet_close
+    Clips:
+    - {fileID: 8300000, guid: e0873769e071eeb41a21865624c289f8, type: 3}
+    Bus: 1
+    VolumeDb: -10
+    Pitch: 0.85
+    PitchJitter: 0.04
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_shutter_move
+    Clips:
+    - {fileID: 8300000, guid: fdbb13cb3d2190647b393d9f3c04f691, type: 3}
+    Bus: 1
+    VolumeDb: -10
+    Pitch: 1
+    PitchJitter: 0.03
+    Loop: 1
+    SpatialBlend: 1
+    MinDistance: 2
+    MaxDistance: 25
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_shutter_stop_half
+    Clips:
+    - {fileID: 8300000, guid: 725b389af04def74c9a98bf584170106, type: 3}
+    Bus: 1
+    VolumeDb: -8
+    Pitch: 1
+    PitchJitter: 0.02
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 2
+    MaxDistance: 25
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_shutter_stop_floor
+    Clips:
+    - {fileID: 8300000, guid: a85390ef20420134db36ec69bfc2ace6, type: 3}
+    Bus: 1
+    VolumeDb: -8
+    Pitch: 1
+    PitchJitter: 0.02
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 2
+    MaxDistance: 25
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: wld_backdoor_unlock
+    Clips:
+    - {fileID: 8300000, guid: 6623eddfd3076764bb29b47d09c0d05b, type: 3}
+    Bus: 1
+    VolumeDb: -8
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 1
+    MinDistance: 2
+    MaxDistance: 20
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: amb_street_night
+    Clips:
+    - {fileID: 8300000, guid: 84fa53f333062fd43b4b6766859ed689, type: 3}
+    Bus: 3
+    VolumeDb: -14
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: amb_shop_tone
+    Clips:
+    - {fileID: 8300000, guid: 0e3a8bf78028ecf44beb9cadd33bff2a, type: 3}
+    Bus: 3
+    VolumeDb: -20
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: amb_trace_layer
+    Clips:
+    - {fileID: 8300000, guid: b2c0864274d538a47b4621b3110cb619, type: 3}
+    Bus: 3
+    VolumeDb: -24
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: amb_ride_wind
+    Clips:
+    - {fileID: 8300000, guid: 3395b61b98e3cf340b64f57a0a1a14f4, type: 3}
+    Bus: 3
+    VolumeDb: -12
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: cin_motorbike_onboard
+    Clips:
+    - {fileID: 8300000, guid: 4f1ce1c233144cd44af4a8cb7bec8af8, type: 3}
+    Bus: 3
+    VolumeDb: -18
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: amb_cctv_hiss
+    Clips:
+    - {fileID: 8300000, guid: 181c64f740909294bada82752440b691, type: 3}
+    Bus: 3
+    VolumeDb: -18
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: mus_menu_loop
+    Clips:
+    - {fileID: 8300000, guid: 05cfd31888492a443a23ccfb44b1b9f3, type: 3}
+    Bus: 0
+    VolumeDb: -10
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 1
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: mus_cutscene_bed
+    Clips:
+    - {fileID: 8300000, guid: cc7e4d767639d6646a98c941b8abcb10, type: 3}
+    Bus: 0
+    VolumeDb: -8
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 1
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: mus_title_dung_1
+    Clips:
+    - {fileID: 8300000, guid: 2d1d2ef183d0fa740989111bd5acf058, type: 3}
+    Bus: 0
+    VolumeDb: 0
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: mus_title_dung_2
+    Clips:
+    - {fileID: 8300000, guid: f68bfcace925b7a4ebe912794775908b, type: 3}
+    Bus: 0
+    VolumeDb: 0
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: stg_delete_cut
+    Clips:
+    - {fileID: 8300000, guid: cd52ebd3ca8ea3743a456ee3c45282f9, type: 3}
+    Bus: 0
+    VolumeDb: 0
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  Voices:
+  - SpeakerKey: speaker.bauica
+    F0: 200
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.bauica_thought
+    F0: 200
+    Breath: 0
+    Jitter: 1
+  - SpeakerKey: speaker.kate
+    F0: 230
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.kate_thought
+    F0: 230
+    Breath: 0
+    Jitter: 1
+  - SpeakerKey: speaker.owner
+    F0: 115
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.customer
+    F0: 262
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.family
+    F0: 175
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.remedy_customer
+    F0: 175
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.driver
+    F0: 130
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.regular
+    F0: 150
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.pickup_customer
+    F0: 225
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.pickup_customer_d2
+    F0: 225
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.parking_attendant
+    F0: 135
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.police
+    F0: 105
+    Breath: 0
+    Jitter: 0
+  - SpeakerKey: speaker.supplier
+    F0: 92
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.supplier_call
+    F0: 92
+    Breath: 1
+    Jitter: 1
+  - SpeakerKey: speaker.unknown_number
+    F0: 92
+    Breath: 1
+    Jitter: 1
+  Voice:
+    RenderedF0: 200
+    LettersPerSecond: 20
+    MinTickGap: 0.045
+    TickJitterSemitones: 0.5
+    BreathPitchMin: 0.85
+    BreathPitchMax: 1.15
+    ShortLineLetters: 12
+    MonologueTickEvery: 2
+    TypeSubtitles: 1
+  Footsteps:
+    WalkStride: 0.7
+    SprintStride: 0.9
+    SprintGainDb: 6
+  Ui:
+    SliderTicksPerSecond: 15
+    SliderPitchMin: 0.9
+    SliderPitchMax: 1.1
+  Ambience:
+    OpenCutoffHz: 22000
+    HalfCutoffHz: 2500
+    HalfGainDb: -4
+    ClosedCutoffHz: 600
+    ClosedGainDb: -12
+    CutsceneFadeSeconds: 0.8
+    CutsceneShopToneDb: -6
+    CutsceneStreetDb: -4
+    TraceStepDb: 3
+    TraceMaxCount: 6
+    TraceBaseCutoffHz: 300
+    TraceStepCutoffHz: 120
+    TraceDelaySeconds: 2
+    TraceGlideSeconds: 4

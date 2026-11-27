@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3e5071a2b4d6f8091c3e5071a2b4d63, type: 3}
+  m_Name: ShellTheme
+  m_EditorClassIdentifier: 
+  <Font>k__BackingField: {fileID: 12800000, guid: e57e031b67e7e0d44a4c4f8736fa190e, type: 3}
+  <SemiBoldFont>k__BackingField: {fileID: 12800000, guid: ae3453a89cf2af448a4a8dd8f6403d03, type: 3}
+  <Background>k__BackingField: {r: 0.06666667, g: 0.06666667, b: 0.06666667, a: 1}
+  <Text>k__BackingField: {r: 0.9490196, g: 0.9372549, b: 0.9098039, a: 1}
+  <Secondary>k__BackingField: {r: 0.6392157, g: 0.6313726, b: 0.6156863, a: 1}
+  <LogBackground>k__BackingField: {r: 0.09411765, g: 0.09411765, b: 0.09411765, a: 1}
+  <SubtitleBox>k__BackingField: {r: 0, g: 0, b: 0, a: 1}
+  <ReferenceHeight>k__BackingField: 1080
+  <GameTitlePx>k__BackingField: 64
+  <ScreenTitlePx>k__BackingField: 48
+  <BodyPx>k__BackingField: 36
+  <SmallPx>k__BackingField: 32
+  <FooterPx>k__BackingField: 28
+  <RowHeight>k__BackingField: 64
+  <TextInset>k__BackingField: 24
+  <GroupGap>k__BackingField: 32
+  <ListLineHeight>k__BackingField: 46
+  <SafeZone>k__BackingField: 0.05
+  <PaneMarkerWidth>k__BackingField: 6
+  <BorderWidth>k__BackingField: 2
+  <DialogWidth>k__BackingField: 720
+  <ValueSplit>k__BackingField: 0.52
+  <TrackHeight>k__BackingField: 4
+  <KnobSize>k__BackingField: 16
+  <SliderNumberWidth>k__BackingField: 110
+  <SettingsCategoryWidth>k__BackingField: 360
+  <SettingsPaneGap>k__BackingField: 48
+  <SettingsOptionsWidth>k__BackingField: 880
+  <SwatchSize>k__BackingField: 64

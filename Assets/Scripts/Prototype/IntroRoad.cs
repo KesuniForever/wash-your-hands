@@ -205,6 +205,9 @@ namespace WashYourHands.Prototype
         private void Update()
         {
             if (!_flickering) return;
+            // Settings (front-end shell, 26 Nov): Reduce VHS and flashing holds the broken lamp steady
+            // (its drops come about 3.3 times a second, over the 3 Hz flash limit).
+            if (WashYourHands.Shell.GameSettings.ReduceFlashing) { ApplyFlicker(1f); return; }
             float t = Mathf.Repeat(Time.time - _flickerSince, _flickerPeriod);
             float level = 1f;
             foreach (Vector3 drop in _flicker)
