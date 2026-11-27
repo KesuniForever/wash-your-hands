@@ -43,6 +43,13 @@ namespace WashYourHands.World
         {
             public VolumeProfile profile;
             public Material sky;
+
+            [Tooltip("Distance fog colour (exponential squared). Fog level is the main mood axis (art bible §2): " +
+                     "the street and the distance carry it, the interior stays readable.")]
+            public Color fogColor;
+
+            [Tooltip("Exponential-squared fog density; 0 turns the fog off (fog level 0, the clearest frames).")]
+            [Min(0f)] public float fogDensity;
         }
 
         [Tooltip("State applied in Awake when nothing was requested before this object woke.")]
@@ -161,6 +168,7 @@ namespace WashYourHands.World
             float t = Mathf.Clamp01(_blendElapsed / _blendSeconds);
             if (_blendVolume != null) _blendVolume.weight = t;
             if (_skyBlend != null && RenderSettings.skybox == _skyBlend) _skyBlend.Lerp(_current.sky, _blendTarget.sky, t);
+            ApplyFog(Color.Lerp(_current.fogColor, _blendTarget.fogColor, t), Mathf.Lerp(_current.fogDensity, _blendTarget.fogDensity, t));
             if (t >= 1f) FinishBlend();
         }
 
@@ -210,7 +218,21 @@ namespace WashYourHands.World
             }
 
             if (look.sky != null) RenderSettings.skybox = look.sky;
+            ApplyFog(look.fogColor, look.fogDensity);
             _current = look;
+        }
+
+        /// <summary>
+        /// Exponential-squared distance fog; a density of 0 turns it off. Khelda's playtest, 27 Nov 2026:
+        /// the night wants a thick grey-blue fog (references: PS2 survival horror), so the fog moved from a
+        /// fixed scene setting to the state, where Day 2 and the clear endings can drop it.
+        /// </summary>
+        private static void ApplyFog(Color color, float density)
+        {
+            RenderSettings.fog = density > 0f;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = color;
+            RenderSettings.fogDensity = density;
         }
 
         private Look LookFor(State state)

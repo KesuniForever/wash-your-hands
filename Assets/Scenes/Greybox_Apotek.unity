@@ -15,9 +15,9 @@ RenderSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 10
   m_Fog: 1
-  m_FogColor: {r: 0.015, g: 0.018, b: 0.028, a: 1}
-  m_FogMode: 1
-  m_FogDensity: 0.01
+  m_FogColor: {r: 0.3, g: 0.34, b: 0.4, a: 1}
+  m_FogMode: 3
+  m_FogDensity: 0.1
   m_LinearFogStart: 7
   m_LinearFogEnd: 26
   m_AmbientSkyColor: {r: 0.03, g: 0.035, b: 0.05, a: 1}
@@ -418,6 +418,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1461593917}
     m_Modifications:
+    - target: {fileID: 337010103949089902, guid: ea1759c1511445b46bf441ccd8307bb9, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5781085247070113379, guid: ea1759c1511445b46bf441ccd8307bb9, type: 3}
       propertyPath: m_Name
       value: Art_RakObatKeras_0
@@ -460,6 +464,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7869463035509324449, guid: ea1759c1511445b46bf441ccd8307bb9, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8268956235899920827, guid: ea1759c1511445b46bf441ccd8307bb9, type: 3}
+      propertyPath: m_CastShadows
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -818,7 +826,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 41737184}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -1183,8 +1191,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.29, y: 0.156, z: 0.48}
-  m_Center: {x: 0, y: 0.078, z: 0}
+  m_Size: {x: 0.43999997, y: 0.1559999, z: 0.47999954}
+  m_Center: {x: 0.07499997, y: 0.07799995, z: 0}
 --- !u!1 &53142688
 GameObject:
   m_ObjectHideFlags: 0
@@ -3501,7 +3509,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 129408400}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -5679,13 +5687,13 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 0.8, g: 0.95, b: 0.85, a: 1}
-  m_Intensity: 1
+  m_Intensity: 1.8
   m_Range: 5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 0
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -5959,6 +5967,7 @@ Transform:
   - {fileID: 1079007057}
   - {fileID: 1820614981}
   - {fileID: 1747351322}
+  - {fileID: 1525901922}
   m_Father: {fileID: 1924331936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &197809540
@@ -7350,7 +7359,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 252835012}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -8504,6 +8513,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Art_Prop_NarcoticsDoor
       objectReference: {fileID: 0}
+    - target: {fileID: 8501420305800722923, guid: 18ce38834aff5f143ab41603c4a68812, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -8910,7 +8923,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 316896837}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -10191,7 +10204,7 @@ Transform:
   m_GameObject: {fileID: 370663342}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.017, y: 0.386, z: -0.18}
+  m_LocalPosition: {x: -0.017, y: 0.321, z: -0.24000001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -14058,6 +14071,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1461593917}
     m_Modifications:
+    - target: {fileID: 2764046334159491782, guid: 35d5a46d91e068745a92a887c06a331a, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3662296005368277144, guid: 35d5a46d91e068745a92a887c06a331a, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5249425738651767572, guid: 35d5a46d91e068745a92a887c06a331a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 2.58
@@ -14237,8 +14258,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.29, y: 0.234, z: 0.48}
-  m_Center: {x: 0, y: 0.117, z: 0}
+  m_Size: {x: 0.43999997, y: 0.23399997, z: 0.47999954}
+  m_Center: {x: 0.07499997, y: 0.116999984, z: 0}
 --- !u!1 &508186077
 GameObject:
   m_ObjectHideFlags: 0
@@ -14414,6 +14435,9 @@ MonoBehaviour:
   _gripLeft: {fileID: 1820614982}
   _gripRight: {fileID: 1747351323}
   _watchHandOff: {x: 8.4, y: 15.7}
+  _bauicaFeet: {fileID: 1982307511}
+  _bikeFloor: {fileID: 1525901922}
+  _bikeFloorHalfSize: {x: 0.16, y: 0.05}
   _counterTop: {fileID: 1597522954}
   _helmetHoldLeft: {fileID: 1001053956}
   _helmetHoldRight: {fileID: 649054173}
@@ -15436,7 +15460,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 0
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -16982,6 +17006,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1461593917}
     m_Modifications:
+    - target: {fileID: 497220153149437642, guid: cb306cbbd66623841b7d1557a305ef73, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 980845305180958282, guid: cb306cbbd66623841b7d1557a305ef73, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -17020,6 +17048,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 980845305180958282, guid: cb306cbbd66623841b7d1557a305ef73, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5286624196875955229, guid: cb306cbbd66623841b7d1557a305ef73, type: 3}
+      propertyPath: m_CastShadows
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8279119769874606639, guid: cb306cbbd66623841b7d1557a305ef73, type: 3}
@@ -17077,7 +17109,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 605932636}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -17535,7 +17567,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 612702791}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -17765,6 +17797,10 @@ PrefabInstance:
     - target: {fileID: 7645216947889853556, guid: ad664d640bd3e5840ba285b9ffcca770, type: 3}
       propertyPath: m_Name
       value: Art_LemariNarkotika
+      objectReference: {fileID: 0}
+    - target: {fileID: 8149747581147870625, guid: ad664d640bd3e5840ba285b9ffcca770, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -18011,7 +18047,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 622530709}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -24009,7 +24045,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 814604022}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -29725,7 +29761,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1010344789}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -29815,7 +29851,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1010885696}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -31552,7 +31588,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1083755579}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -31934,6 +31970,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1461593917}
     m_Modifications:
+    - target: {fileID: 41224565527237659, guid: 2c868a465e776b848a889e236a9012df, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 180247932768716290, guid: 2c868a465e776b848a889e236a9012df, type: 3}
       propertyPath: m_Name
       value: Art_RakObatKeras_1
@@ -31976,6 +32016,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 908854035914610067, guid: 2c868a465e776b848a889e236a9012df, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6439255043710214287, guid: 2c868a465e776b848a889e236a9012df, type: 3}
+      propertyPath: m_CastShadows
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
@@ -34118,8 +34162,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.29, y: 0.312, z: 0.48}
-  m_Center: {x: 0, y: 0.156, z: 0}
+  m_Size: {x: 0.43999997, y: 0.31200004, z: 0.47999954}
+  m_Center: {x: 0.07499997, y: 0.15600002, z: 0}
 --- !u!1001 &1153550443
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34509,7 +34553,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1168420608}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -36493,7 +36537,7 @@ Transform:
   m_GameObject: {fileID: 1227713552}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.029247545, y: 0.40878046, z: -0.13958243}
+  m_LocalPosition: {x: -0.029247545, y: 0.34378046, z: -0.19958243}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -36700,13 +36744,13 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.88, b: 0.7, a: 1}
-  m_Intensity: 0.9
+  m_Intensity: 2
   m_Range: 4.5
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 0
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -39666,21 +39710,33 @@ MonoBehaviour:
   _night1:
     profile: {fileID: 11400000, guid: fcb5b329b756b8b48b700d8c95b21bc6, type: 2}
     sky: {fileID: 2100000, guid: b97c6da1ab247184f8c2bbdbcf6f9175, type: 2}
+    fogColor: {r: 0.3, g: 0.34, b: 0.4, a: 1}
+    fogDensity: 0.1
   _lastNight:
     profile: {fileID: 11400000, guid: 67339b9cf45f6014a8d7fa06d6b45bf4, type: 2}
     sky: {fileID: 2100000, guid: b97c6da1ab247184f8c2bbdbcf6f9175, type: 2}
+    fogColor: {r: 0.26, g: 0.3, b: 0.36, a: 1}
+    fogDensity: 0.1
   _day:
     profile: {fileID: 11400000, guid: 053c1a9d1651f1d46bcbe1e36ff75f38, type: 2}
     sky: {fileID: 2100000, guid: 1b7f0bc37e94e684cacf9f2f1db4266c, type: 2}
+    fogColor: {r: 0.78, g: 0.78, b: 0.74, a: 1}
+    fogDensity: 0.02
   _endLolos:
     profile: {fileID: 11400000, guid: 4557b70f5204b084593893aeb3a23ef9, type: 2}
     sky: {fileID: 2100000, guid: 1a72a44013534594eacf89af7e255fd0, type: 2}
+    fogColor: {r: 0.8, g: 0.82, b: 0.84, a: 1}
+    fogDensity: 0
   _endMengaku:
     profile: {fileID: 11400000, guid: a616a4d19d69a324e82466d3d0632ec5, type: 2}
     sky: {fileID: 2100000, guid: f09aa7200f84c0347bc1fa9cdbb329fe, type: 2}
+    fogColor: {r: 0.55, g: 0.6, b: 0.66, a: 1}
+    fogDensity: 0.06
   _endGagal:
     profile: {fileID: 11400000, guid: 542fb30890577134988f1cd8019b0db5, type: 2}
     sky: {fileID: 2100000, guid: 1072d0aa4ed71bc4a8256101ff9dd8f9, type: 2}
+    fogColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+    fogDensity: 0
 --- !u!4 &1375557256
 Transform:
   m_ObjectHideFlags: 0
@@ -42053,7 +42109,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1461719228}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -42958,6 +43014,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1461593917}
     m_Modifications:
+    - target: {fileID: 2336385033250869484, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6573360205697973236, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 2.58
@@ -43001,6 +43061,10 @@ PrefabInstance:
     - target: {fileID: 6702225512748122178, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
       propertyPath: m_Name
       value: Art_RakArsipResep_0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8634786990305368106, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -43442,7 +43506,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1497675020}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -43931,6 +43995,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 8873317808696789977, guid: 9f449326ba56d684392f198625838e79, type: 3}
   m_PrefabInstance: {fileID: 1525673814}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &1525901921
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1525901922}
+  m_Layer: 0
+  m_Name: Pijakan_Kaki
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1525901922
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1525901921}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.306, z: 0.1}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 196957198}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1526327195
 GameObject:
   m_ObjectHideFlags: 0
@@ -44357,7 +44452,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1534820022}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -45115,7 +45210,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1568966697}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -45412,7 +45507,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1573314945}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -46530,7 +46625,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1622696966}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -48002,6 +48097,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1461593917}
     m_Modifications:
+    - target: {fileID: 2336385033250869484, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 6573360205697973236, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
       propertyPath: m_LocalPosition.x
       value: 2.58
@@ -48045,6 +48144,10 @@ PrefabInstance:
     - target: {fileID: 6702225512748122178, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
       propertyPath: m_Name
       value: Art_RakArsipResep_2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8634786990305368106, guid: 22408093e6f397c498d70dd986190b4b, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -48737,7 +48840,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1697760846}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -50202,6 +50305,14 @@ PrefabInstance:
     - target: {fileID: 7460851854672778247, guid: d80c6f5787cbbae4da163d7a5870ad14, type: 3}
       propertyPath: m_Name
       value: Art_RakObatKeras_2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7893589476177203008, guid: d80c6f5787cbbae4da163d7a5870ad14, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9030126417955881851, guid: d80c6f5787cbbae4da163d7a5870ad14, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -55098,7 +55209,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1927834349}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -56687,6 +56798,7 @@ GameObject:
   - component: {fileID: 1982307508}
   - component: {fileID: 1982307509}
   - component: {fileID: 1982307510}
+  - component: {fileID: 1982307511}
   m_Layer: 0
   m_Name: Bauica_Badan_Cutscene
   m_TagString: Untagged
@@ -56739,6 +56851,21 @@ MonoBehaviour:
   _animator: {fileID: 106718934}
   _easeSeconds: 0.3
   _fullCurl: {x: 55, y: 80, z: 45}
+--- !u!114 &1982307511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1982307507}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 96f89d6f764dcb142bd8927b22870edb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.World.FootPlant
+  _animator: {fileID: 106718934}
+  _ankleHeight: 0.08
+  _easeSeconds: 0.2
 --- !u!1 &1988983403
 GameObject:
   m_ObjectHideFlags: 0
@@ -56989,6 +57116,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1461593917}
     m_Modifications:
+    - target: {fileID: 2764046334159491782, guid: 35d5a46d91e068745a92a887c06a331a, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3662296005368277144, guid: 35d5a46d91e068745a92a887c06a331a, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5249425738651767572, guid: 35d5a46d91e068745a92a887c06a331a, type: 3}
       propertyPath: m_LocalPosition.x
       value: 2.58
@@ -58791,7 +58926,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2068051800}
   m_Enabled: 0
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
@@ -58940,7 +59075,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 0.5, y: 0.5}
   m_Shadows:
-    m_Type: 0
+    m_Type: 1
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -60416,7 +60551,7 @@ MeshRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2122135147}
   m_Enabled: 1
-  m_CastShadows: 1
+  m_CastShadows: 0
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0

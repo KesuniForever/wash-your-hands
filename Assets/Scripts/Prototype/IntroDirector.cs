@@ -201,6 +201,12 @@ namespace WashYourHands.Prototype
         [SerializeField] private HandGoal _gripRight;
         [SerializeField, Tooltip("Seconds of A01 her left hand is off its grip: the watch (from ±8.6), then the visor (±14.0), back for the throttle (±16).")]
         private Vector2 _watchHandOff = new Vector2(8.4f, 15.7f);
+        [SerializeField, Tooltip("Plants her feet on the scooter's floorboard while she rides (Khelda's playtest, 27 Nov: they hung above it, toes through the leg shield).")]
+        private FootPlant _bauicaFeet;
+        [SerializeField, Tooltip("A child of the bike on its floorboard: up is the floor, forward the bike's front; her ankles stay inside the half size.")]
+        private Transform _bikeFloor;
+        [SerializeField, Tooltip("Half the floorboard area her ankles may stand on, along the bike's right (x) and forward (y), m.")]
+        private Vector2 _bikeFloorHalfSize = new Vector2(0.16f, 0.05f);
         [SerializeField, Tooltip("The counter's glass top, for A05 and A07 (Lia leaned on a lower table: the hands sank into the glass).")]
         private HandGoal _counterTop;
         [SerializeField, Tooltip("Where her hands hold the helmet (children of the helmet): from the grab in A03 to the walk to the door.")]
@@ -802,6 +808,7 @@ namespace WashYourHands.Prototype
             _bauica.gameObject.SetActive(false);
             // A new take starts on a cut: her hands are already where they belong, not travelling there.
             if (_bauicaHands != null) _bauicaHands.Snap();
+            if (_bauicaFeet != null) _bauicaFeet.Snap();
             return true;
         }
 
@@ -1357,7 +1364,9 @@ namespace WashYourHands.Prototype
             MocapTake take = _bauicaBody.Current;
             HandGoal left = null;
             HandGoal right = null;
-            if (take == _roadLoopTake || take == _roadWatchTake || take == _bauicaRideTake)
+            bool riding = take == _roadLoopTake || take == _roadWatchTake || take == _bauicaRideTake;
+            if (_bauicaFeet != null) _bauicaFeet.Plant(riding ? _bikeFloor : null, _bikeFloorHalfSize);
+            if (riding)
             {
                 left = _gripLeft;
                 right = _gripRight;

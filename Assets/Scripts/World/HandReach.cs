@@ -159,9 +159,10 @@ namespace WashYourHands.World
 
         /// <summary>
         /// Two-bone reach: bends the elbow (in the plane the take already bends it) until shoulder to
-        /// wrist is the right length, then swings the arm at the shoulder onto the target.
+        /// wrist is the right length, then swings the arm at the shoulder onto the target. Legs use it
+        /// too (<see cref="FootPlant"/>: hip, knee, ankle).
         /// </summary>
-        private static void Reach(Transform upper, Transform lower, Transform wrist, Vector3 target)
+        internal static void Reach(Transform upper, Transform lower, Transform wrist, Vector3 target)
         {
             Vector3 a = upper.position;
             Vector3 b = lower.position;
