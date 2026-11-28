@@ -141,18 +141,26 @@ namespace WashYourHands.UI.Tests
         }
 
         [Test]
-        public void PickSlot_HeldKey_NeverPicksNorFocuses()
+        public void PickSlot_HeldKey_NeverPicksNorMovesFocus()
         {
-            int focus = -1;
+            int focus = 2;
             Assert.That(ChoiceRules.PickSlot(4, Keys(ChoiceSlot.Up, true, false), 10.0, 15.0, ref focus), Is.EqualTo(-1));
-            Assert.That(focus, Is.EqualTo(-1));
+            Assert.That(focus, Is.EqualTo(2));
         }
 
         [Test]
-        public void PickSlot_FreshAfterDelay_PicksThatOption()
+        public void PickSlot_FreshAfterDelay_PicksAndFocusesThatOption()
         {
             int focus = -1;
             Assert.That(ChoiceRules.PickSlot(3, Keys(ChoiceSlot.Left, true, true), 10.0, 10.5, ref focus), Is.EqualTo(0));
+            Assert.That(focus, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void PickSlot_TapDownAndUpInOneFrame_StillPicks()
+        {
+            int focus = -1;
+            Assert.That(ChoiceRules.PickSlot(4, Keys(ChoiceSlot.Right, false, true), 10.0, 11.0, ref focus), Is.EqualTo(2));
         }
 
         [Test]
@@ -233,6 +241,8 @@ namespace WashYourHands.UI.Tests
         public void HandOverLabel_PlainKey_IsNotOne()
         {
             Assert.That(ChoiceRules.TryHandOver("choice.leave_be", out _), Is.False);
+            Assert.That(ChoiceRules.TryHandOver("choice.hand_over_group", out _), Is.False);
+            Assert.That(ChoiceRules.TryHandOver("choice.hand_over", out _), Is.False);
             Assert.That(ChoiceRules.TryHandOver(null, out _), Is.False);
         }
 

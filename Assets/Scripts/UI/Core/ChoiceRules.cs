@@ -75,7 +75,8 @@ namespace WashYourHands.UI
             for (int i = 0; i < count; i++)
             {
                 KeyState key = bySlot[(int)SlotAt(count, i)];
-                if (!key.Down) continue;
+                // A tap can go down and up within one frame: fresh but no longer down. It still counts.
+                if (!key.Down && !key.Fresh) continue;
                 if (key.Fresh) focus = i;
                 if (AcceptsPress(openedAt, now, key.Fresh)) return i;
             }
@@ -91,8 +92,8 @@ namespace WashYourHands.UI
 
         /// <summary>
         /// <paramref name="text"/> cut from the end until it fits <paramref name="available"/> with "…" after it, as
-        /// measured by <paramref name="measure"/>; whole when it already fits. At least its first character stays. A
-        /// space left before the "…" is trimmed. Null or empty comes back as given.
+        /// measured by <paramref name="measure"/>; whole when it already fits. At least its first character stays
+        /// (unless that is a space). A space left before the "…" is trimmed. Null or empty comes back as given.
         /// </summary>
         public static string Ellipsize(string text, Func<string, float> measure, float available)
         {
