@@ -37557,34 +37557,44 @@ MonoBehaviour:
     - DayKey: chat.day.two_days_ago
       FromBauica: 0
       TextKey: chat.1
+      Time: '16:02'
     - DayKey: chat.day.two_days_ago
       FromBauica: 1
       TextKey: chat.2
+      Time: '21:40'
     - DayKey: chat.day.two_days_ago
       FromBauica: 0
       TextKey: chat.3
+      Time: '21:44'
     - DayKey: chat.day.two_days_ago
       FromBauica: 1
       TextKey: chat.4
+      Time: '21:45'
     - DayKey: chat.day.today
       FromBauica: 0
       TextKey: chat.5
+      Time: '21:31'
     ReplyKey: chat.reply.ready
     ReplyDayKey: chat.day.today
+    Clock: '21:32'
   - SenderKey: speaker.supplier
     Lines:
     - DayKey: chat.day.today
       FromBauica: 0
       TextKey: chat.supplier.1
+      Time: '22:14'
     ReplyKey: chat.supplier.reply
     ReplyDayKey: chat.day.today
+    Clock: '22:15'
   - SenderKey: speaker.owner
     Lines:
     - DayKey: chat.day.today
       FromBauica: 0
       TextKey: chat.owner.1
+      Time: '22:47'
     ReplyKey: chat.owner.reply
     ReplyDayKey: chat.day.today
+    Clock: '22:48'
 --- !u!1001 &1197536343
 PrefabInstance:
   m_ObjectHideFlags: 0

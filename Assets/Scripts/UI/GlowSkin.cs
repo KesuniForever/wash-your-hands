@@ -93,6 +93,86 @@ namespace WashYourHands.UI
             }
         }
 
+        /// <summary>
+        /// Draws a rounded rectangle in <paramref name="color"/>: filled, or only its edge when
+        /// <paramref name="outline"/> is above 0 (that many pixels thick). The corner radius is in screen pixels;
+        /// a texture per radius is made once and drawn 9-sliced. Repaint only; restores GUI.color to white.
+        /// </summary>
+        public static void DrawRounded(Rect rect, float radius, Color color, float outline = 0f)
+        {
+            if (Event.current.type != EventType.Repaint || rect.width <= 0f || rect.height <= 0f) return;
+            int r = Mathf.Min(Mathf.Clamp(Mathf.RoundToInt(radius), 0, 96), Mathf.FloorToInt(Mathf.Min(rect.width, rect.height) * 0.5f) - 1);
+            int t = outline > 0f ? Mathf.Max(1, Mathf.RoundToInt(outline)) : 0;
+            GUI.color = color;
+            if (r < 1 && t == 0)
+            {
+                GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            }
+            else
+            {
+                r = Mathf.Max(r, 1);
+                int id = r * 1000 + t;
+                if (!s_rounded.TryGetValue(id, out GUIStyle style))
+                {
+                    int size = r * 2 + 3;
+                    Texture2D tex = Make(size, (x, y) => RoundedAlpha(x * size, y * size, size, r, t));
+                    style = new GUIStyle { normal = { background = tex }, border = new RectOffset(r + 1, r + 1, r + 1, r + 1) };
+                    s_rounded[id] = style;
+                }
+
+                style.Draw(rect, false, false, false, false);
+            }
+
+            GUI.color = Color.white;
+        }
+
+        /// <summary>A white "back" chevron pointing left, thin strokes (64 px).</summary>
+        public static Texture2D Chevron => s_chevron != null ? s_chevron : s_chevron = Make(64, (x, y) =>
+        {
+            var p = new Vector2(x, y);
+            float d = Mathf.Min(SegmentDistance(p, new Vector2(0.66f, 0.12f), new Vector2(0.3f, 0.5f)), SegmentDistance(p, new Vector2(0.3f, 0.5f), new Vector2(0.66f, 0.88f)));
+            return Mathf.Clamp01((0.075f - d) * 64f + 0.5f);
+        });
+
+        /// <summary>A white "send" arrow pointing right (64 px).</summary>
+        public static Texture2D SendArrow => s_send != null ? s_send : s_send = Make(64, (x, y) =>
+        {
+            // A triangle with a notch at the back, like a paper plane seen from above.
+            var a = new Vector2(0.2f, 0.18f);
+            var b = new Vector2(0.86f, 0.5f);
+            var c = new Vector2(0.2f, 0.82f);
+            var notch = new Vector2(0.34f, 0.5f);
+            var p = new Vector2(x, y);
+            // Both triangles wind counter-clockwise (texture y up), so a point inside is left of every edge.
+            bool inTriangle = Cross(a, b, p) >= 0f && Cross(b, c, p) >= 0f && Cross(c, a, p) >= 0f;
+            bool inNotch = Cross(a, notch, p) >= 0f && Cross(notch, c, p) >= 0f && Cross(c, a, p) >= 0f;
+            return inTriangle && !inNotch ? 1f : 0f;
+        });
+
+        private static readonly System.Collections.Generic.Dictionary<int, GUIStyle> s_rounded = new System.Collections.Generic.Dictionary<int, GUIStyle>();
+        private static Texture2D s_chevron;
+        private static Texture2D s_send;
+
+        private static float Cross(Vector2 a, Vector2 b, Vector2 p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+
+        private static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        /// <summary>Coverage of a rounded square <paramref name="size"/> px wide with corner radius <paramref name="r"/>; with <paramref name="t"/> above 0, only a band that thick along the edge.</summary>
+        private static float RoundedAlpha(float px, float py, int size, int r, int t)
+        {
+            float c = size * 0.5f;
+            float qx = Mathf.Abs(px - c) - (c - r);
+            float qy = Mathf.Abs(py - c) - (c - r);
+            float distance = new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
+            float fill = Mathf.Clamp01(0.5f - distance);
+            return t <= 0 ? fill : fill * Mathf.Clamp01(distance + t + 0.5f);
+        }
+
         private static Texture2D Glow => s_glow != null ? s_glow : s_glow = Make(GlowSize, (x, y) =>
         {
             // Distance outside the inner box (the 9-slice centre), in texture pixels, through a gaussian falloff.

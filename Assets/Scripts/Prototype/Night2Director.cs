@@ -60,14 +60,18 @@ namespace WashYourHands.Prototype
 
             // 1. The customer has been writing since the afternoon.
             _beat = "customer chat";
-            _ui.ShowPhone("speaker.pickup_customer", new[] { Theirs("chat.n2.p1"), Theirs("chat.n2.p2"), Theirs("chat.n2.p3") });
+            // Phone times (design/ux/ui-theme-refresh.md §5.3): Tuesday 10 March, Bauica's night off at home.
+            // Hannah has written since around noon ("tadi siang"): 13:20, 18:05 and 21:12; Bauica picks the phone up at 21:18.
+            _ui.SetPhoneClock("21:18");
+            _ui.ShowPhone("speaker.pickup_customer", new[] { Theirs("chat.n2.p1", "13:20"), Theirs("chat.n2.p2", "18:05"), Theirs("chat.n2.p3", "21:12") });
             yield return Reply("chat.n2.reply_off");
             yield return Incoming("chat.n2.p4");
             yield return new WaitForSeconds(_readPause);
 
             // 2. The supplier.
             _beat = "supplier chat";
-            _ui.ShowPhone("speaker.supplier", new[] { Theirs("chat.n2.s1") });
+            _ui.SetPhoneClock("21:20"); // the supplier wrote at 20:30
+            _ui.ShowPhone("speaker.supplier", new[] { Theirs("chat.n2.s1", "20:30") });
             yield return Reply("chat.n2.s_reply");
             yield return Incoming("chat.n2.s2");
             yield return new WaitForSeconds(_readPause);
@@ -75,6 +79,7 @@ namespace WashYourHands.Prototype
             // 3. The owner tests her. Each question gives the facts he holds; the convincing
             //    answer is the one that does not contradict them.
             _beat = "owner chat";
+            _ui.SetPhoneClock("21:24"); // Gerald writes now
             _ui.ShowPhone("speaker.owner", null);
             yield return Incoming("chat.n2.o1");
             yield return Test("chat.n2.o1", new[] { ("chat.n2.o1.a", false), ("chat.n2.o1.b", true), ("chat.n2.o1.c", false) },
@@ -105,9 +110,12 @@ namespace WashYourHands.Prototype
             _beat = "the news";
             _ui.Say(string.Empty, "narration.n2.late", 3.5f);
             yield return new WaitForSeconds(3.5f);
+            // Past midnight: the evening's messages are now "Yesterday"; the new ones arrive at 00:52.
+            _ui.SetPhoneClock("00:52");
             _ui.ShowPhone("speaker.pickup_customer", new[]
             {
-                Theirs("chat.n2.p1"), Theirs("chat.n2.p2"), Theirs("chat.n2.p3"), Mine("chat.n2.reply_off"), Theirs("chat.n2.p4"),
+                Theirs("chat.n2.p1", "13:20", Yesterday), Theirs("chat.n2.p2", "18:05", Yesterday), Theirs("chat.n2.p3", "21:12", Yesterday),
+                Mine("chat.n2.reply_off", "21:18", Yesterday), Theirs("chat.n2.p4", "21:18", Yesterday),
             });
             yield return Incoming("chat.n2.p5");
             yield return Incoming("chat.n2.p6");
@@ -133,9 +141,16 @@ namespace WashYourHands.Prototype
             _ledger.AddOwnerSuspicion(reasonKey);
         }
 
-        private static ChatLine Theirs(string key) => new ChatLine { DayKey = "chat.day.today", FromBauica = false, TextKey = key };
+        private const string Today = "chat.day.today";
+        private const string Yesterday = "chat.day.yesterday";
 
-        private static ChatLine Mine(string key) => new ChatLine { DayKey = "chat.day.today", FromBauica = true, TextKey = key };
+        /// <summary>A message from the other side; with no <paramref name="time"/>, the phone stamps its clock when it lands.</summary>
+        private static ChatLine Theirs(string key, string time = null, string dayKey = Today) =>
+            new ChatLine { DayKey = dayKey, FromBauica = false, TextKey = key, Time = time };
+
+        /// <summary>A message from Bauica; with no <paramref name="time"/>, the phone stamps its clock when it is sent.</summary>
+        private static ChatLine Mine(string key, string time = null, string dayKey = Today) =>
+            new ChatLine { DayKey = dayKey, FromBauica = true, TextKey = key, Time = time };
 
         /// <summary>The other side types for a moment, then the message lands.</summary>
         private IEnumerator Incoming(string key, float typingSeconds = -1f)

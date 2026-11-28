@@ -24,6 +24,12 @@ namespace WashYourHands.UI
 
         /// <summary>Localization key of the message text.</summary>
         public string TextKey;
+
+        /// <summary>
+        /// Optional time under the bubble, e.g. "23:31" (design/ux/ui-theme-refresh.md §5.3). Empty shows none;
+        /// a line added while the phone is open takes the scene's clock (<see cref="PrototypeUI.SetPhoneClock"/>).
+        /// </summary>
+        public string Time;
     }
 
     /// <summary>One row of the stock software: what the records, the stock card and the shelf say.</summary>
@@ -890,6 +896,7 @@ namespace WashYourHands.UI
             _chat.AddRange(lines);
             _chatReplyKey = replyKey;
             _chatOnReply = onReply;
+            _chatOptionsOpenedAt = Time.unscaledTimeAsDouble;
         }
 
         /// <summary>
@@ -988,6 +995,7 @@ namespace WashYourHands.UI
         /// <summary>A new message in the open phone chat (logged as sent or received).</summary>
         public void AddPhoneLine(ChatLine line)
         {
+            if (string.IsNullOrEmpty(line.Time)) line.Time = _phoneClock; // sent or received now, at the scene's clock
             _chat.Add(line);
             AddLog(line.FromBauica ? LogKind.MessageOut : LogKind.MessageIn, _chatSenderKey, line.TextKey);
         }
@@ -1008,6 +1016,7 @@ namespace WashYourHands.UI
             _chatTimerStarted = Time.time;
             _chatOnTimeout = onTimeout;
             _nextHeartbeat = Time.time;
+            _chatOptionsOpenedAt = Time.unscaledTimeAsDouble;
         }
 
         /// <summary>Removes the reply options and stops any timer.</summary>
@@ -1174,6 +1183,7 @@ namespace WashYourHands.UI
 
             // W/A/S/D and the arrows pick a slot; the speaker's line stays up (PrototypeUI.Choices.cs).
             if (_panel == Panel.Choices && !ShellPause.IsPaused && !ShellPause.ResumeHoldActive) UpdateChoices();
+            if (_panel == Panel.Chat && !ShellPause.IsPaused && !ShellPause.ResumeHoldActive) UpdatePhoneKeys();
 
             if (_panel == Panel.Qte && !ShellPause.IsPaused)
             {
@@ -1305,12 +1315,7 @@ namespace WashYourHands.UI
                 GUI.Label(new Rect(24f, 18f, w * 0.45f, objectiveH), objective, _objectiveStyle);
             }
 
-            if (Time.time < _phoneUntil && !string.IsNullOrEmpty(_phoneText))
-            {
-                string text = _localizer.Format("ui.phone", _localizer.Get(_phoneSender)) + "\n" + _localizer.Get(_phoneText);
-                var toast = new GUIContent(text);
-                GUI.Box(new Rect(w - 380f, 20f, 360f, Mathf.Max(90f, _boxStyle.CalcHeight(toast, 360f))), toast, _boxStyle);
-            }
+            DrawPhoneToast(w, h); // a white banner at the top centre (PrototypeUI.Phone.cs)
 
             switch (_panel)
             {
@@ -1799,135 +1804,6 @@ namespace WashYourHands.UI
             GUI.Label(new Rect(box.x + 16f, box.y + 12f, box.width - 32f, 100f), _localizer.Format("ui.cctv.confirm", TickedClips().Count), mono);
             if (GUI.Button(new Rect(box.x + 24f, box.yMax - 62f, 210f, 44f), _localizer.Get("ui.cctv.confirm_no"), _buttonStyle)) _cctvConfirm = false;
             if (GUI.Button(new Rect(box.xMax - 234f, box.yMax - 62f, 210f, 44f), _localizer.Get("ui.cctv.confirm_yes"), _buttonStyle)) ConfirmDelete();
-        }
-
-        private void DrawChat(float w, float h)
-        {
-            // The phone ends above the subtitle band (from 70% of the screen down), so a line said
-            // while it is up never sits on its messages (Khelda's playtest, 27 Nov 2026).
-            float pw = 400f;
-            float top = h * 0.04f;
-            float ph = Mathf.Min(680f, h * 0.7f - top);
-            var rect = new Rect(w * 0.5f - pw * 0.5f, top, pw, ph);
-            if (!_chatModal && ClickedOutside(rect)) { ClosePanel(); return; }
-
-            GUI.color = new Color(0f, 0f, 0f, _chatModal ? 0.9f : 0.6f);
-            GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.07f, 0.09f, 0.1f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = new Color(0.12f, 0.2f, 0.18f);
-            GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 48f), Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.Label(new Rect(rect.x + 10f, rect.y + 8f, rect.width - 20f, 32f), _localizer.Get(_chatSenderKey), _headingStyle);
-
-            // Bottom area: the Night 1 reply button, or Night 2's reply options with their time bar.
-            float buttonW = rect.width - 28f;
-            float bottom = 0f;
-            var optionLabels = new string[_chatOptions.Count];
-            var optionHeights = new float[_chatOptions.Count];
-            for (int i = 0; i < _chatOptions.Count; i++)
-            {
-                optionLabels[i] = _localizer.Has(_chatOptions[i].label) ? _localizer.Get(_chatOptions[i].label) : _chatOptions[i].label;
-                optionHeights[i] = Mathf.Max(40f, _buttonStyle.CalcHeight(new GUIContent(optionLabels[i]), buttonW));
-                bottom += optionHeights[i] + 6f;
-            }
-
-            bool timed = _chatOptions.Count > 0 && _chatTimerSeconds > 0f;
-            if (timed) bottom += 14f;
-            if (!string.IsNullOrEmpty(_chatReplyKey)) bottom = 56f;
-            bottom += 10f;
-
-            // Messages, scrolled so the newest is always visible.
-            var area = new Rect(rect.x, rect.y + 52f, rect.width, rect.height - 52f - bottom);
-            float maxBubble = rect.width * 0.72f;
-            float total = 8f;
-            string lastDay = null;
-            foreach (ChatLine line in _chat)
-            {
-                if (!string.IsNullOrEmpty(line.DayKey) && line.DayKey != lastDay) { lastDay = line.DayKey; total += 26f; }
-                total += _bubbleStyle.CalcHeight(new GUIContent(_localizer.Get(line.TextKey)), maxBubble) + 8f;
-            }
-
-            if (_chatTyping) total += 40f;
-            GUI.BeginGroup(area);
-            float y = Mathf.Min(8f, area.height - total);
-            lastDay = null;
-            foreach (ChatLine line in _chat)
-            {
-                if (!string.IsNullOrEmpty(line.DayKey) && line.DayKey != lastDay)
-                {
-                    lastDay = line.DayKey;
-                    GUI.Label(new Rect(0f, y, rect.width, 22f), _localizer.Get(line.DayKey), _centerSmallStyle);
-                    y += 26f;
-                }
-
-                var content = new GUIContent(_localizer.Get(line.TextKey));
-                float bubbleH = _bubbleStyle.CalcHeight(content, maxBubble);
-                float bubbleW = Mathf.Min(maxBubble, _bubbleStyle.CalcSize(content).x + 4f);
-                float x = line.FromBauica ? rect.width - 14f - bubbleW : 14f;
-                GUI.color = line.FromBauica ? new Color(0.13f, 0.33f, 0.25f) : new Color(0.2f, 0.22f, 0.24f);
-                GUI.DrawTexture(new Rect(x, y, bubbleW, bubbleH), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(x, y, bubbleW, bubbleH), content, _bubbleStyle);
-                y += bubbleH + 8f;
-            }
-
-            if (_chatTyping)
-            {
-                var typing = new GUIContent(_localizer.Get("ui.typing"));
-                float tw = _bubbleStyle.CalcSize(typing).x + 4f;
-                GUI.color = new Color(0.2f, 0.22f, 0.24f);
-                GUI.DrawTexture(new Rect(14f, y, tw, 32f), Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(14f, y, tw, 32f), typing, _bubbleStyle);
-            }
-
-            GUI.EndGroup();
-
-            if (!string.IsNullOrEmpty(_chatReplyKey))
-            {
-                var buttonRect = new Rect(rect.x + 14f, rect.yMax - 56f, buttonW, 42f);
-                if (GUI.Button(buttonRect, _localizer.Format("ui.reply", _localizer.Get(_chatReplyKey)), _buttonStyle))
-                {
-                    AddLog(LogKind.MessageOut, _chatSenderKey, _chatReplyKey);
-                    Action action = _chatOnReply;
-                    _chatReplyKey = null;
-                    _chatOnReply = null;
-                    ClosePanel();
-                    action?.Invoke();
-                    return;
-                }
-            }
-            else if (_chatOptions.Count > 0)
-            {
-                float oy = rect.yMax - bottom + 4f;
-                if (timed)
-                {
-                    // A thin bar, no numbers: the only meter in the game (owner tests only).
-                    float left = Mathf.Clamp01(1f - (Time.time - _chatTimerStarted) / _chatTimerSeconds);
-                    GUI.color = new Color(1f, 1f, 1f, 0.15f);
-                    GUI.DrawTexture(new Rect(rect.x + 14f, oy, buttonW, 4f), Texture2D.whiteTexture);
-                    GUI.color = left > 0.3f ? new Color(0.85f, 0.85f, 0.8f) : new Color(0.85f, 0.25f, 0.2f);
-                    GUI.DrawTexture(new Rect(rect.x + 14f, oy, buttonW * left, 4f), Texture2D.whiteTexture);
-                    GUI.color = Color.white;
-                    oy += 14f;
-                }
-
-                for (int i = 0; i < _chatOptions.Count; i++)
-                {
-                    if (GUI.Button(new Rect(rect.x + 14f, oy, buttonW, optionHeights[i]), optionLabels[i], _buttonStyle))
-                    {
-                        Action action = _chatOptions[i].action;
-                        ClearPhoneOptions();
-                        action?.Invoke();
-                        return;
-                    }
-
-                    oy += optionHeights[i] + 6f;
-                }
-            }
-
-            if (!_chatModal) GUI.Label(new Rect(0f, h - 40f, w, 30f), _localizer.Get("ui.click_outside_back"), _subtitleStyle);
         }
 
         /// <summary>Cutscene black bars, with the hold-to-skip hint in the lower one.</summary>

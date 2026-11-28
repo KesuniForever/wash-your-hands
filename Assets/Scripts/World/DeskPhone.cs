@@ -30,6 +30,12 @@ namespace WashYourHands.World
 
             /// <summary>Day label for the reply.</summary>
             public string ReplyDayKey = "chat.day.today";
+
+            /// <summary>
+            /// The phone's clock while this thread is open, e.g. "21:32" (design/ux/ui-theme-refresh.md §5.3).
+            /// Bauica's reply and any later message without its own time show this time too.
+            /// </summary>
+            public string Clock;
         }
 
         [SerializeField] private PrototypeUI _ui;
@@ -84,6 +90,7 @@ namespace WashYourHands.World
         /// <summary>A further message arrives in conversation <paramref name="index"/> after the reply.</summary>
         public void Receive(int index, ChatLine line)
         {
+            if (string.IsNullOrEmpty(line.Time)) line.Time = _conversations[index].Clock;
             _after[index].Add(line);
             _active = index;
             _ui.Phone(_conversations[index].SenderKey, line.TextKey);
@@ -98,10 +105,11 @@ namespace WashYourHands.World
             _opened[index] = true;
             Conversation c = _conversations[index];
             var lines = new List<ChatLine>(c.Lines);
-            if (_replied[index]) lines.Add(new ChatLine { DayKey = c.ReplyDayKey, FromBauica = true, TextKey = c.ReplyKey });
+            if (_replied[index]) lines.Add(new ChatLine { DayKey = c.ReplyDayKey, FromBauica = true, TextKey = c.ReplyKey, Time = c.Clock });
             lines.AddRange(_after[index]);
 
             bool canReply = !_replied[index] && _replyOpen[index];
+            _ui.SetPhoneClock(c.Clock);
             _ui.ShowChat(c.SenderKey, lines, canReply ? c.ReplyKey : null, () =>
             {
                 _replied[index] = true;

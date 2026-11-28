@@ -1393,6 +1393,7 @@ namespace WashYourHands.Prototype
             });
             _ui.ShowTitle("title.months_later", _titleSeconds, display: true);
             yield return new WaitForSeconds(_titleSeconds);
+            _ui.SetPhoneClock("02:14"); // months later, a message from an unknown number in the small hours
             _ui.ShowPhone("speaker.unknown_number", null);
             _ui.SetPhoneTyping(true);
             yield return new WaitForSeconds(1.8f);

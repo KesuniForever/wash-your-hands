@@ -99,6 +99,7 @@ world.locker_label,BAUICA,BAUICA
 world.cabinet_label,NARKOTIKA,NARCOTICS
 chat.day.two_days_ago,Sabtu,Saturday
 chat.day.today,Hari ini,Today
+chat.day.yesterday,Kemarin,Yesterday
 chat.1,"Kak, tadi siang aku ke apotek kakak. Mbak yang jaga siang bilang harus pakai resep… cuma ada di rumah sakit.",I went by your pharmacy this afternoon. The girl on the day shift said it needs a prescription… only hospitals have it.
 chat.2,"Iya, di apotek emang nggak ada. Tapi aku punya. Jangan bilang siapa-siapa. Kalau ke apotek, cari aku. Shift malam.","Yeah, pharmacies don't stock it. But I've got some. Don't tell anyone. If you come in, find me. I work nights."
 chat.3,"Buat temenku, Kak… udah empat bulan. Dia takut.",It's for my friend… she's four months along. She's scared.
@@ -290,6 +291,10 @@ thought.cctv_recheck,"Udah aku cek tadi. Dua-duanya nyala. …Cek sekali lagi, d
 ui.continue_day2,Lanjut ke Siang 2,Continue to Day 2
 ui.skip_hold,Tahan klik kiri untuk melewati,Hold left click to skip
 ui.typing,mengetik…,typing…
+phone.contact.owner,Pak Gerald,Gerald
+phone.initial.unknown_number,?,?
+phone.status.online,online,online
+phone.message_hint,Ketik pesan,Message
 title.disclaimer,"Terinspirasi dari kejadian nyata di sebuah apotek di Asia Tenggara.
 Nama, tempat, dan sebagian peristiwa telah diubah.","Inspired by true events at a pharmacy in Southeast Asia.
 Names, places and some events have been changed."
