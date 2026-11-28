@@ -52,6 +52,7 @@ namespace WashYourHands.World
             _animator.applyRootMotion = false;
             AnimationClipPlayable playable = AnimationPlayableUtilities.PlayClip(_animator, _clip, out _graph);
             playable.SetTime(_startFraction * _clip.length);
+            WalkCycle.RaiseOn(_animator);   // a walk fading out stays over the loop
         }
 
         /// <summary>Stops the loop so another graph (a recorded take) can drive the body.</summary>

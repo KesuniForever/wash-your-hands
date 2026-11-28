@@ -44,6 +44,10 @@ namespace WashYourHands.Prototype
         private GameObject[] _hideAtDayStart = new GameObject[0];
 
         [Header("Cutscene")]
+        [SerializeField, Min(0f), Tooltip("Seconds from play to black before the cutscene (Khelda, 27 Nov 2026).")]
+        private float _cutsceneFadeOutSeconds = 0.6f;
+        [SerializeField, Min(0f), Tooltip("Seconds from black into the cutscene's first shot.")]
+        private float _cutsceneFadeInSeconds = 0.9f;
         [SerializeField] private Camera _cutsceneCamera;
         [SerializeField, Tooltip("Kate seen from outside, behind the counter, for the cutscene.")]
         private Transform _kateBody;
@@ -350,6 +354,9 @@ namespace WashYourHands.Prototype
             _skipped = false;
             _skipHeld = 0f;
             _player.BeginScripted();
+            // From play into the cutscene through black (Khelda's playtest, 27 Nov 2026): the cut
+            // to the cutscene camera and the bodies taking their first poses happen unseen.
+            yield return _ui.FadeBlackout(1f, _cutsceneFadeOutSeconds);
             _ui.SetCinematic(true);
             _ui.SetSkipProgress(0f);
             bool takePlays = _kateActor != null && _kateTake.IsSet;
@@ -374,6 +381,7 @@ namespace WashYourHands.Prototype
                 _handheld = StartCoroutine(Handheld());
             }
 
+            StartCoroutine(_ui.FadeBlackout(0f, _cutsceneFadeInSeconds));
             if (takePlays) yield return TakeLines();
             else yield return ReadingLines();
 
@@ -434,7 +442,7 @@ namespace WashYourHands.Prototype
                     // the usual walk off. The owner comes out and watches her go.
                     if (_customerBody != null && _customerTake.IsSet && _customerBody.Current == _customerTake)
                         _customerBody.StopInPlace(_cutsceneCustomer.transform);
-                    StartCoroutine(WalkOff(_cutsceneCustomer.transform, Vector3.right, 4f));
+                    StartCoroutine(WalkOff(_cutsceneCustomer.transform, Vector3.right, 20f));
                     ShowOwnerWitness();
                     ownerTake = PlayOwnerTake(ownerAsksCue);
                     continue;
@@ -518,7 +526,7 @@ namespace WashYourHands.Prototype
             {
                 // She leaves; the two who stayed look at each other (the wide shot sees Kate and the owner).
                 Cut(Shot.Wide);
-                StartCoroutine(WalkOff(_cutsceneCustomer.transform, Vector3.right, 4f));
+                StartCoroutine(WalkOff(_cutsceneCustomer.transform, Vector3.right, 20f));
                 yield return Hold(1.2f);
             }
 
@@ -625,11 +633,18 @@ namespace WashYourHands.Prototype
             }
         }
 
-        private static IEnumerator WalkOff(Transform who, Vector3 direction, float seconds)
+        /// <summary>
+        /// She turns into <paramref name="direction"/> and keeps walking until she is out of every
+        /// shot (Khelda's playtest, 27 Nov 2026: she used to stop after a few steps and stand in
+        /// frame to the end of the cutscene). The cutscene's end puts her away; the walk stops
+        /// on its own after <paramref name="maxSeconds"/>, far down the street. Her WalkCycle steps.
+        /// </summary>
+        private static IEnumerator WalkOff(Transform who, Vector3 direction, float maxSeconds)
         {
-            who.rotation = Quaternion.LookRotation(direction);
-            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            Quaternion way = Quaternion.LookRotation(direction);
+            for (float t = 0f; t < maxSeconds && who.gameObject.activeInHierarchy; t += Time.deltaTime)
             {
+                who.rotation = Quaternion.RotateTowards(who.rotation, way, StreetWalk.TurnDegreesPerSecond * Time.deltaTime);
                 who.position += direction * (1.2f * Time.deltaTime);
                 yield return null;
             }

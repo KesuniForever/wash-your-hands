@@ -15,19 +15,19 @@ MonoBehaviour:
   active: 1
   postExposure:
     m_OverrideState: 0
-    m_Value: 0
+    m_Value: -0.25
   contrast:
     m_OverrideState: 1
-    m_Value: 30
+    m_Value: 24
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 0.84, g: 0.91, b: 1, a: 1}
+    m_Value: {r: 0.97, g: 1, b: 0.94, a: 1}
   hueShift:
     m_OverrideState: 0
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -50
+    m_Value: -32
 --- !u!114 &-7388965361537189062
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -43,10 +43,10 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: -24
+    m_Value: 4
   tint:
     m_OverrideState: 1
-    m_Value: 4
+    m_Value: -5
 --- !u!114 &-6806366124328173031
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -68,7 +68,7 @@ MonoBehaviour:
     m_Value: 0.9
   intensity:
     m_OverrideState: 1
-    m_Value: 0.25
+    m_Value: 0.3
   scatter:
     m_OverrideState: 1
     m_Value: 0.7
@@ -133,13 +133,13 @@ MonoBehaviour:
   active: 1
   shadows:
     m_OverrideState: 1
-    m_Value: {x: 0.86, y: 0.95, z: 1.16, w: -0.06}
+    m_Value: {x: 0.98, y: 1.02, z: 0.98, w: 0}
   midtones:
     m_OverrideState: 1
-    m_Value: {x: 0.96, y: 0.99, z: 1.05, w: 0}
+    m_Value: {x: 1, y: 1, z: 0.98, w: 0}
   highlights:
     m_OverrideState: 1
-    m_Value: {x: 1.02, y: 1, z: 0.97, w: 0}
+    m_Value: {x: 1, y: 1, z: 0.97, w: 0}
   shadowsStart:
     m_OverrideState: 0
     m_Value: 0
@@ -210,7 +210,7 @@ MonoBehaviour:
     m_Value: 4
   intensity:
     m_OverrideState: 1
-    m_Value: 0.55
+    m_Value: 0.2
   response:
     m_OverrideState: 1
     m_Value: 0.75
@@ -232,10 +232,10 @@ MonoBehaviour:
   active: 1
   lift:
     m_OverrideState: 1
-    m_Value: {x: 0.97, y: 1, z: 1.06, w: 0.015}
+    m_Value: {x: 1, y: 1.01, z: 0.99, w: 0.01}
   gamma:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: -0.06}
+    m_Value: {x: 1, y: 1, z: 1, w: 0.04}
   gain:
     m_OverrideState: 0
     m_Value: {x: 1, y: 1, z: 1, w: 0}
@@ -254,13 +254,13 @@ MonoBehaviour:
   active: 1
   color:
     m_OverrideState: 1
-    m_Value: {r: 0.01, g: 0.012, b: 0.02, a: 1}
+    m_Value: {r: 0.02, g: 0.02, b: 0.02, a: 1}
   center:
     m_OverrideState: 0
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.5
+    m_Value: 0.36
   smoothness:
     m_OverrideState: 1
     m_Value: 0.5

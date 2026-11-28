@@ -118,6 +118,7 @@ namespace WashYourHands.World
             _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             _playable = AnimationPlayableUtilities.PlayClip(_animator, take.Clip, out _graph);
             if (startSeconds > 0f) _playable.SetTime(Mathf.Min(startSeconds, take.Clip.length));
+            WalkCycle.RaiseOn(_animator);   // a walk fading out blends into the take
             Length = take.Clip.length;
             Current = take;
         }

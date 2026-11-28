@@ -50,6 +50,13 @@ namespace WashYourHands.Localization
         /// <summary>Switches between the two shipped languages.</summary>
         public void ToggleLanguage() => Language = Language == "id" ? "en" : "id";
 
+        /// <summary>
+        /// Drops the parsed table so the next lookup re-reads the CSV; the language stays. The
+        /// editor calls it when a CSV is reimported (Assets/Editor/LocalizerReimport.cs), because
+        /// the table otherwise lives until the next domain reload and shows the old text.
+        /// </summary>
+        public void ReloadTable() => _table = null;
+
         private StringTable Table
         {
             get

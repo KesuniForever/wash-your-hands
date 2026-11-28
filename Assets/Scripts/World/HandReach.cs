@@ -24,9 +24,20 @@ namespace WashYourHands.World
         [SerializeField, Tooltip("Degrees each finger joint bends at Curl 1: knuckle (x), middle (y), tip (z).")]
         private Vector3 _fullCurl = new Vector3(55f, 80f, 45f);
 
+        [Header("Rest hands (takes without hand capture)")]
+        [SerializeField, Range(0f, 1f), Tooltip("Curl the four fingers keep while no goal holds the hand; 0 leaves the take's own " +
+                                                "fingers. Takes recorded without hand capture hold the fingers bent backwards " +
+                                                "(Gerald's hands, Khelda 27 Nov, #4).")]
+        private float _restCurl;
+
+        [SerializeField, Tooltip("Puts both thumbs in the rig's rest pose every frame; those same takes twist them into the palm.")]
+        private bool _restThumbs;
+
         private Hand _left;
         private Hand _right;
         private bool _snap;
+        private Transform[] _thumbBones;
+        private Quaternion[] _thumbRest;
 
         /// <summary>The goal the left hand holds now (null: the take's own hand).</summary>
         public HandGoal LeftGoal => _left != null ? _left.Goal : null;
@@ -102,8 +113,44 @@ namespace WashYourHands.World
             if (!Ready()) return;
             bool snap = _snap;
             _snap = false;
+
+            // The rest hand first; a goal then eases from it as it would from the take's hand.
+            if (_restThumbs) RestThumbs();
+            if (_restCurl > 0f)
+            {
+                Bend(_left, _restCurl, 1f);
+                Bend(_right, _restCurl, 1f);
+            }
+
             Step(_left, snap);
             Step(_right, snap);
+        }
+
+        /// <summary>Sets each thumb joint to its local rotation in the rig's own rest pose (the Avatar's skeleton).</summary>
+        private void RestThumbs()
+        {
+            if (_thumbBones == null)
+            {
+                var rest = new System.Collections.Generic.Dictionary<string, Quaternion>();
+                foreach (SkeletonBone bone in _animator.avatar.humanDescription.skeleton) rest[bone.name] = bone.rotation;
+                HumanBodyBones[] ids =
+                {
+                    HumanBodyBones.LeftThumbProximal, HumanBodyBones.LeftThumbIntermediate, HumanBodyBones.LeftThumbDistal,
+                    HumanBodyBones.RightThumbProximal, HumanBodyBones.RightThumbIntermediate, HumanBodyBones.RightThumbDistal,
+                };
+                _thumbBones = new Transform[ids.Length];
+                _thumbRest = new Quaternion[ids.Length];
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    Transform t = _animator.GetBoneTransform(ids[i]);
+                    if (t != null && rest.TryGetValue(t.name, out Quaternion r)) { _thumbBones[i] = t; _thumbRest[i] = r; }
+                }
+            }
+
+            for (int i = 0; i < _thumbBones.Length; i++)
+            {
+                if (_thumbBones[i] != null) _thumbBones[i].localRotation = _thumbRest[i];
+            }
         }
 
         private void Step(Hand hand, bool snap)

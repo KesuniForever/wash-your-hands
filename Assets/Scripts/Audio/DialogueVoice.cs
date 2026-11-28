@@ -79,7 +79,7 @@ namespace WashYourHands.Audio
             foreach (Line l in Lines)
             {
                 if (l.Speaker != speakerKey || !Mathf.Approximately(l.Since, since)) continue;
-                int n = Mathf.Min(Visible(l, c.Voice), text.Length);
+                int n = Mathf.Min(Mathf.Max(l.Typed, Visible(l, c.Voice)), text.Length);
                 return n >= text.Length ? text : text.Substring(0, n);
             }
 
@@ -129,6 +129,26 @@ namespace WashYourHands.Audio
             if (t.EndsWith("?", StringComparison.Ordinal)) return 1;
             if (t.EndsWith("!", StringComparison.Ordinal) || letters <= shortLineLetters) return 2;
             return 0;
+        }
+
+        /// <summary>
+        /// Shows every line still typing in full at once, silently (Khelda's playtest, 27 Nov 2026:
+        /// a click lets the player read ahead). Only the typing ends: each subtitle still stays up
+        /// for its own time and the next line still waits for its cue, so nothing runs ahead of the
+        /// bodies on screen. Returns true when a line was still typing.
+        /// </summary>
+        public static bool CompleteTyping()
+        {
+            bool any = false;
+            foreach (Line l in Lines)
+            {
+                if (l.Typed >= l.Text.Length) continue;
+                l.Typed = l.Text.Length;
+                l.HmPending = false;
+                any = true;
+            }
+
+            return any;
         }
 
         /// <summary>Drops every line (a new scene).</summary>

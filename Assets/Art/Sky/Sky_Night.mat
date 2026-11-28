@@ -34,16 +34,41 @@ Material:
     - _GlowAzimuth: 0
     - _GlowHeight: 0.015
     - _GlowSpread: 0.55
-    - _GlowStrength: 0.22
+    - _GlowStrength: 0.06
     - _GlowWidth: 0.06
     - _GroundBlend: 14
     - _HorizonHeight: 0
+    - _MoonAzimuth: 108
+    - _MoonElevation: 15
+    - _MoonHalo: 0.35
+    - _MoonHaloSize: 7
+    - _MoonLitSide: 60
+    - _MoonMaria: 0.35
+    - _MoonPhase: 0.2
+    - _MoonSize: 1.6
+    - _MoonStrength: 1.3
+    - _PalmChance: 0.18
     - _SkyCurve: 0.55
+    - _StarDensity: 0.05
+    - _StarFadeHigh: 0.45
+    - _StarFadeLow: 0.08
+    - _StarSize: 0.09
+    - _StarStrength: 1.2
+    - _StarTwinkle: 0.3
+    - _TreeFogFar: 0.65
+    - _TreeFogNear: 0.4
+    - _TreeHeight: 5
+    - _TreeSeed: 7
+    - _TreeStrength: 1
     m_Colors:
-    - _CloudColor: {r: 0.11764706, g: 0.16470589, b: 0.23921569, a: 1}
+    - _CloudColor: {r: 0.16, g: 0.17, b: 0.16, a: 1}
     - _GlowColor: {r: 0.92941177, g: 0.69411767, b: 0.36078432, a: 1}
-    - _GroundColor: {r: 0.043137256, g: 0.05882353, b: 0.09019608, a: 1}
-    - _HorizonColor: {r: 0.24313726, g: 0.3372549, b: 0.4509804, a: 1}
-    - _ZenithColor: {r: 0.039215688, g: 0.07058824, b: 0.13333334, a: 1}
+    - _GroundColor: {r: 0.08, g: 0.085, b: 0.08, a: 1}
+    - _HorizonColor: {r: 0.34, g: 0.35, b: 0.33, a: 1}
+    - _MoonColor: {r: 0.8399999, g: 0.85, b: 0.8, a: 1}
+    - _MoonHaloColor: {r: 0.55, g: 0.57, b: 0.52, a: 1}
+    - _StarColor: {r: 0.85, g: 0.88, b: 0.9, a: 1}
+    - _TreeColor: {r: 0.044999972, g: 0.049999982, b: 0.044999972, a: 1}
+    - _ZenithColor: {r: 0.06, g: 0.065, b: 0.06, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

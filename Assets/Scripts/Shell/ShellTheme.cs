@@ -21,6 +21,14 @@ namespace WashYourHands.Shell
         [field: SerializeField, Tooltip("SemiBold face. Null = Font drawn as Bold.")]
         public Font SemiBoldFont { get; private set; }
 
+        /// <summary>
+        /// The game's display face: the title "WASH YOUR HANDS" and the big word on every shift card
+        /// (Cormorant Garamond SemiBold; Khelda, 27 Nov 2026: the cards looked "too AI"; the brief was a
+        /// film-poster composition). Null = <see cref="SemiBoldFont"/>.
+        /// </summary>
+        [field: SerializeField, Tooltip("Title and shift-card display face. Null = SemiBold face.")]
+        public Font DisplayFont { get; private set; }
+
         /// <summary>Screen background, #111111.</summary>
         [field: SerializeField] public Color Background { get; private set; } = new Color32(0x11, 0x11, 0x11, 0xFF);
 

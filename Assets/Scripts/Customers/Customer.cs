@@ -72,6 +72,18 @@ namespace WashYourHands.Customers
         [SerializeField, Tooltip("Height above the customer's pivot that Bauica looks at (the face).")]
         private float _faceHeight = 0.65f;
 
+        [SerializeField, Min(0.05f), Tooltip("Seconds her view takes to turn to the owner and back when a line says she glances at him.")]
+        private float _glanceTurnSeconds = 0.55f;
+
+        [SerializeField, Min(0f), Tooltip("Seconds her eyes rest on the owner.")]
+        private float _glanceHoldSeconds = 0.8f;
+
+        [SerializeField, Range(0f, 10f), Tooltip("Degrees of her small head shake after the glance.")]
+        private float _shakeDegrees = 3.5f;
+
+        [SerializeField, Min(0.1f), Tooltip("Seconds of her small head shake.")]
+        private float _shakeSeconds = 0.8f;
+
         [Header("Served take (optional, mocap, 26 Nov 2026)")]
         [SerializeField, Tooltip("This customer's body (Model_<Who> under this object). Empty: the served lines follow reading time.")]
         private MocapActor _body;
@@ -202,7 +214,7 @@ namespace WashYourHands.Customers
             {
                 // The owner is watching: nothing can be handed over, only refused.
                 if (_carrier != null && !_carrier.HandsEmpty) _ui.Say("speaker.bauica_thought", "thought.owner_watching");
-                _ui.ShowChoices(_data.Greet, new List<(string, Action)> { (_data.RefusalChoiceKey, Refuse) });
+                _ui.ShowChoices(_data.Greet, new List<(string, Action)> { (_data.RefusalChoiceKey, Refuse) }, _data.SpeakerKey);
                 return;
             }
 
@@ -211,7 +223,7 @@ namespace WashYourHands.Customers
             if (!string.IsNullOrEmpty(_data.PrescriptionKey)) choices.Add(("choice.read_prescription", ReadPrescription));
             if (!mustReadFirst && !string.IsNullOrEmpty(_data.StallChoiceKey)) choices.Add((_data.StallChoiceKey, Stall));
             choices.Add(("choice.leave_be", null));
-            _ui.ShowChoices(_data.Greet, choices);
+            _ui.ShowChoices(_data.Greet, choices, _data.SpeakerKey);
         }
 
         private void ReadPrescription()
@@ -230,7 +242,7 @@ namespace WashYourHands.Customers
             if (_resolved || _talking) return;
             List<(string, Action)> choices = HandOverChoices();
             if (!string.IsNullOrEmpty(_data.StallChoiceKey)) choices.Add((_data.StallChoiceKey, Stall));
-            if (choices.Count > 0) _ui.ShowChoices(_data.Greet, choices);
+            if (choices.Count > 0) _ui.ShowChoices(_data.Greet, choices, _data.SpeakerKey);
         }
 
         /// <summary>One "Hand over ..." choice per carried item.</summary>
@@ -465,17 +477,20 @@ namespace WashYourHands.Customers
             foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;
             Vector3 direction = new Vector3(_leaveDirection.x, 0f, _leaveDirection.z).normalized;
             if (direction.sqrMagnitude < 0.01f) yield break;
-            transform.rotation = Quaternion.LookRotation(direction);
+            Quaternion way = Quaternion.LookRotation(direction);
 
             float baseY = transform.position.y;
             float walked = 0f;
             float unseenFor = 0f;
             while (walked < _leaveMaxDistance)
             {
+                // Turns into the way as she sets off, not in one frame; no bob: the body's
+                // WalkCycle takes the steps (Khelda #5, 27 Nov 2026).
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, way, StreetWalk.TurnDegreesPerSecond * Time.deltaTime);
                 float step = _leaveSpeed * Time.deltaTime;
                 walked += step;
                 Vector3 position = transform.position + direction * step;
-                position.y = baseY + Mathf.Abs(Mathf.Sin(walked * 4f)) * 0.03f;
+                position.y = baseY;
                 transform.position = position;
 
                 unseenFor = StreetWalk.Seen(transform.position, _viewer) ? 0f : unseenFor + Time.deltaTime;
@@ -492,19 +507,51 @@ namespace WashYourHands.Customers
         {
             HoldPlayer();
             _talking = true;
-            var said = new List<(string, string)>();
             if (lines != null && lines.Length > 0)
             {
-                foreach (CustomerData.ScriptLine line in lines) said.Add((SpeakerOf(line.Who), line.TextKey));
+                var run = new List<(string, string)>();
+                foreach (CustomerData.ScriptLine line in lines)
+                {
+                    // A narration that says she glances somewhere turns her view there (Khelda, 27 Nov 2026).
+                    if (line.Look != CustomerData.Look.Customer)
+                    {
+                        yield return _ui.SayLines(run);
+                        run.Clear();
+                        if (_player != null && _player.isActiveAndEnabled) _player.StartCoroutine(GlanceAtOwnerThenShake());
+                    }
+
+                    run.Add((SpeakerOf(line.Who), line.TextKey));
+                }
+
+                yield return _ui.SayLines(run);
             }
             else if (!string.IsNullOrEmpty(fallbackKey))
             {
-                said.Add((_data.SpeakerKey, fallbackKey));
+                yield return _ui.SayLines(new[] { (_data.SpeakerKey, fallbackKey) });
             }
 
-            yield return _ui.SayLines(said);
             _talking = false;
             ReleasePlayer();
+        }
+
+        /// <summary>
+        /// Bauica's look for "You glance toward Gerald, then give the regular a small shake of the
+        /// head.": her view goes to the owner's face, holds, comes back to the customer, and shakes
+        /// a little. Without an owner in the shop she only shakes her head. Runs on the player.
+        /// </summary>
+        private IEnumerator GlanceAtOwnerThenShake()
+        {
+            OwnerNpc owner = FindFirstObjectByType<OwnerNpc>();
+            if (owner != null)
+            {
+                Animator body = owner.GetComponentInChildren<Animator>();
+                Transform head = body != null && body.isHuman ? body.GetBoneTransform(HumanBodyBones.Head) : null;
+                Vector3 face = head != null ? head.position : owner.transform.position + Vector3.up * 1.6f;
+                yield return _player.GlanceAt(face, _glanceTurnSeconds, _glanceHoldSeconds);
+                yield return _player.GlanceAt(transform.position + Vector3.up * _faceHeight, _glanceTurnSeconds, 0.15f);
+            }
+
+            yield return _player.ShakeHead(_shakeDegrees, _shakeSeconds);
         }
 
         private string SpeakerOf(CustomerData.Voice who)

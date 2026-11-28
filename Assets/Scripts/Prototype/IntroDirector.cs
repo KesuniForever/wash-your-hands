@@ -404,6 +404,7 @@ namespace WashYourHands.Prototype
         private float _dim;
         private bool _titleOn;
         private GUIStyle _titleStyle;
+        private int _titleBuiltForHeight = -1;
         private GUIStyle _taglineStyle;
         private GUIStyle _estStyle;
         private GUIStyle _osdStyle;
@@ -1790,9 +1791,18 @@ namespace WashYourHands.Prototype
         {
             GUI.color = _titleColor;
             string title = _localizer.Get("title.game").ToUpperInvariant();
+            // The game's display face, tracked like the shift cards (Khelda, 27 Nov 2026), kept inside 82 % of the width.
+            float track = 0.08f * _titleStyle.fontSize;
+            float width = WashYourHands.UI.TrackedText.Width(title, _titleStyle, track);
+            if (width > w * 0.82f)
+            {
+                _titleStyle.fontSize = Mathf.Max(24, Mathf.FloorToInt(_titleStyle.fontSize * w * 0.82f / width));
+                track = 0.08f * _titleStyle.fontSize;
+            }
+
             float titleH = _titleStyle.fontSize * 1.25f;
             float y = h * 0.5f - titleH * 0.75f;
-            GUI.Label(new Rect(0f, y, w, titleH), title, _titleStyle);
+            WashYourHands.UI.TrackedText.DrawCentred(w * 0.5f, y, titleH, title, _titleStyle, track);
             y += titleH;
             float tagH = _taglineStyle.fontSize * 1.6f;
             GUI.Label(new Rect(0f, y, w, tagH), Spaced(_localizer.Get("intro.title.tagline")), _taglineStyle);
@@ -1803,19 +1813,25 @@ namespace WashYourHands.Prototype
         private void BuildStyles()
         {
             int h = Screen.height;
-            if (_titleStyle == null || _titleStyle.fontSize != Mathf.RoundToInt(h * 0.13f))
+            if (_titleStyle == null || _titleBuiltForHeight != h)
             {
+                _titleBuiltForHeight = h;
+                // The title in the game's display face (ShellTheme.DisplayFont), the lines under it in the screen font.
+                WashYourHands.Shell.ShellTheme theme = WashYourHands.Shell.ShellGui.Theme;
+                Font display = theme.DisplayFont != null ? theme.DisplayFont : theme.SemiBoldFont;
                 _titleStyle = new GUIStyle(GUI.skin.label)
                 {
+                    font = display,
                     fontSize = Mathf.RoundToInt(h * 0.13f),
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
+                    fontStyle = display != null ? FontStyle.Normal : FontStyle.Bold,
+                    alignment = TextAnchor.MiddleLeft,
                     wordWrap = false,
                     clipping = TextClipping.Overflow,
+                    padding = new RectOffset(0, 0, 0, 0),
                 };
                 _titleStyle.normal.textColor = Color.white;
-                _taglineStyle = new GUIStyle(_titleStyle) { fontSize = Mathf.RoundToInt(h * 0.032f) };
-                _estStyle = new GUIStyle(_titleStyle) { fontSize = Mathf.RoundToInt(h * 0.022f), fontStyle = FontStyle.Normal };
+                _taglineStyle = new GUIStyle(_titleStyle) { font = theme.Font, fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(h * 0.032f) };
+                _estStyle = new GUIStyle(_taglineStyle) { fontSize = Mathf.RoundToInt(h * 0.022f) };
                 _osdStyle = new GUIStyle(GUI.skin.label)
                 {
                     fontSize = Mathf.Max(14, Mathf.RoundToInt(h * 0.03f)),

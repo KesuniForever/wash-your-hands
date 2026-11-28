@@ -105,13 +105,13 @@ MonoBehaviour:
   active: 1
   color:
     m_OverrideState: 1
-    m_Value: {r: 0.01, g: 0.012, b: 0.02, a: 1}
+    m_Value: {r: 0.02, g: 0.02, b: 0.02, a: 1}
   center:
     m_OverrideState: 0
     m_Value: {x: 0.5, y: 0.5}
   intensity:
     m_OverrideState: 1
-    m_Value: 0.42
+    m_Value: 0.3
   smoothness:
     m_OverrideState: 1
     m_Value: 0.5
@@ -154,13 +154,13 @@ MonoBehaviour:
   active: 1
   shadows:
     m_OverrideState: 1
-    m_Value: {x: 0.88, y: 0.96, z: 1.14, w: -0.04}
+    m_Value: {x: 0.98, y: 1.02, z: 0.98, w: 0}
   midtones:
     m_OverrideState: 1
-    m_Value: {x: 0.96, y: 0.99, z: 1.05, w: 0}
+    m_Value: {x: 1, y: 1, z: 0.98, w: 0}
   highlights:
     m_OverrideState: 1
-    m_Value: {x: 1.02, y: 1, z: 0.97, w: 0}
+    m_Value: {x: 1, y: 1, z: 0.97, w: 0}
   shadowsStart:
     m_OverrideState: 0
     m_Value: 0
@@ -188,10 +188,10 @@ MonoBehaviour:
   active: 1
   temperature:
     m_OverrideState: 1
-    m_Value: -22
+    m_Value: 4
   tint:
     m_OverrideState: 1
-    m_Value: 4
+    m_Value: -5
 --- !u!114 &4274519435375524105
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -210,16 +210,16 @@ MonoBehaviour:
     m_Value: -0.25
   contrast:
     m_OverrideState: 1
-    m_Value: 22
+    m_Value: 16
   colorFilter:
     m_OverrideState: 1
-    m_Value: {r: 0.86, g: 0.93, b: 1, a: 1}
+    m_Value: {r: 0.97, g: 1, b: 0.94, a: 1}
   hueShift:
     m_OverrideState: 0
     m_Value: 0
   saturation:
     m_OverrideState: 1
-    m_Value: -38
+    m_Value: -22
 --- !u!114 &5065145577041052813
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -238,7 +238,7 @@ MonoBehaviour:
     m_Value: 4
   intensity:
     m_OverrideState: 1
-    m_Value: 0.45
+    m_Value: 0.2
   response:
     m_OverrideState: 1
     m_Value: 0.75
@@ -260,10 +260,10 @@ MonoBehaviour:
   active: 1
   lift:
     m_OverrideState: 1
-    m_Value: {x: 0.97, y: 1, z: 1.06, w: 0.015}
+    m_Value: {x: 1, y: 1.01, z: 0.99, w: 0.01}
   gamma:
     m_OverrideState: 1
-    m_Value: {x: 1, y: 1, z: 1, w: -0.04}
+    m_Value: {x: 1, y: 1, z: 1, w: 0.04}
   gain:
     m_OverrideState: 0
     m_Value: {x: 1, y: 1, z: 1, w: 0}

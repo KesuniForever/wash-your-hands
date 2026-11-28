@@ -725,6 +725,7 @@ title.card.final_shift,SHIFT TERAKHIR,FINAL SHIFT
 title.card.morning,PAGI,MORNING
 title.card.bauica,Bauica,Bauica
 title.card.kate,Kate,Kate
+title.card.credit,SAHAJA 24-HOUR PHARMACY  ·  WASH YOUR HANDS,SAHAJA 24-HOUR PHARMACY  ·  WASH YOUR HANDS
 title.date.mon,"Senin, 9 Maret","Monday, 9 March"
 title.date.tue,"Selasa, 10 Maret","Tuesday, 10 March"
 title.date.tue_night,"Selasa, 10 Maret · Malam","Tuesday, 10 March · Night"
@@ -886,13 +887,15 @@ Lia — producer, marketing
 Double Y Interactive"
 credits.fonts.title,Font,Fonts
 credits.fonts.body,"Atkinson Hyperlegible Next oleh Braille Institute
+Cormorant Garamond oleh Christian Thalmann (Cormorant Project)
 SIL Open Font License 1.1","Atkinson Hyperlegible Next by Braille Institute
+Cormorant Garamond by Christian Thalmann (Cormorant Project)
 SIL Open Font License 1.1"
 credits.characters.title,Karakter dan animasi,Characters and animation
 credits.characters.body,"Model karakter: Tripo AI
-Rig dan animasi: Mixamo (Adobe)
+Rig dan animasi, termasuk animasi jalan dan diam: Mixamo (Adobe)
 Motion capture: diperankan tim, diolah dengan alat riset (daftar di log lisensi)","Character models: Tripo AI
-Rigging and animation: Mixamo (Adobe)
+Rigging and animation, including walk and idle animations: Mixamo (Adobe)
 Motion capture: performed by the team, processed with research tools (see the licence log)"
 credits.audio.title,Audio,Audio
 credits.audio.body,Semua suara disintesis secara prosedural oleh Double Y Interactive.,All sound synthesized procedurally by Double Y Interactive.
@@ -907,10 +910,12 @@ credits.assets.title,Aset 3D,3D assets
 credits.assets.body,"""Computer Keyboard A01"" and ""Computer Desktop Tower A01"" by NVIDIA, NVIDIA SimReady Assets
 (huggingface.co/datasets/nvidia/simready-assets), CC BY 4.0.
 Modified: decimated, rescaled, repainted.
-Textures and props from Poly Haven and ambientCG (CC0).","""Computer Keyboard A01"" and ""Computer Desktop Tower A01"" by NVIDIA, NVIDIA SimReady Assets
+Textures and props from Poly Haven and ambientCG (CC0).
+Two bag props: generated with Tripo AI, cleaned up in Blender.","""Computer Keyboard A01"" and ""Computer Desktop Tower A01"" by NVIDIA, NVIDIA SimReady Assets
 (huggingface.co/datasets/nvidia/simready-assets), CC BY 4.0.
 Modified: decimated, rescaled, repainted.
-Textures and props from Poly Haven and ambientCG (CC0)."
+Textures and props from Poly Haven and ambientCG (CC0).
+Two bag props: generated with Tripo AI, cleaned up in Blender."
 caption.bell,[Bel konter berbunyi],[Counter bell rings]
 caption.bell_twice,[Bel konter berbunyi dua kali],[Counter bell rings twice]
 caption.phone,[HP bergetar],[Phone buzzes]

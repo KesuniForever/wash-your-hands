@@ -19,6 +19,13 @@ namespace WashYourHands.World
         private bool _available;
         [SerializeField, Tooltip("Stays usable after a click (a director turns it off), instead of once per call.")]
         private bool _stayAvailable;
+        [SerializeField, Tooltip("Aimable only while available: otherwise it sits on Ignore Raycast so the crosshair " +
+                                 "reaches what is inside or behind it (Bauica's bag over her Night 1 stock).")]
+        private bool _aimableOnlyWhileAvailable;
+
+        // Unity's built-in layers; the player's aim probe skips Ignore Raycast.
+        private const int DefaultLayer = 0;
+        private const int IgnoreRaycastLayer = 2;
 
         /// <summary>Raised when the player clicks while talking is possible.</summary>
         public event Action Talked;
@@ -27,7 +34,11 @@ namespace WashYourHands.World
         public bool Available
         {
             get => _available;
-            set => _available = value;
+            set
+            {
+                _available = value;
+                ApplyAimable();
+            }
         }
 
         /// <summary>Keeps it usable after a click (the director decides when it stops).</summary>
@@ -48,8 +59,19 @@ namespace WashYourHands.World
         public void Interact(GameObject interactor)
         {
             if (!_available) return;
-            if (!_stayAvailable) _available = false;
+            if (!_stayAvailable) Available = false;
             Talked?.Invoke();
+        }
+
+        private void Awake() => ApplyAimable();
+
+        // The bag's collider sat on Ignore Raycast for good, so a real click never reached it on
+        // the last night (Khelda playtest 27 Nov, #11). Now it is aimable exactly while usable.
+        private void ApplyAimable()
+        {
+            if (!_aimableOnlyWhileAvailable) return;
+            int layer = _available ? DefaultLayer : IgnoreRaycastLayer;
+            if (gameObject.layer != layer) gameObject.layer = layer;
         }
     }
 }

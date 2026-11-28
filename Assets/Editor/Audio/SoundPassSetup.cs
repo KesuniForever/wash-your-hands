@@ -216,10 +216,11 @@ namespace WashYourHands.EditorTools
             yield return E("cin_motorbike_onboard", amb, -18f, new[] { "cin_motorbike_onboard_loop" }, loop: true);
             yield return E("amb_cctv_hiss", amb, -18f, new[] { "amb_cctv_hiss_loop" }, loop: true);
 
-            yield return E("mus_menu_loop", mus, -10f, loop: true, ignorePause: true);
+            yield return E("mus_menu_loop", mus, -10f, clips: new[] { "mus_menu_loop_v2" }, loop: true, ignorePause: true); // v2 (R-M1b): Khelda 27 Nov, R-M1 read as the fan
             yield return E("mus_cutscene_bed", mus, -8f, loop: true);
             yield return E("mus_title_dung_1", mus, 0f);
             yield return E("mus_title_dung_2", mus, 0f);
+            yield return E("mus_card_deng", mus, 0f); // R-M3b: the shift card's deng (Khelda, 27 Nov 2026)
             yield return E("stg_delete_cut", mus, 0f);
         }
 

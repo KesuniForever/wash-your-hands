@@ -54,13 +54,13 @@ namespace WashYourHands.World
 
         /// <summary>
         /// Walks <paramref name="who"/> in a straight line to <paramref name="target"/> on the
-        /// ground plane at height <paramref name="baseY"/>, turning on the way and with a light step.
+        /// ground plane at height <paramref name="baseY"/>, turning on the way. The steps are the
+        /// body's <see cref="WalkCycle"/>, which sees it move.
         /// </summary>
         public static IEnumerator WalkTo(Transform who, Vector3 target, float speed, float baseY)
         {
             Vector3 goal = new Vector3(target.x, baseY, target.z);
             Vector3 flat = new Vector3(who.position.x, baseY, who.position.z);
-            float walked = 0f;
             while ((goal - flat).sqrMagnitude > 0.0001f)
             {
                 Vector3 direction = goal - flat;
@@ -69,8 +69,8 @@ namespace WashYourHands.World
 
                 float step = Mathf.Max(0.01f, speed) * Time.deltaTime;
                 flat = Vector3.MoveTowards(flat, goal, step);
-                walked += step;
-                who.position = flat + Vector3.up * (Mathf.Abs(Mathf.Sin(walked * 4f)) * 0.03f);
+                // No bob: the body's WalkCycle takes the steps (Khelda #5, 27 Nov 2026: "jangan ada yang jumping").
+                who.position = flat;
                 yield return null;
             }
 

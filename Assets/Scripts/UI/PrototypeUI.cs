@@ -128,10 +128,14 @@ namespace WashYourHands.UI
         private GUIStyle _cardTitleStyle;
         private GUIStyle _cardDateStyle;
         private GUIStyle _cardNameStyle;
+        private GUIStyle _cardBigStyle;
+        private GUIStyle _cardSmallStyle;
         private string _objectiveKey;
 
         private Panel _panel;
         private string _choicesTitleKey;
+        private string _choicesSpeakerKey;
+        private GUIStyle _choicesTitleStyle;
         private readonly List<(string label, Action action)> _choices = new List<(string, Action)>();
         private string _paperText;
         private readonly List<(string label, Action action)> _paperChoices = new List<(string, Action)>();
@@ -185,7 +189,8 @@ namespace WashYourHands.UI
         private float _padlockWrongUntil;
 
         // Quick-time event: press the shown keys in order, each in time.
-        private static readonly Key[] QteKeys = { Key.W, Key.A, Key.S, Key.D };
+        /// <summary>The keys a quick-time event can ask for (Khelda, 27 Nov 2026: Q W E A S D, so a typo fails it).</summary>
+        public static readonly Key[] QteKeys = { Key.Q, Key.W, Key.E, Key.A, Key.S, Key.D };
         private string _qteTitleKey;
         private Key[] _qteSequence = new Key[0];
         private int _qteIndex;
@@ -317,7 +322,14 @@ namespace WashYourHands.UI
             ShowTitle(labelKey, seconds);
             _titleNameKey = nameKey;
             _titleDateKey = dateKey;
+            PlayCardDeng();
         }
+
+        /// <summary>
+        /// One low struck "deng" as a shift card's words appear (Khelda, 27 Nov 2026: "bunyi dengg gede
+        /// kyk cinematic ... tp jangan terlalu dramatis"); softer than the title's dung (sfx-spec R-M3b).
+        /// </summary>
+        private static void PlayCardDeng() => WashYourHands.Audio.GameSfx.Play("mus_card_deng");
 
         /// <summary>Text colour of Bauica's opening monologue (warm).</summary>
         public static readonly Color BauicaVoice = new Color(1f, 0.86f, 0.5f);
@@ -329,6 +341,14 @@ namespace WashYourHands.UI
 
         /// <summary>True while an opening monologue or its title card covers the screen.</summary>
         public bool MonologueActive => _monoActive;
+
+        /// <summary>
+        /// True while a part opens on black: a title that stays black (the opening disclaimer) or an
+        /// opening monologue. Khelda's playtest, 27 Nov 2026: the wall fan droned over the disclaimer;
+        /// <see cref="CutsceneAmbience"/> treats this black as a cutscene, so music plays instead.
+        /// </summary>
+        public bool OpeningBlack =>
+            _monoActive || (_titleStaysBlack && !string.IsNullOrEmpty(_titleKey) && Time.time < _titleUntil + TitleBlackGrace);
 
         /// <summary>
         /// The opening of a part (Khelda, 11 Nov 2026): a black screen, the played character
@@ -389,7 +409,7 @@ namespace WashYourHands.UI
             if (!string.IsNullOrEmpty(introTitleKey))
             {
                 // The game title on its own, faded out again before the shift card.
-                _cardTitle = Spaced(_localizer.Get(introTitleKey));
+                _cardTitle = _localizer.Get(introTitleKey);
                 for (float t = 0f; t < 0.7f; t += ShellPause.UnscaledDelta)
                 {
                     _cardAlpha = t / 0.7f;
@@ -411,10 +431,10 @@ namespace WashYourHands.UI
             bool card = !string.IsNullOrEmpty(titleKey) || !string.IsNullOrEmpty(dateKey);
             if (card)
             {
-                _cardTitle = string.IsNullOrEmpty(titleKey) ? null : Spaced(_localizer.Get(titleKey));
+                _cardTitle = string.IsNullOrEmpty(titleKey) ? null : _localizer.Get(titleKey);
                 _cardName = string.IsNullOrEmpty(nameKey) ? null : _localizer.Get(nameKey);
-                string date = string.IsNullOrEmpty(dateKey) ? null : _localizer.Get(dateKey);
-                _cardDate = date == null ? null : (_cardName != null ? date : Spaced(date));
+                _cardDate = string.IsNullOrEmpty(dateKey) ? null : _localizer.Get(dateKey);
+                PlayCardDeng();
                 for (float t = 0f; t < 0.7f; t += ShellPause.UnscaledDelta)
                 {
                     _cardAlpha = t / 0.7f;
@@ -460,19 +480,6 @@ namespace WashYourHands.UI
             return clicked;
         }
 
-        /// <summary>"Wash Your Hands" → "W A S H   Y O U R   H A N D S" (the cinematic title look).</summary>
-        private static string Spaced(string text)
-        {
-            var sb = new System.Text.StringBuilder();
-            foreach (char c in text.ToUpperInvariant())
-            {
-                if (sb.Length > 0) sb.Append(' ');
-                sb.Append(c == ' ' ? ' ' : c);
-            }
-
-            return sb.ToString();
-        }
-
         private void EnsureCardStyles()
         {
             if (_monoStyle != null) return;
@@ -480,38 +487,95 @@ namespace WashYourHands.UI
             _cardTitleStyle = new GUIStyle(_subtitleStyle) { fontSize = 30, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
             _cardDateStyle = new GUIStyle(_subtitleStyle) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
             _cardNameStyle = new GUIStyle(_subtitleStyle) { fontSize = 36, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
+
+            // The poster card's faces: the display serif for the big word, the screen font for the small tracked lines.
+            ShellTheme theme = ShellGui.Theme;
+            Font display = theme.DisplayFont != null ? theme.DisplayFont : theme.SemiBoldFont;
+            _cardBigStyle = new GUIStyle(GUI.skin.label)
+            {
+                font = display, fontStyle = display != null ? FontStyle.Normal : FontStyle.Bold, alignment = TextAnchor.MiddleLeft,
+                wordWrap = false, richText = false, clipping = TextClipping.Overflow, padding = new RectOffset(0, 0, 0, 0),
+            };
+            _cardSmallStyle = new GUIStyle(_cardBigStyle) { font = theme.Font, fontStyle = FontStyle.Normal };
+            foreach (GUIStyle s in new[] { _cardBigStyle, _cardSmallStyle })
+            {
+                s.normal.textColor = Color.white;
+                s.hover.textColor = Color.white;
+            }
         }
 
         /// <summary>
-        /// The shift card's three lines, centred: a small spaced label, the played character's
-        /// name, then the date. Any line may be null. Uses the current GUI.color alpha.
+        /// The shift card as a film-poster title (Khelda, 27 Nov 2026: the old three small lines
+        /// looked "too AI"): a small tracked label in capitals, the big word in the display face
+        /// (<see cref="ShellTheme.DisplayFont"/>, Cormorant Garamond SemiBold) across most of the
+        /// screen, a thin rule, the date in small tracked capitals, and the shop's name as a credit
+        /// line at the bottom. Any of label, big and date may be null. Sizes follow the 1080p
+        /// reference; the small lines stay at the 28 px floor (art bible §7). Uses GUI.color alpha.
         /// </summary>
-        private void DrawShiftCard(float w, float h, string label, string name, string date)
+        private void DrawShiftCard(float w, float h, string label, string big, string date)
         {
             EnsureCardStyles();
-            float mid = h * 0.5f;
-            bool hasName = name != null;
+            float s = h / 1080f;
+            float alpha = GUI.color.a;
+            Color text = ShellGui.Theme.Text;
+
+            // The big word: 200 px at 1080p, smaller when a long word (the game title) would pass 80 % of the width.
+            string bigText = big == null ? null : big.ToUpperInvariant();
+            int bigPx = Mathf.RoundToInt(200f * s);
+            _cardBigStyle.fontSize = bigPx;
+            float bigTrack = 0.12f * bigPx;
+            if (bigText != null)
+            {
+                float width = TrackedText.Width(bigText, _cardBigStyle, bigTrack);
+                if (width > w * 0.8f)
+                {
+                    bigPx = Mathf.Max(24, Mathf.FloorToInt(bigPx * w * 0.8f / width));
+                    _cardBigStyle.fontSize = bigPx;
+                    bigTrack = 0.12f * bigPx;
+                }
+            }
+
+            int smallPx = Mathf.Max(19, Mathf.RoundToInt(30f * s));
+            _cardSmallStyle.fontSize = smallPx;
+            float smallTrack = 0.5f * smallPx;
+            float bigH = bigPx * 1.05f;
+            float centre = w * 0.5f;
+            float bigTop = h * 0.47f - bigH * 0.5f;
+
             if (label != null)
             {
-                _cardDateStyle.normal.textColor = new Color(0.56f, 0.83f, 0.8f);
-                _cardDateStyle.fontSize = 14;
-                GUI.Label(new Rect(0f, mid - (hasName ? 64f : 30f), w, 24f), label, _cardDateStyle);
+                GUI.color = new Color(0.73f, 0.71f, 0.67f, alpha);
+                TrackedText.DrawCentred(centre, bigTop - smallPx * 2.0f, smallPx * 1.4f, label.ToUpperInvariant(), _cardSmallStyle, smallTrack);
             }
 
-            if (hasName)
+            if (bigText != null)
             {
-                _cardNameStyle.normal.textColor = new Color(0.95f, 0.95f, 0.92f);
-                GUI.Label(new Rect(0f, mid - 36f, w, 50f), name, _cardNameStyle);
+                GUI.color = new Color(text.r, text.g, text.b, alpha);
+                TrackedText.DrawCentred(centre, bigTop, bigH, bigText, _cardBigStyle, bigTrack);
             }
 
+            float y = bigTop + bigH + 18f * s;
             if (date != null)
             {
-                _cardDateStyle.normal.textColor = new Color(0.66f, 0.66f, 0.64f);
-                _cardDateStyle.fontSize = 16;
-                GUI.Label(new Rect(0f, mid + (hasName ? 18f : -4f), w, 26f), date, _cardDateStyle);
+                GUI.color = new Color(text.r, text.g, text.b, alpha * 0.25f);
+                float ruleW = w * 0.28f;
+                GUI.DrawTexture(new Rect(centre - ruleW * 0.5f, y, ruleW, Mathf.Max(1f, 2f * s)), Texture2D.whiteTexture);
+                y += 26f * s;
+                GUI.color = new Color(0.62f, 0.6f, 0.57f, alpha);
+                TrackedText.DrawCentred(centre, y, smallPx * 1.4f, date.ToUpperInvariant().Replace(", ", " · "), _cardSmallStyle, smallTrack);
             }
 
-            _cardDateStyle.fontSize = 15;
+            // The credit line, as on a poster: the shop and the game (not under the game title alone).
+            if (label == null && date == null)
+            {
+                GUI.color = new Color(1f, 1f, 1f, alpha);
+                return;
+            }
+
+            GUI.color = new Color(text.r, text.g, text.b, alpha * 0.5f);
+            _cardSmallStyle.fontSize = Mathf.Max(19, Mathf.RoundToInt(28f * s));
+            TrackedText.DrawCentred(centre, h - 92f * s, smallPx * 1.4f, _localizer.Get("title.card.credit").ToUpperInvariant(), _cardSmallStyle, 0.35f * _cardSmallStyle.fontSize);
+            GUI.color = new Color(1f, 1f, 1f, alpha);
         }
 
         private void DrawMonologue(float w, float h)
@@ -538,28 +602,12 @@ namespace WashYourHands.UI
                 }
             }
 
-            if (_cardAlpha > 0f && _cardName != null)
+            if (_cardAlpha > 0f)
             {
+                // A shift card puts the name big; a card without a name (the game title) puts its title big.
                 GUI.color = new Color(1f, 1f, 1f, _cardAlpha);
-                DrawShiftCard(w, h, _cardTitle, _cardName, _cardDate);
-            }
-            else if (_cardAlpha > 0f)
-            {
-                GUI.color = new Color(1f, 1f, 1f, _cardAlpha);
-                bool both = _cardTitle != null && _cardDate != null;
-                if (_cardTitle != null)
-                {
-                    _cardTitleStyle.normal.textColor = new Color(0.93f, 0.93f, 0.9f);
-                    GUI.Label(new Rect(0f, h * 0.5f - (both ? 44f : 22f), w, 44f), _cardTitle, _cardTitleStyle);
-                }
-
-                if (_cardDate != null)
-                {
-                    _cardDateStyle.normal.textColor = both ? new Color(0.62f, 0.62f, 0.6f) : new Color(0.93f, 0.93f, 0.9f);
-                    _cardDateStyle.fontSize = both ? 15 : 22;
-                    GUI.Label(new Rect(0f, h * 0.5f + (both ? 10f : -15f), w, 30f), _cardDate, _cardDateStyle);
-                    _cardDateStyle.fontSize = 15;
-                }
+                if (_cardName != null) DrawShiftCard(w, h, _cardTitle, _cardName, _cardDate);
+                else DrawShiftCard(w, h, null, _cardTitle, _cardDate);
             }
 
             GUI.color = Color.white;
@@ -568,8 +616,10 @@ namespace WashYourHands.UI
         /// <summary>
         /// Opens a list of choices. Choosing one closes the panel, then runs its action. A label
         /// is a localization key, or text already localized (e.g. "Hand over Kloravin 500 mg").
+        /// When <paramref name="speakerKey"/> is set, the title is that person's line and their
+        /// name leads it, as in the subtitles ("Hannah: Hi…").
         /// </summary>
-        public void ShowChoices(string titleKey, IList<(string key, Action action)> choices)
+        public void ShowChoices(string titleKey, IList<(string key, Action action)> choices, string speakerKey = null)
         {
             // One option is not a choice: it is simply said, like any other line (Khelda, 7 Nov 2026).
             if (choices.Count == 1)
@@ -580,6 +630,7 @@ namespace WashYourHands.UI
 
             Open(Panel.Choices, null);
             _choicesTitleKey = titleKey;
+            _choicesSpeakerKey = speakerKey;
             _choices.Clear();
             _choices.AddRange(choices);
             _choicesTimerSeconds = 0f;
@@ -591,10 +642,11 @@ namespace WashYourHands.UI
         /// bar and a quickening heartbeat; the panel cannot be dismissed, and when time runs out
         /// it closes and <paramref name="onTimeout"/> runs.
         /// </summary>
-        public void ShowTimedChoices(string titleKey, IList<(string key, Action action)> choices, float seconds, Action onTimeout)
+        public void ShowTimedChoices(string titleKey, IList<(string key, Action action)> choices, float seconds, Action onTimeout, string speakerKey = null)
         {
             Open(Panel.Choices, null);
             _choicesTitleKey = titleKey;
+            _choicesSpeakerKey = speakerKey;
             _choices.Clear();
             _choices.AddRange(choices);
             _choicesTimerSeconds = seconds;
@@ -1066,6 +1118,10 @@ namespace WashYourHands.UI
 #endif
             // Tab, the WebGL lock watch, and the 500 ms timer hold after Resume (PrototypeUI.Pause.cs).
             PauseUpdate();
+            // Khelda's playtest, 27 Nov 2026: a click, Space or Enter shows the line being typed in
+            // full so the player can read ahead. It never moves the dialogue on: each line still
+            // waits for its own cue, in step with the bodies on screen.
+            if (!ShellPause.IsPaused && !ShellPause.ResumeHoldActive && SkipTypingPressed()) WashYourHands.Audio.DialogueVoice.CompleteTyping();
             if (_panel == Panel.Chat && _chatOptions.Count > 0 && _chatTimerSeconds > 0f && !ShellPause.IsPaused)
             {
                 float elapsed = Time.time - _chatTimerStarted;
@@ -1113,6 +1169,14 @@ namespace WashYourHands.UI
                 _stockFinishedRaised = true;
                 _stockOnFinished?.Invoke();
             }
+        }
+
+        /// <summary>True on the frame the player clicks, or presses Space or Enter.</summary>
+        private static bool SkipTypingPressed()
+        {
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame) return true;
+            Keyboard k = Keyboard.current;
+            return k != null && (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame);
         }
 
         /// <summary>One heartbeat when due; it quickens as <paramref name="urgency"/> goes from 0 to 1.</summary>
@@ -1203,7 +1267,8 @@ namespace WashYourHands.UI
             }
 
             // On the dark CCTV screen a thought must stay readable (e.g. "Don't delete it"): draw it on top.
-            bool subtitlesOnTop = _panel == Panel.Cctv;
+            // The phone too: its dark backing would hide a thought said while it is up (Khelda, 27 Nov 2026).
+            bool subtitlesOnTop = _panel == Panel.Cctv || _panel == Panel.Chat;
             if (!subtitlesOnTop) DrawSubtitles(w, h);
 
             if (!string.IsNullOrEmpty(_objectiveKey) && _panel == Panel.None && !_cinematic && _blackout < 0.5f)
@@ -1243,9 +1308,10 @@ namespace WashYourHands.UI
                 GUI.color = new Color(0f, 0f, 0f, _titleStaysBlack ? 1f : alpha);
                 GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
                 GUI.color = new Color(1f, 1f, 1f, alpha);
-                if (_titleDateKey != null)
-                    DrawShiftCard(w, h, Spaced(_localizer.Get(_titleKey)),
-                        _titleNameKey == null ? null : _localizer.Get(_titleNameKey), _localizer.Get(_titleDateKey));
+                if (_titleDateKey != null && _titleNameKey != null)
+                    DrawShiftCard(w, h, _localizer.Get(_titleKey), _localizer.Get(_titleNameKey), _localizer.Get(_titleDateKey));
+                else if (_titleDateKey != null)
+                    DrawShiftCard(w, h, null, _localizer.Get(_titleKey), _localizer.Get(_titleDateKey)); // nobody named: the label goes big
                 else
                     GUI.Label(new Rect(0f, 0f, w, h), _localizer.Get(_titleKey), _titleStyle);
                 GUI.color = Color.white;
@@ -1266,8 +1332,15 @@ namespace WashYourHands.UI
             // Heights follow the text, so a long line or a long English label is never cut.
             float panelWidth = Mathf.Min(640f, w * 0.8f);
             float buttonWidth = panelWidth - 32f;
-            var title = new GUIContent(_localizer.Get(_choicesTitleKey));
-            float titleHeight = _boxStyle.CalcHeight(title, panelWidth);
+
+            // The speaker's name leads their line, in the subtitles' name colour, so the player
+            // knows who is talking (Khelda, 27 Nov, #7). Bauica's own lines keep no name label.
+            _choicesTitleStyle ??= new GUIStyle(_boxStyle) { richText = true };
+            string titleText = _localizer.Get(_choicesTitleKey);
+            bool named = !string.IsNullOrEmpty(_choicesSpeakerKey) && _choicesSpeakerKey != _protagonistSpeaker && _choicesSpeakerKey != _protagonistThought;
+            if (named) titleText = "<color=#f2d9a6><b>" + _localizer.Get(_choicesSpeakerKey) + ":</b></color> " + titleText;
+            var title = new GUIContent(titleText);
+            float titleHeight = _choicesTitleStyle.CalcHeight(title, panelWidth);
             var labels = new string[_choices.Count];
             var heights = new float[_choices.Count];
             float buttonsHeight = 0f;
@@ -1283,7 +1356,12 @@ namespace WashYourHands.UI
             var rect = new Rect((w - panelWidth) * 0.5f, Mathf.Min(h * 0.45f, h - height - 50f), panelWidth, height);
             if (!timed && ClickedOutside(rect)) { ClosePanel(); return; }
 
-            GUI.Box(rect, title, _boxStyle);
+            // A dark backing under the skin's see-through box, so wall posters behind it do not
+            // show through the line (27 Nov, found while checking #7).
+            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            GUI.Box(rect, title, _choicesTitleStyle);
             float y = rect.y + titleHeight;
             if (timed)
             {
@@ -1553,8 +1631,7 @@ namespace WashYourHands.UI
                 // The list stays visible, greyed and not clickable, under the recorder's question.
                 if (_cctvRec != null)
                 {
-                    GUI.enabled = false;
-                    DrawCctvRecordings(rect);
+                    DrawCctvRecordings(rect, false);
                     GUI.enabled = true;
                     GUI.color = new Color(0f, 0f, 0f, 0.55f);
                     GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
@@ -1595,7 +1672,9 @@ namespace WashYourHands.UI
         }
 
         /// <summary>The recorder's footage: tick clips, click one to see what it shows, delete the ticked ones.</summary>
-        private void DrawCctvRecordings(Rect rect)
+        /// <param name="rect">Where the recorder's screen sits.</param>
+        /// <param name="interactive">False under the "Delete N recordings?" question: drawn, but nothing reacts.</param>
+        private void DrawCctvRecordings(Rect rect, bool interactive = true)
         {
             var mono = new GUIStyle(_bubbleStyle) { fontSize = 16 };
             mono.normal.textColor = new Color(0.75f, 0.9f, 0.78f);
@@ -1609,7 +1688,12 @@ namespace WashYourHands.UI
             float listW = rect.width * 0.56f;
             float sideX = rect.x + listW + pad;
             float sideW = rect.xMax - sideX - pad;
-            GUI.Label(new Rect(rect.x + pad, rect.y + 8f, listW, 26f), _localizer.Get("cctv.del.title"), mono);
+
+            // Headers: no top/bottom padding and a measured height. The bubble style's 8 px padding
+            // left too little room in a 26 px rect, which cut the text in half (Khelda, 27 Nov, #3).
+            var head = new GUIStyle(mono) { wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(10, 10, 0, 0) };
+            float headH = head.CalcHeight(new GUIContent("CCTV"), listW);
+            GUI.Label(new Rect(rect.x + pad, rect.y + 10f, listW, headH), _localizer.Get("cctv.del.title"), head);
 
             float y = rect.y + 42f;
             bool busy = _cctvRec.Busy;
@@ -1619,16 +1703,19 @@ namespace WashYourHands.UI
                 string label = clip.Deleted
                     ? "[–]  " + _localizer.Get(clip.LabelKey) + "  " + _localizer.Get("ui.cctv.deleted")
                     : (clip.Ticked ? "[x]  " : "[  ]  ") + _localizer.Get(clip.LabelKey);
-                GUI.enabled = !clip.Deleted && !busy;
+                // Each row sets its own enabled state, so the outer lock has to be part of it: a row
+                // under the "Cancel" button used to take the click and flip its tick, 3 → 2 → 3
+                // (Khelda, 27 Nov, #10).
+                GUI.enabled = interactive && !clip.Deleted && !busy;
                 GUI.color = i == _cctvPreview ? new Color(0.75f, 0.95f, 0.8f) : Color.white;
-                if (GUI.Button(new Rect(rect.x + pad, y, listW - pad, 38f), label, row))
+                if (GUI.Button(new Rect(rect.x + pad, y, listW - pad, 38f), label, row) && interactive)
                 {
                     clip.Ticked = !clip.Ticked;
                     _cctvPreview = i;
                 }
 
                 GUI.color = Color.white;
-                GUI.enabled = true;
+                GUI.enabled = interactive;
                 y += 44f;
             }
 
@@ -1636,7 +1723,7 @@ namespace WashYourHands.UI
             float liveH = Mathf.Min(sideW * 0.75f, rect.height * 0.45f);
             float liveW = liveH / 0.75f;
             var live = new Rect(rect.xMax - pad - liveW, rect.y + 34f, liveW, liveH);
-            GUI.Label(new Rect(live.x, rect.y + 8f, liveW, 24f), _localizer.Get("ui.cctv.live_corner"), mono);
+            GUI.Label(new Rect(live.x - 10f, rect.y + 10f, liveW + 10f, headH), _localizer.Get("ui.cctv.live_corner"), head);
             if (_cctvB != null) GUI.DrawTexture(live, _cctvB, ScaleMode.StretchToFill);
 
             string preview = _cctvPreview >= 0 && _cctvPreview < _cctvRec.Clips.Count
@@ -1655,15 +1742,17 @@ namespace WashYourHands.UI
             }
             else
             {
-                GUI.enabled = TickedClips().Count > 0;
-                if (GUI.Button(new Rect(rect.x + pad, bottom, 280f, 42f), _localizer.Get("ui.cctv.delete"), _buttonStyle)) PressDelete();
-                GUI.enabled = true;
+                GUI.enabled = interactive && TickedClips().Count > 0;
+                if (GUI.Button(new Rect(rect.x + pad, bottom, 280f, 42f), _localizer.Get("ui.cctv.delete"), _buttonStyle) && interactive) PressDelete();
+                GUI.enabled = interactive;
             }
 
             if (!string.IsNullOrEmpty(_cctvRec.StatusKey))
             {
                 float sx = busy ? rect.x + pad : rect.x + pad + 296f;
-                GUI.Label(new Rect(sx, busy ? bottom + 20f : bottom, rect.xMax - sx - pad, 50f), _localizer.Get(_cctvRec.StatusKey), mono);
+                var status = new GUIContent(_localizer.Get(_cctvRec.StatusKey));
+                float statusW = rect.xMax - sx - pad;
+                GUI.Label(new Rect(sx, busy ? bottom + 20f : bottom, statusW, Mathf.Max(50f, mono.CalcHeight(status, statusW))), status, mono);
             }
         }
 
@@ -1685,9 +1774,12 @@ namespace WashYourHands.UI
 
         private void DrawChat(float w, float h)
         {
+            // The phone ends above the subtitle band (from 70% of the screen down), so a line said
+            // while it is up never sits on its messages (Khelda's playtest, 27 Nov 2026).
             float pw = 400f;
-            float ph = Mathf.Min(680f, h * 0.9f);
-            var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph);
+            float top = h * 0.04f;
+            float ph = Mathf.Min(680f, h * 0.7f - top);
+            var rect = new Rect(w * 0.5f - pw * 0.5f, top, pw, ph);
             if (!_chatModal && ClickedOutside(rect)) { ClosePanel(); return; }
 
             GUI.color = new Color(0f, 0f, 0f, _chatModal ? 0.9f : 0.6f);

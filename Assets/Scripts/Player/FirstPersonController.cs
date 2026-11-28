@@ -249,6 +249,25 @@ namespace WashYourHands.Player
         }
 
         /// <summary>
+        /// A small "no" with the head: the view swings left and right twice, fading out, then
+        /// settles where it was (Khelda's playtest, 27 Nov 2026).
+        /// </summary>
+        public IEnumerator ShakeHead(float degrees, float seconds)
+        {
+            BeginScripted();
+            float yaw = transform.eulerAngles.y;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float k = t / seconds;
+                SetView(yaw + Mathf.Sin(k * Mathf.PI * 4f) * degrees * (1f - k), _pitch);
+                yield return null;
+            }
+
+            SetView(yaw, _pitch);
+            EndScripted();
+        }
+
+        /// <summary>
         /// A scripted step for a hands-busy spot (the sink mirror): glides the player's feet to
         /// <paramref name="feet"/> and turns the view to <paramref name="lookAt"/>. The caller holds
         /// her first with <see cref="BeginScripted"/>.

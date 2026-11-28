@@ -15,6 +15,16 @@ namespace WashYourHands.Customers
         /// <summary>Who says a line in an exchange.</summary>
         public enum Voice { Customer, Bauica, Narration, Owner, Kate }
 
+        /// <summary>Where Bauica's eyes go while a line is read (Khelda's playtest, 27 Nov 2026).</summary>
+        public enum Look
+        {
+            /// <summary>She keeps looking at the customer.</summary>
+            Customer,
+
+            /// <summary>She glances at the owner, then back to the customer with a small shake of the head.</summary>
+            OwnerThenShake,
+        }
+
         /// <summary>One line of an exchange: who says it, and its localization key.</summary>
         [System.Serializable]
         public struct ScriptLine
@@ -25,11 +35,15 @@ namespace WashYourHands.Customers
             /// <summary>Localization key of the line.</summary>
             public string TextKey;
 
+            /// <summary>Where Bauica looks while the line is read: the game turns her view when a narration says she glances.</summary>
+            public Look Look;
+
             /// <summary>Creates a line.</summary>
-            public ScriptLine(Voice who, string textKey)
+            public ScriptLine(Voice who, string textKey, Look look = Look.Customer)
             {
                 Who = who;
                 TextKey = textKey;
+                Look = look;
             }
         }
 

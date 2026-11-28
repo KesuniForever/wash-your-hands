@@ -46,6 +46,7 @@ MonoBehaviour:
     TextKey: line.regular1.usually
   - Who: 2
     TextKey: narration.regular1_signal
+    Look: 1
   - Who: 0
     TextKey: line.regular1.gets_it
   WrongItemLines: []

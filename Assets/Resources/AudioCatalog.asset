@@ -570,7 +570,7 @@ MonoBehaviour:
     FadeSeconds: 0
   - Id: mus_menu_loop
     Clips:
-    - {fileID: 8300000, guid: 05cfd31888492a443a23ccfb44b1b9f3, type: 3}
+    - {fileID: 8300000, guid: 553091e9dbb07cd48b2707b2a0a46510, type: 3}
     Bus: 0
     VolumeDb: -10
     Pitch: 1
@@ -616,6 +616,21 @@ MonoBehaviour:
   - Id: mus_title_dung_2
     Clips:
     - {fileID: 8300000, guid: f68bfcace925b7a4ebe912794775908b, type: 3}
+    Bus: 0
+    VolumeDb: 0
+    Pitch: 1
+    PitchJitter: 0
+    Loop: 0
+    SpatialBlend: 0
+    MinDistance: 1
+    MaxDistance: 10
+    Rolloff: 0
+    IgnoreListenerPause: 0
+    LowPassHz: 0
+    FadeSeconds: 0
+  - Id: mus_card_deng
+    Clips:
+    - {fileID: 8300000, guid: 2496395024248bf4885a3b496a37c253, type: 3}
     Bus: 0
     VolumeDb: 0
     Pitch: 1

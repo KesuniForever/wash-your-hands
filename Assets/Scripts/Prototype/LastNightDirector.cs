@@ -73,8 +73,24 @@ namespace WashYourHands.Prototype
         [SerializeField] private GameObject _darkCar;
         [SerializeField] private Transform _figure;
         [SerializeField] private Transform _figureFar;
+        [SerializeField, Min(0.1f), Tooltip("Seconds the figure by the car takes to fade in during the supplier call.")]
+        private float _figureFadeSeconds = 2.5f;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private Renderer[] _figureFadeRenderers;
+        private Material[][] _figureFadeOriginals;
+        private readonly List<Material> _figureFadeCopies = new List<Material>();
         [SerializeField] private Transform _figureDoor;
         [SerializeField] private GameObject _police;
+        [SerializeField, Tooltip("Gerald's phone in his right hand: up from \"I'm calling the police\" (B11c), and while he reads it in the morning (A14/A15). Khelda #15, 27 Nov 2026.")]
+        private HandProp _ownerPhone;
+        [SerializeField, Min(0f), Tooltip("Seconds after the calls-the-police cue of B11c when the phone is in his hand (his hand comes up from the pocket).")]
+        private float _ownerPhoneAfterCue = 3.5f;
+        [SerializeField, Tooltip("Bauica sitting in the back-office chair, head down, while Kate reads the book (Mengaku). Khelda #20, 27 Nov 2026.")]
+        private GameObject _bauicaSeated;
+
+        [Header("Fingertip (Khelda's playtest #9, 27 Nov 2026)")]
+        [SerializeField, Tooltip("Bauica lifts her hand and looks at the stained fingertip while the narration says it. Empty: the line alone.")]
+        private FingertipLook _fingertip;
 
         [Header("Morning")]
         [SerializeField] private Camera _endingCamera;
@@ -254,8 +270,9 @@ namespace WashYourHands.Prototype
         [SerializeField, Min(0f), Tooltip("QTE lead-in: the first key shows, its timer still full (Khelda, 10 Nov 2026).")]
         private float _qteLeadSeconds = 1f;
         [SerializeField, Min(0.3f)] private float _qteFirstKeySeconds = 2f;
-        [SerializeField, Min(0.3f)] private float _qteKeySeconds = 1.5f;
-        [SerializeField] private Key[] _familyQte = { Key.A, Key.D, Key.S, Key.D };
+        [SerializeField, Min(0.3f)] private float _qteKeySeconds = 1.1f;
+        [SerializeField, Min(1), Tooltip("Keys in the family QTE, drawn at random from Q W E A S D every time (Khelda, 27 Nov 2026: the fixed A D S D was too easy).")]
+        private int _familyQteLength = 6;
         [SerializeField, Min(0.5f), Tooltip("Seconds to delete one recording; the four with Bauica take 12 s.")]
         private float _deleteSecondsPerClip = 3f;
         [SerializeField, Range(0f, 1f), Tooltip("Breath below this when the owner walks in = still out of breath.")]
@@ -436,11 +453,17 @@ namespace WashYourHands.Prototype
             _family.gameObject.SetActive(false);
             _pouch.gameObject.SetActive(false);
             if (_owner != null) _owner.gameObject.SetActive(false);
-            if (_darkCar != null) _darkCar.SetActive(false);
+            // The dark car is parked across the road from the start of the night, engine running, so
+            // the player knows someone is watching before she knows who (Khelda, 27 Nov 2026).
+            if (_darkCar != null) _darkCar.SetActive(true);
+            RestoreFigureLook();
+            if (_ownerPhone != null) _ownerPhone.Show(false);
+            if (_bauicaSeated != null) _bauicaSeated.SetActive(false);
             if (_police != null) _police.SetActive(false);
             if (_endingCamera != null) _endingCamera.enabled = false;
             if (_kateBody != null) _kateBody.SetActive(false);
             if (_bauicaBody != null) _bauicaBody.SetActive(false);
+            if (_fingertip != null) { _fingertip.Hide(); _fingertip.Heal(); }
             if (_figure != null)
             {
                 var stalker = _figure.GetComponent<FigureStalker>();
@@ -547,14 +570,17 @@ namespace WashYourHands.Prototype
                 yield return _ui.SayLines(new[] { ("speaker.family", "line.ln.family.3") });
             }
 
+            // She looks down at her own hand while the narration names the stain, then back up to the family.
+            if (_fingertip != null) yield return _fingertip.Raise(_player);
             yield return _ui.SayLines(new[] { (string.Empty, "narration.ln.stain") });
             _patientStain = true;
+            if (_fingertip != null) yield return _fingertip.Lower(_player);
             yield return _ui.SayLines(new[] { (Me, "line.ln.bauica.lie") });
             _ledger.AddLieStain();
             yield return _ui.SayLines(new[] { ("speaker.family", "line.ln.family.4") });
 
             bool? ok = null;
-            _ui.ShowQte("ui.qte.family", _familyQte, _qteLeadSeconds, _qteFirstKeySeconds, _qteKeySeconds, r => ok = r);
+            _ui.ShowQte("ui.qte.family", RandomQte(_familyQteLength, new System.Random()), _qteLeadSeconds, _qteFirstKeySeconds, _qteKeySeconds, r => ok = r);
             yield return new WaitUntil(() => ok.HasValue || !_ui.QteRunning);
             // Her answer plays on B09a or B09b from where B08 left her (both start standing still).
             MocapTake answer = ok == true ? _familyCalm : _familyThreat;
@@ -670,8 +696,8 @@ namespace WashYourHands.Prototype
         {
             _beat = "supplier call";
             yield return Calm(3f);
-            if (_darkCar != null) _darkCar.SetActive(true);
-            PlaceFigure(_figureFar);
+            // The car has been there all night; only the figure by it fades in, past the half-shut shutter.
+            StartCoroutine(FadeInFigure(_figureFar, _figureFadeSeconds));
             _ui.Phone("speaker.supplier", "phone.ln.calling", 4f);
             yield return new WaitForSeconds(2.5f);
             yield return _ui.SayLines(new[]
@@ -970,11 +996,111 @@ namespace WashYourHands.Prototype
 
         private static string WhisperFor(string evidenceKey) => evidenceKey.Replace("evidence.ln.", "whisper.ln.");
 
+        /// <summary>
+        /// A run of <paramref name="length"/> keys from <see cref="PrototypeUI.QteKeys"/> (Q W E A S D),
+        /// never the same key twice in a row, so each press needs a fresh look.
+        /// </summary>
+        internal static Key[] RandomQte(int length, System.Random random)
+        {
+            Key[] pool = PrototypeUI.QteKeys;
+            var keys = new Key[Mathf.Max(0, length)];
+            for (int i = 0; i < keys.Length; i++)
+            {
+                Key key;
+                do key = pool[random.Next(pool.Length)];
+                while (i > 0 && key == keys[i - 1]);
+                keys[i] = key;
+            }
+
+            return keys;
+        }
+
         private void PlaceFigure(Transform spot)
         {
             if (_figure == null || spot == null) return;
             _figure.gameObject.SetActive(true);
             _figure.SetPositionAndRotation(spot.position, spot.rotation);
+        }
+
+        /// <summary>
+        /// Places the figure at <paramref name="spot"/> and fades it in over <paramref name="seconds"/>
+        /// (Khelda, 27 Nov 2026: it appears, it does not pop in). Its materials are swapped for
+        /// see-through copies while it fades, then given back.
+        /// </summary>
+        private IEnumerator FadeInFigure(Transform spot, float seconds)
+        {
+            PlaceFigure(spot);
+            if (_figure == null || spot == null) yield break;
+            RestoreFigureLook();
+            _figureFadeRenderers = _figure.GetComponentsInChildren<Renderer>();
+            _figureFadeOriginals = new Material[_figureFadeRenderers.Length][];
+            for (int i = 0; i < _figureFadeRenderers.Length; i++)
+            {
+                Renderer r = _figureFadeRenderers[i];
+                _figureFadeOriginals[i] = r.sharedMaterials;
+                var copies = new Material[r.sharedMaterials.Length];
+                for (int m = 0; m < copies.Length; m++)
+                {
+                    if (r.sharedMaterials[m] == null) continue;
+                    copies[m] = SeeThrough(new Material(r.sharedMaterials[m]));
+                    _figureFadeCopies.Add(copies[m]);
+                }
+
+                r.sharedMaterials = copies;
+            }
+
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                SetFigureAlpha(Mathf.SmoothStep(0f, 1f, t / seconds));
+                yield return null;
+            }
+
+            RestoreFigureLook();
+        }
+
+        private void SetFigureAlpha(float alpha)
+        {
+            foreach (Material m in _figureFadeCopies)
+            {
+                if (m == null || !m.HasProperty(BaseColorId)) continue;
+                Color c = m.GetColor(BaseColorId);
+                c.a = alpha;
+                m.SetColor(BaseColorId, c);
+            }
+        }
+
+        /// <summary>Gives the figure its own materials back after (or in the middle of) a fade.</summary>
+        private void RestoreFigureLook()
+        {
+            if (_figureFadeRenderers != null && _figureFadeOriginals != null)
+            {
+                for (int i = 0; i < _figureFadeRenderers.Length; i++)
+                {
+                    if (_figureFadeRenderers[i] != null) _figureFadeRenderers[i].sharedMaterials = _figureFadeOriginals[i];
+                }
+            }
+
+            foreach (Material m in _figureFadeCopies) if (m != null) Destroy(m);
+            _figureFadeCopies.Clear();
+            _figureFadeRenderers = null;
+            _figureFadeOriginals = null;
+        }
+
+        /// <summary>Turns a URP Lit material copy into an alpha-blended one.</summary>
+        private static Material SeeThrough(Material m)
+        {
+            m.SetFloat("_Surface", 1f);
+            m.SetFloat("_Blend", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            m.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            m.SetFloat("_ZWrite", 0f);
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            m.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            return m;
         }
 
         // ---------------------------------------------------------------- the owner
@@ -1148,6 +1274,7 @@ namespace WashYourHands.Prototype
                 }
 
                 _ownerBody.Play(_ownerCatches, _ownerLeaveAnchor, fromStart ? Cue(_ownerCatchCues, 0) : _ownerCatchPart2);
+                StartCoroutine(OwnerPhoneUpAt(Cue(_ownerCatchCues, 3) + _ownerPhoneAfterCue));
                 if (fromStart) yield return LinesOnTake(_ownerBody, _ownerCatches, lines, _ownerCatchCues, 1);
                 else yield return LinesOnTake(_ownerBody, _ownerCatches, new[] { lines[2] }, _ownerCatchCues, 3);
                 yield return UntilTake(_ownerBody, _ownerCatches, Cue(_ownerCatchCues, 4));
@@ -1155,6 +1282,7 @@ namespace WashYourHands.Prototype
             else
             {
                 yield return _ui.SayLines(lines);
+                if (_ownerPhone != null) _ownerPhone.Show(true);
             }
 
             // What he saw comes first; the same thing is not listed twice.
@@ -1164,6 +1292,13 @@ namespace WashYourHands.Prototype
                 : reasonKey == "evidence.ln.seen_bag" ? "evidence.ln.bag_carried" : null;
             foreach (string e in Evidence()) if (!reasons.Contains(e) && e != sameThing) reasons.Add(e);
             yield return Caught(reasons, true);
+        }
+
+        /// <summary>Puts the phone in Gerald's hand once B11c reaches <paramref name="seconds"/> (or at once when it stops).</summary>
+        private IEnumerator OwnerPhoneUpAt(float seconds)
+        {
+            yield return UntilTake(_ownerBody, _ownerCatches, seconds);
+            if (_ownerPhone != null && _ending == Ending.None) _ownerPhone.Show(true);
         }
 
         // ---------------------------------------------------------------- endings
@@ -1298,6 +1433,8 @@ namespace WashYourHands.Prototype
             if (_darkCar != null) _darkCar.SetActive(false);
             if (_figure != null) _figure.gameObject.SetActive(false);
             _family.gameObject.SetActive(false);
+            if (_ownerPhone != null) _ownerPhone.Show(false);
+            if (_bauicaSeated != null) _bauicaSeated.SetActive(_ending == Ending.Confessed);
             if (_owner != null) _owner.StandAtPost();
             if (_police != null)
             {
@@ -1457,7 +1594,10 @@ namespace WashYourHands.Prototype
             if (_kateActor == null || _kateActor.Current != _kateArrives) return false;
             if (policeReads && PlayOn(_policeBody, _policeReads, _policeReadsAnchor, Cue(_policeReadsCues, 0)))
                 StartCoroutine(PoliceReadsOnCue());
-            return PlayOn(_ownerBody, ownerTake, _ownerArrivalAnchor, Mathf.Max(0f, kateAt - ArrivalCue(0)));
+            bool plays = PlayOn(_ownerBody, ownerTake, _ownerArrivalAnchor, Mathf.Max(0f, kateAt - ArrivalCue(0)));
+            // A14 opens on him reading his phone (Khelda #15): it stays in his hand through the scene.
+            if (plays && _ownerPhone != null) _ownerPhone.Show(true);
+            return plays;
         }
 
         /// <summary>
@@ -1487,6 +1627,8 @@ namespace WashYourHands.Prototype
             if (_skipped || _kateActor.Current != _kateArrives) yield break;
             PlayOn(_ownerBody, _ownerPoliceAreHere, _ownerPoliceAreHereAnchor != null ? _ownerPoliceAreHereAnchor : _ownerArrivalAnchor,
                 Mathf.Max(0f, _ownerPoliceAreHereAt - _ownerPoliceAreHereLead));
+            // A15 opens with his hand back at his belly: the phone is put away with it.
+            if (_ownerPhone != null) _ownerPhone.Show(false);
         }
 
         /// <summary>Ends the family's, the owner's and the officer's takes at once (behind black or a cut); each body goes back under its stand-in.</summary>
@@ -1679,6 +1821,7 @@ namespace WashYourHands.Prototype
             }
             if (_kateActor != null) _kateActor.Stop();
             StopNpcTakes();
+            if (_ownerPhone != null) _ownerPhone.Show(false);
             ShowLedAway(false);
             if (_bauicaActor != null) _bauicaActor.gameObject.SetActive(false);
             if (_kateBody != null) _kateBody.SetActive(false);

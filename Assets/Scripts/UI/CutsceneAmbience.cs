@@ -39,8 +39,13 @@ namespace WashYourHands.UI
         private float _share = 1f;
         private bool _inCutscene;
 
-        /// <summary>True while a cutscene plays, as this component judges it.</summary>
-        public bool InCutscene => (_ui != null && _ui.Cinematic) || (_intro != null && _intro.Running);
+        /// <summary>
+        /// True while a cutscene plays, as this component judges it: the black bars, the intro, or a
+        /// part opening on black (the disclaimer, an opening monologue; Khelda's playtest, 27 Nov 2026).
+        /// </summary>
+        public bool InCutscene => (_ui != null && (_ui.Cinematic || _ui.OpeningBlack)) || (_intro != null && _intro.Running);
+
+        private bool _primed;
 
         private void Awake()
         {
@@ -81,6 +86,17 @@ namespace WashYourHands.UI
         private void Update()
         {
             bool now = InCutscene;
+            if (!_primed)
+            {
+                // A scene that opens on black starts with the room already quiet, not fading out of the fan.
+                _primed = true;
+                if (now)
+                {
+                    _share = _duckedShare;
+                    Apply();
+                }
+            }
+
             if (now && !_inCutscene && _cutsceneMusic != null && _cutsceneMusic.clip != null && !_cutsceneMusic.isPlaying) _cutsceneMusic.Play();
             _inCutscene = now;
             if (_music != null)

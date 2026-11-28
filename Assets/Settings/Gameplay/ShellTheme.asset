@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   <Font>k__BackingField: {fileID: 12800000, guid: e57e031b67e7e0d44a4c4f8736fa190e, type: 3}
   <SemiBoldFont>k__BackingField: {fileID: 12800000, guid: ae3453a89cf2af448a4a8dd8f6403d03, type: 3}
+  <DisplayFont>k__BackingField: {fileID: 12800000, guid: f532e859e35572f47a55dd90fdbe8188, type: 3}
   <Background>k__BackingField: {r: 0.06666667, g: 0.06666667, b: 0.06666667, a: 1}
   <Text>k__BackingField: {r: 0.9490196, g: 0.9372549, b: 0.9098039, a: 1}
   <Secondary>k__BackingField: {r: 0.6392157, g: 0.6313726, b: 0.6156863, a: 1}
