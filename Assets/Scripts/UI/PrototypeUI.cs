@@ -655,6 +655,7 @@ namespace WashYourHands.UI
             _choices.AddRange(choices);
             _choicesTimerSeconds = 0f;
             _choicesOnTimeout = null;
+            OpenChoiceInput();
         }
 
         /// <summary>
@@ -673,6 +674,7 @@ namespace WashYourHands.UI
             _choicesTimerStarted = Time.time;
             _choicesOnTimeout = onTimeout;
             _nextHeartbeat = Time.time;
+            OpenChoiceInput();
         }
 
         /// <summary>
@@ -1168,6 +1170,9 @@ namespace WashYourHands.UI
                 else Heartbeat(elapsed / _choicesTimerSeconds);
             }
 
+            // W/A/S/D and the arrows pick a slot; the speaker's line stays up (PrototypeUI.Choices.cs).
+            if (_panel == Panel.Choices && !ShellPause.IsPaused && !ShellPause.ResumeHoldActive) UpdateChoices();
+
             if (_panel == Panel.Qte && !ShellPause.IsPaused)
             {
                 if (!QteInLead && Time.time - _qteKeyStarted >= QteKeyLimit) FinishQte(false);
@@ -1349,7 +1354,11 @@ namespace WashYourHands.UI
             }
         }
 
-        private void DrawChoices(float w, float h)
+        /// <summary>
+        /// The old vertical list, kept only for a caller with more than four options (the glowing ring holds
+        /// four; PrototypeUI.Choices.cs). Picks go through <see cref="PickChoice"/> like the ring.
+        /// </summary>
+        private void DrawChoiceList(float w, float h)
         {
             // Heights follow the text, so a long line or a long English label is never cut.
             float panelWidth = Mathf.Min(640f, w * 0.8f);
@@ -1400,11 +1409,7 @@ namespace WashYourHands.UI
             {
                 if (GUI.Button(new Rect(rect.x + 16f, y, buttonWidth, heights[i]), labels[i], _buttonStyle))
                 {
-                    Action action = _choices[i].action;
-                    _choicesTimerSeconds = 0f;
-                    _choicesOnTimeout = null;
-                    ClosePanel();
-                    action?.Invoke();
+                    PickChoice(i);
                     return;
                 }
 
