@@ -1391,7 +1391,7 @@ namespace WashYourHands.Prototype
                 ("speaker.bauica_thought", "thought.end.confessed.b1"), ("speaker.bauica_thought", "thought.end.confessed.b2"),
                 ("speaker.bauica_thought", "thought.end.confessed.b3"),
             });
-            _ui.ShowTitle("title.months_later", _titleSeconds);
+            _ui.ShowTitle("title.months_later", _titleSeconds, display: true);
             yield return new WaitForSeconds(_titleSeconds);
             _ui.ShowPhone("speaker.unknown_number", null);
             _ui.SetPhoneTyping(true);

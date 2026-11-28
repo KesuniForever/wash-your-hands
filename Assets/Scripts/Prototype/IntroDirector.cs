@@ -407,6 +407,8 @@ namespace WashYourHands.Prototype
         private int _titleBuiltForHeight = -1;
         private GUIStyle _taglineStyle;
         private GUIStyle _estStyle;
+        private Font _titleFallbackFont;
+        private string _titleMissing;
         private GUIStyle _osdStyle;
 
         /// <summary>True when every piece the intro needs is assigned (else Night 1 opens the old way).</summary>
@@ -1791,19 +1793,22 @@ namespace WashYourHands.Prototype
         {
             GUI.color = _titleColor;
             string title = _localizer.Get("title.game").ToUpperInvariant();
-            // The game's display face, tracked like the shift cards (Khelda, 27 Nov 2026), kept inside 82 % of the width.
-            float track = 0.08f * _titleStyle.fontSize;
-            float width = WashYourHands.UI.TrackedText.Width(title, _titleStyle, track);
+            // The game's display face (Gamelo since 28 Nov 2026, design/ux/ui-theme-refresh.md §5.1), tracked like the
+            // shift cards but tighter, as Gamelo is condensed; kept inside 82 % of the width. Characters Gamelo lacks fall back to Kind Sans.
+            GUIStyle titleFallback = _titleFallbackFont == null ? null : WashYourHands.UI.FallbackText.Style(_titleStyle, _titleFallbackFont);
+            float track = 0.04f * _titleStyle.fontSize;
+            float width = WashYourHands.UI.TrackedText.Width(title, _titleStyle, track, titleFallback, _titleMissing);
             if (width > w * 0.82f)
             {
                 _titleStyle.fontSize = Mathf.Max(24, Mathf.FloorToInt(_titleStyle.fontSize * w * 0.82f / width));
-                track = 0.08f * _titleStyle.fontSize;
+                track = 0.04f * _titleStyle.fontSize;
             }
 
             float titleH = _titleStyle.fontSize * 1.25f;
             float y = h * 0.5f - titleH * 0.75f;
-            WashYourHands.UI.TrackedText.DrawCentred(w * 0.5f, y, titleH, title, _titleStyle, track);
+            WashYourHands.UI.TrackedText.DrawCentred(w * 0.5f, y, titleH, title, _titleStyle, track, titleFallback, _titleMissing, WashYourHands.UI.FontGlyphs.GameloFallbackNudge);
             y += titleH;
+            // The lines under it in Atkinson SemiBold, like the shift cards' small lines (Khelda's pick C, 28 Nov 2026).
             float tagH = _taglineStyle.fontSize * 1.6f;
             GUI.Label(new Rect(0f, y, w, tagH), Spaced(_localizer.Get("intro.title.tagline")), _taglineStyle);
             y += tagH;
@@ -1830,7 +1835,10 @@ namespace WashYourHands.Prototype
                     padding = new RectOffset(0, 0, 0, 0),
                 };
                 _titleStyle.normal.textColor = Color.white;
-                _taglineStyle = new GUIStyle(_titleStyle) { font = theme.Font, fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(h * 0.032f) };
+                Font small = theme.SemiBoldFont != null ? theme.SemiBoldFont : theme.Font;
+                _titleFallbackFont = theme.MenuFont != null ? theme.MenuFont : theme.Font;
+                _titleMissing = theme.DisplayFont != null ? WashYourHands.UI.FontGlyphs.GameloMissing : null;
+                _taglineStyle = new GUIStyle(_titleStyle) { font = small, fontStyle = theme.SemiBoldFont != null ? FontStyle.Normal : FontStyle.Bold, alignment = TextAnchor.MiddleCenter, fontSize = Mathf.RoundToInt(h * 0.032f) };
                 _estStyle = new GUIStyle(_taglineStyle) { fontSize = Mathf.RoundToInt(h * 0.022f) };
                 _osdStyle = new GUIStyle(GUI.skin.label)
                 {

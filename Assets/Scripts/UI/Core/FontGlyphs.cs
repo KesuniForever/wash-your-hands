@@ -17,6 +17,14 @@ namespace WashYourHands.UI
         /// <summary>Characters Identification 05C lacks (tagline, card labels, dates). It has capitals only.</summary>
         public const string IdentificationMissing = "·-:'’…%()/▲▼;\"+“”—–";
 
+        /// <summary>
+        /// Vertical shift of a Kind Sans character drawn next to Gamelo at the same size, as a fraction of its size
+        /// (negative is up): centred in the same line box, Kind Sans's baseline falls 0.075 em lower than Gamelo's
+        /// (ascent/descent 91/26 against 75/25, measured 28 Nov 2026). Identification 05C's capitals are only 0.26 em
+        /// tall and sit raised, so it is not used for small lines on the cards (Khelda, 28 Nov: "kecil banget").
+        /// </summary>
+        public const float GameloFallbackNudge = -0.075f;
+
         /// <summary>True when <paramref name="c"/> is in <paramref name="missing"/>; a null or empty set never falls back.</summary>
         public static bool Needs(char c, string missing) => !string.IsNullOrEmpty(missing) && missing.IndexOf(c) >= 0;
 

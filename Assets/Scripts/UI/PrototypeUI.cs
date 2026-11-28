@@ -130,6 +130,12 @@ namespace WashYourHands.UI
         private GUIStyle _cardNameStyle;
         private GUIStyle _cardBigStyle;
         private GUIStyle _cardSmallStyle;
+        private Font _cardFallbackFont;
+        private string _cardBigMissing;
+        private bool _titleDisplay;
+
+        /// <summary>Letter spacing of the card's big word, in em: Gamelo is condensed, so far less than Cormorant's 0.12.</summary>
+        private const float CardBigTracking = 0.05f;
         private string _objectiveKey;
 
         private Panel _panel;
@@ -299,11 +305,14 @@ namespace WashYourHands.UI
         /// Shows a full-screen title card that fades out over its last second. With
         /// <paramref name="staysBlack"/> only the words fade and the screen stays black, for a part
         /// that opens on black (the opening disclaimer, then Bauica's first line): the world never
-        /// shows in between.
+        /// shows in between. With <paramref name="display"/> the text is drawn as a card's big word, in the
+        /// display face (Gamelo) with no label or date: the one-line cards such as "A FEW MONTHS LATER"
+        /// (design/ux/ui-theme-refresh.md §5.1). Long text such as the disclaimer stays in the screen font.
         /// </summary>
-        public void ShowTitle(string textKey, float seconds, bool staysBlack = false)
+        public void ShowTitle(string textKey, float seconds, bool staysBlack = false, bool display = false)
         {
             _titleKey = textKey;
+            _titleDisplay = display;
             _titleNameKey = null;
             _titleDateKey = null;
             _titleSeconds = Mathf.Max(1f, seconds);
@@ -488,7 +497,10 @@ namespace WashYourHands.UI
             _cardDateStyle = new GUIStyle(_subtitleStyle) { fontSize = 15, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
             _cardNameStyle = new GUIStyle(_subtitleStyle) { fontSize = 36, alignment = TextAnchor.MiddleCenter, wordWrap = false, richText = false };
 
-            // The poster card's faces: the display serif for the big word, the screen font for the small tracked lines.
+            // The poster card's faces (design/ux/ui-theme-refresh.md §5.1): Gamelo for the big word, with Kind Sans for the
+            // characters it lacks, and Atkinson SemiBold for the small tracked lines (Khelda, 28 Nov 2026: Identification 05C
+            // read far too small there, "C Atkinson"). An empty display face (a clean clone has no personal-use fonts) falls
+            // back to Atkinson, which lacks nothing, so no fallback set applies.
             ShellTheme theme = ShellGui.Theme;
             Font display = theme.DisplayFont != null ? theme.DisplayFont : theme.SemiBoldFont;
             _cardBigStyle = new GUIStyle(GUI.skin.label)
@@ -496,7 +508,10 @@ namespace WashYourHands.UI
                 font = display, fontStyle = display != null ? FontStyle.Normal : FontStyle.Bold, alignment = TextAnchor.MiddleLeft,
                 wordWrap = false, richText = false, clipping = TextClipping.Overflow, padding = new RectOffset(0, 0, 0, 0),
             };
-            _cardSmallStyle = new GUIStyle(_cardBigStyle) { font = theme.Font, fontStyle = FontStyle.Normal };
+            Font small = theme.SemiBoldFont != null ? theme.SemiBoldFont : theme.Font;
+            _cardSmallStyle = new GUIStyle(_cardBigStyle) { font = small, fontStyle = theme.SemiBoldFont != null ? FontStyle.Normal : FontStyle.Bold };
+            _cardFallbackFont = theme.MenuFont != null ? theme.MenuFont : theme.Font;
+            _cardBigMissing = theme.DisplayFont != null ? FontGlyphs.GameloMissing : null;
             foreach (GUIStyle s in new[] { _cardBigStyle, _cardSmallStyle })
             {
                 s.normal.textColor = Color.white;
@@ -507,10 +522,11 @@ namespace WashYourHands.UI
         /// <summary>
         /// The shift card as a film-poster title (Khelda, 27 Nov 2026: the old three small lines
         /// looked "too AI"): a small tracked label in capitals, the big word in the display face
-        /// (<see cref="ShellTheme.DisplayFont"/>, Cormorant Garamond SemiBold) across most of the
+        /// (<see cref="ShellTheme.DisplayFont"/>, Gamelo since 28 Nov 2026) across most of the
         /// screen, a thin rule, the date in small tracked capitals, and the shop's name as a credit
         /// line at the bottom. Any of label, big and date may be null. Sizes follow the 1080p
-        /// reference; the small lines stay at the 28 px floor (art bible §7). Uses GUI.color alpha.
+        /// reference; the small lines are Atkinson SemiBold, 34 px, above the 28 px floor (art bible §7;
+        /// Khelda's pick C, 28 Nov 2026). Characters Gamelo lacks are drawn in Kind Sans. Uses GUI.color alpha.
         /// </summary>
         private void DrawShiftCard(float w, float h, string label, string big, string date)
         {
@@ -523,21 +539,22 @@ namespace WashYourHands.UI
             string bigText = big == null ? null : big.ToUpperInvariant();
             int bigPx = Mathf.RoundToInt(200f * s);
             _cardBigStyle.fontSize = bigPx;
-            float bigTrack = 0.12f * bigPx;
+            float bigTrack = CardBigTracking * bigPx;
+            GUIStyle bigFallback = CardFallback(_cardBigStyle);
             if (bigText != null)
             {
-                float width = TrackedText.Width(bigText, _cardBigStyle, bigTrack);
+                float width = TrackedText.Width(bigText, _cardBigStyle, bigTrack, bigFallback, _cardBigMissing);
                 if (width > w * 0.8f)
                 {
                     bigPx = Mathf.Max(24, Mathf.FloorToInt(bigPx * w * 0.8f / width));
                     _cardBigStyle.fontSize = bigPx;
-                    bigTrack = 0.12f * bigPx;
+                    bigTrack = CardBigTracking * bigPx;
                 }
             }
 
-            int smallPx = Mathf.Max(19, Mathf.RoundToInt(30f * s));
+            int smallPx = Mathf.Max(19, Mathf.RoundToInt(34f * s));
             _cardSmallStyle.fontSize = smallPx;
-            float smallTrack = 0.5f * smallPx;
+            float smallTrack = 14f * s;
             float bigH = bigPx * 1.05f;
             float centre = w * 0.5f;
             float bigTop = h * 0.47f - bigH * 0.5f;
@@ -551,7 +568,7 @@ namespace WashYourHands.UI
             if (bigText != null)
             {
                 GUI.color = new Color(text.r, text.g, text.b, alpha);
-                TrackedText.DrawCentred(centre, bigTop, bigH, bigText, _cardBigStyle, bigTrack);
+                TrackedText.DrawCentred(centre, bigTop, bigH, bigText, _cardBigStyle, bigTrack, bigFallback, _cardBigMissing, FontGlyphs.GameloFallbackNudge);
             }
 
             float y = bigTop + bigH + 18f * s;
@@ -573,10 +590,13 @@ namespace WashYourHands.UI
             }
 
             GUI.color = new Color(text.r, text.g, text.b, alpha * 0.5f);
-            _cardSmallStyle.fontSize = Mathf.Max(19, Mathf.RoundToInt(28f * s));
-            TrackedText.DrawCentred(centre, h - 92f * s, smallPx * 1.4f, _localizer.Get("title.card.credit").ToUpperInvariant(), _cardSmallStyle, 0.35f * _cardSmallStyle.fontSize);
+            _cardSmallStyle.fontSize = Mathf.Max(19, Mathf.RoundToInt(31f * s));
+            TrackedText.DrawCentred(centre, h - 92f * s, smallPx * 1.4f, _localizer.Get("title.card.credit").ToUpperInvariant(), _cardSmallStyle, 9.8f * s);
             GUI.color = new Color(1f, 1f, 1f, alpha);
         }
+
+        /// <summary>The Kind Sans copy of a card style for the characters its face lacks; null when there is no font to fall back to.</summary>
+        private GUIStyle CardFallback(GUIStyle like) => _cardFallbackFont == null ? null : FallbackText.Style(like, _cardFallbackFont);
 
         private void DrawMonologue(float w, float h)
         {
@@ -1312,6 +1332,8 @@ namespace WashYourHands.UI
                     DrawShiftCard(w, h, _localizer.Get(_titleKey), _localizer.Get(_titleNameKey), _localizer.Get(_titleDateKey));
                 else if (_titleDateKey != null)
                     DrawShiftCard(w, h, null, _localizer.Get(_titleKey), _localizer.Get(_titleDateKey)); // nobody named: the label goes big
+                else if (_titleDisplay)
+                    DrawShiftCard(w, h, null, _localizer.Get(_titleKey), null); // a one-line card in the display face
                 else
                     GUI.Label(new Rect(0f, 0f, w, h), _localizer.Get(_titleKey), _titleStyle);
                 GUI.color = Color.white;
