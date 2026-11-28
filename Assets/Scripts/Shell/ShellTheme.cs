@@ -30,11 +30,12 @@ namespace WashYourHands.Shell
         public Font DisplayFont { get; private set; }
 
         /// <summary>
-        /// Small spaced capitals: the tagline, card labels (NIGHT SHIFT), dates and the card credit line
-        /// (Identification 05C, capitals only; design/ux/ui-theme-refresh.md §5.1). Personal-use font,
-        /// git-ignored. Null = <see cref="Font"/>.
+        /// Identification 05C (capitals only; personal-use font, git-ignored). Unused since 28 Nov 2026: its caps
+        /// were too small at the sizes the cards and the tagline allow, so Khelda moved the card lines, the intro's
+        /// small lines and the main menu tagline to Atkinson SemiBold (design/ux/ui-theme-refresh.md §5.1). Kept
+        /// so the face can come back without re-importing. Null = <see cref="Font"/>.
         /// </summary>
-        [field: SerializeField, Tooltip("Tagline, card labels and dates (Identification 05C). Null = Font.")]
+        [field: SerializeField, Tooltip("Identification 05C. Unused since 28 Nov 2026 (Atkinson SemiBold instead). Null = Font.")]
         public Font LabelFont { get; private set; }
 
         /// <summary>
@@ -69,8 +70,11 @@ namespace WashYourHands.Shell
         /// <summary>Smallest Kind Sans text at 1080p (thin strokes break up below it; design/ux/ui-theme-refresh.md §5.1).</summary>
         [field: SerializeField] public int MenuMinPx { get; private set; } = 30;
 
-        /// <summary>Main menu tagline (Identification 05C) at 1080p (mockup D).</summary>
-        [field: SerializeField] public int TaglinePx { get; private set; } = 44;
+        /// <summary>
+        /// Main menu tagline at 1080p: Atkinson SemiBold capitals tracked 0.32 em, the same as the card's small
+        /// lines (Khelda, 28 Nov 2026: "Ikut ganti"; design/ux/ui-theme-refresh.md §5.1).
+        /// </summary>
+        [field: SerializeField] public int TaglinePx { get; private set; } = 26;
 
         /// <summary>Main menu rows (Kind Sans) at 1080p (mockup D).</summary>
         [field: SerializeField] public int MainMenuPx { get; private set; } = 46;

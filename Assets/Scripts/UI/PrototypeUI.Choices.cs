@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using WashYourHands.Shell;
@@ -28,11 +29,60 @@ namespace WashYourHands.UI
         /// <summary>True when the choices answer someone other than the protagonist, whose line then stays as a subtitle.</summary>
         private bool ChoicesNamed => !string.IsNullOrEmpty(_choicesSpeakerKey) && _choicesSpeakerKey != _protagonistSpeaker && _choicesSpeakerKey != _protagonistThought;
 
+        /// <summary>Where Esc or a click outside goes from a second ring (the hand-overs): back to the first. Null otherwise.</summary>
+        private Action _choicesBack;
+
+        /// <summary>
+        /// Face-to-face choices where some options hand over a carried drug (design §5.2, "Lebih dari 4"). Each
+        /// hand-over's label is the drug's name alone (a key or text already localized). While everything fits in
+        /// the ring (<see cref="ChoiceRules.NeedsHandOverGroup"/> is false), each hand-over shows as
+        /// "Hand over {name}" next to <paramref name="others"/>. Otherwise the first ring holds one "Hand over"
+        /// option and the others; picking it opens a second ring with the drug names, and Esc or a click outside
+        /// that ring returns to the first ring, not to the room.
+        /// </summary>
+        public void ShowChoices(string titleKey, IList<(string key, Action action)> handOvers, IList<(string key, Action action)> others, string speakerKey)
+        {
+            var drugs = new List<(string, Action)>(handOvers.Count);
+            foreach ((string key, Action action) h in handOvers) drugs.Add((ChoiceText(h.key), h.action));
+            var rest = new List<(string, Action)>(others);
+
+            if (!ChoiceRules.NeedsHandOverGroup(drugs.Count, rest.Count))
+            {
+                var flat = new List<(string, Action)>(drugs.Count + rest.Count);
+                foreach ((string name, Action action) d in drugs) flat.Add((_localizer.Format("choice.hand_over", d.name), d.action));
+                flat.AddRange(rest);
+                ShowChoices(titleKey, flat, speakerKey);
+                return;
+            }
+
+            var first = new List<(string, Action)>(rest.Count + 1);
+            first.Add(("choice.hand_over_group", OpenDrugs));
+            first.AddRange(rest);
+            ShowChoices(titleKey, first, speakerKey);
+
+            void OpenDrugs()
+            {
+                ShowChoices(titleKey, drugs, speakerKey);
+                _choicesBack = () => ShowChoices(titleKey, first, speakerKey);
+            }
+        }
+
+        private string ChoiceText(string keyOrText) => _localizer.Has(keyOrText) ? _localizer.Get(keyOrText) : keyOrText;
+
+        /// <summary>Esc or a click outside: back to the first ring from a second one, else the choices close.</summary>
+        private void ChoicesBackOrClose()
+        {
+            Action back = _choicesBack;
+            ClosePanel();
+            back?.Invoke();
+        }
+
         /// <summary>Starts the input gate for newly opened choices.</summary>
         private void OpenChoiceInput()
         {
             _choicesOpenedAt = Time.unscaledTimeAsDouble;
             _choiceFocus = -1;
+            _choicesBack = null;
         }
 
         /// <summary>Per frame while the choices are open and the game is not paused: the speaker's line, and the keys.</summary>
@@ -161,7 +211,7 @@ namespace WashYourHands.UI
                 if (!timed && !ringRect.Contains(e.mousePosition))
                 {
                     e.Use();
-                    ClosePanel();
+                    ChoicesBackOrClose();
                     return;
                 }
             }

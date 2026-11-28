@@ -223,6 +223,7 @@ chat.owner.reply,"Nyala, Pak. Dua kameranya aman.",It's on. Both cameras are fin
 chat.owner.2,Oke. Nanti saya mampir sebentar.,Good. I'll drop by later.
 ui.hints,[I] Inventori {0}/{1}     [Esc] Menu dan log,[I] Inventory {0}/{1}     [Esc] Menu and log
 choice.hand_over,Serahkan {0},Hand over {0}
+choice.hand_over_group,Serahkan,Hand over
 thought.hands_full,Tanganku penuh. Balikin dulu yang nggak perlu.,Hands full. Put back what I don't need first.
 inv.title,Inventori ({0}/{1}),Inventory ({0}/{1})
 inv.empty_slot,— kosong —,— empty —

@@ -219,11 +219,13 @@ namespace WashYourHands.Customers
             }
 
             bool mustReadFirst = !string.IsNullOrEmpty(_data.PrescriptionKey) && !_prescriptionRead;
-            List<(string, Action)> choices = mustReadFirst ? new List<(string, Action)>() : HandOverChoices();
-            if (!string.IsNullOrEmpty(_data.PrescriptionKey)) choices.Add(("choice.read_prescription", ReadPrescription));
-            if (!mustReadFirst && !string.IsNullOrEmpty(_data.StallChoiceKey)) choices.Add((_data.StallChoiceKey, Stall));
-            choices.Add(("choice.leave_be", null));
-            _ui.ShowChoices(_data.Greet, choices, _data.SpeakerKey);
+            List<(string, Action)> handOvers = mustReadFirst ? new List<(string, Action)>() : HandOverChoices();
+            var others = new List<(string, Action)>();
+            if (!string.IsNullOrEmpty(_data.PrescriptionKey)) others.Add(("choice.read_prescription", ReadPrescription));
+            if (!mustReadFirst && !string.IsNullOrEmpty(_data.StallChoiceKey)) others.Add((_data.StallChoiceKey, Stall));
+            others.Add(("choice.leave_be", null));
+            // Above four options the hand-overs fold into one "Hand over" (design/ux/ui-theme-refresh.md §5.2).
+            _ui.ShowChoices(_data.Greet, handOvers, others, _data.SpeakerKey);
         }
 
         private void ReadPrescription()
@@ -240,12 +242,13 @@ namespace WashYourHands.Customers
         private void AfterPrescription()
         {
             if (_resolved || _talking) return;
-            List<(string, Action)> choices = HandOverChoices();
-            if (!string.IsNullOrEmpty(_data.StallChoiceKey)) choices.Add((_data.StallChoiceKey, Stall));
-            if (choices.Count > 0) _ui.ShowChoices(_data.Greet, choices, _data.SpeakerKey);
+            List<(string, Action)> handOvers = HandOverChoices();
+            var others = new List<(string, Action)>();
+            if (!string.IsNullOrEmpty(_data.StallChoiceKey)) others.Add((_data.StallChoiceKey, Stall));
+            if (handOvers.Count + others.Count > 0) _ui.ShowChoices(_data.Greet, handOvers, others, _data.SpeakerKey);
         }
 
-        /// <summary>One "Hand over ..." choice per carried item.</summary>
+        /// <summary>One hand-over choice per carried item, labelled with the drug's name (the UI adds "Hand over").</summary>
         private List<(string, Action)> HandOverChoices()
         {
             var choices = new List<(string, Action)>();
@@ -254,7 +257,7 @@ namespace WashYourHands.Customers
             foreach (ItemCarrier.Entry entry in _carrier.Items)
             {
                 DrugData item = entry.Item;
-                choices.Add((_ui.Format("choice.hand_over", _ui.Text(item.NameKey)), () => Receive(item)));
+                choices.Add((_ui.Text(item.NameKey), () => Receive(item)));
             }
 
             return choices;

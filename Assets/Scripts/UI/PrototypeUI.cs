@@ -1107,6 +1107,8 @@ namespace WashYourHands.UI
         /// <summary>Esc: opens the pause screen. Once open, it reads Esc itself through ShellInput (back one level).</summary>
         private void OnMenuKey()
         {
+            // Esc in the second ring of choices (the drug names) goes back to the first ring (design §5.2).
+            if (!ShellPause.IsPaused && _panel == Panel.Choices && _choicesBack != null) { ChoicesBackOrClose(); return; }
             if (!ShellPause.IsPaused) RequestPause(PauseReason.Key);
         }
 
@@ -1385,7 +1387,7 @@ namespace WashYourHands.UI
             bool timed = _choicesTimerSeconds > 0f;
             float height = titleHeight + buttonsHeight + 10f + (timed ? 14f : 0f);
             var rect = new Rect((w - panelWidth) * 0.5f, Mathf.Min(h * 0.45f, h - height - 50f), panelWidth, height);
-            if (!timed && ClickedOutside(rect)) { ClosePanel(); return; }
+            if (!timed && ClickedOutside(rect)) { ChoicesBackOrClose(); return; }
 
             // A dark backing under the skin's see-through box, so wall posters behind it do not
             // show through the line (27 Nov, found while checking #7).
