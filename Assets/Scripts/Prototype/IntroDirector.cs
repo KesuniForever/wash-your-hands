@@ -50,7 +50,7 @@ namespace WashYourHands.Prototype
 
         private enum PenHolder { None, Kate, Bauica }
 
-        private enum HelmetHolder { StandIn, Head, Lifting, Hands, LeftHand }
+        private enum HelmetHolder { StandIn, Head, Lifting, Hands, LeftHand, Parked }
 
         [SerializeField] private Localizer _localizer;
         [SerializeField] private PrototypeUI _ui;
@@ -192,6 +192,10 @@ namespace WashYourHands.Prototype
         private float _broomLength = 1.03f;
         [SerializeField, Tooltip("The handle's lean from the ground while he holds it, least (x) and most (y), degrees.")]
         private Vector2 _broomLean = new Vector2(50f, 80f);
+        [SerializeField, Min(0f), Tooltip("From the pivot up the handle to its top end (m). The handle was lengthened 28 Nov 2026 so his higher fist is on it, not above it.")]
+        private float _broomTopReach = 0.45f;
+        [SerializeField, Min(0f), Tooltip("His higher fist keeps at least this far below the handle's top end (m); the bristles lift a little before it slides off.")]
+        private float _broomGripMargin = 0.05f;
 
         [Header("Hands, helmet, walk (Khelda's playtest, 26 Nov 2026)")]
         [SerializeField, Tooltip("Puts her body's hands on the grips, the counter top and the helmet (the takes were recorded on stand-in furniture).")]
@@ -236,6 +240,8 @@ namespace WashYourHands.Prototype
         private Transform _bauica;
         [SerializeField, Tooltip("Her helmet, a child of the stand-in, on her head at the start.")]
         private Transform _helmet;
+        [SerializeField, Tooltip("Where she leaves the helmet on the scooter, off screen before she walks to the door (a child of the scooter; Khelda, 28 Nov 2026: carried in one hand it hung into her hip). Empty: she carries it in her left hand.")]
+        private Transform _helmetParkMark;
         [SerializeField, Tooltip("Where the helmet ends up, in her hand (a child of the stand-in).")]
         private Transform _helmetInHand;
         [SerializeField] private Transform _attendant;
@@ -581,10 +587,25 @@ namespace WashYourHands.Prototype
         {
             // He is out of every shot until CAM 02: his body goes back to its idle there.
             StopAttendant();
-            // Her body walks to the door on Lia's walk from A06, the helmet still in her left hand.
-            // Without that take the stand-in takes over, helmet in hand.
-            bool walks = _bauicaWalkMark != null && PlayBauica(_bauicaWalkTake, _bauicaWalkMark, _bauicaWalkStart);
-            if (walks)
+            // Off screen she leaves the helmet on the scooter, and her body walks to the door on the
+            // Mixamo walk: the take ends where she stands, and the body is moved along the marks (the
+            // WalkCycle on her model plays the steps and faces the way). Khelda, 28 Nov 2026.
+            bool parked = ParkHelmet();
+            bool steps = parked && _bauicaBody != null && _bauicaBody.IsPlaying &&
+                         _bauicaBody.GetComponentInChildren<WalkCycle>(true) != null;
+            // Without a place for the helmet, her body walks on Lia's A06 with it in her left hand.
+            bool walks = !parked && _bauicaWalkMark != null && PlayBauica(_bauicaWalkTake, _bauicaWalkMark, _bauicaWalkStart);
+            if (steps)
+            {
+                _bauicaBody.StopInPlace(_bauicaBody.transform);
+                // Her hands held the helmet: at the cut they let go, instead of reaching for it on the seat.
+                if (_bauicaHands != null)
+                {
+                    _bauicaHands.Hold(null, null);
+                    _bauicaHands.Snap();
+                }
+            }
+            else if (walks)
             {
                 _bauicaBody.SetSpeed(_bauicaWalkSpeed);
             }
@@ -596,11 +617,12 @@ namespace WashYourHands.Prototype
                     _bauica.gameObject.SetActive(true);
                 }
 
-                ReturnHelmet(true);
+                if (!parked) ReturnHelmet(true);
             }
 
             Cut(_toDoor);
-            if (!walks) StartCoroutine(Walk(_bauica, _toDoorPath, PathSpeed(_bauica.position, _toDoorPath, _toDoor.Seconds - 0.3f)));
+            Transform walker = steps ? _bauicaBody.transform : walks ? null : _bauica;
+            if (walker != null) StartCoroutine(Walk(walker, _toDoorPath, PathSpeed(walker.position, _toDoorPath, _toDoor.Seconds - 0.3f)));
             yield return HoldShot(_monoLineAt);
             _ui.Say("speaker.bauica_thought", "mono.n1.2", _ui.ReadingSeconds("mono.n1.2") + 0.6f);
             yield return HoldShot(_toDoor.Seconds - 0.45f);
@@ -612,8 +634,9 @@ namespace WashYourHands.Prototype
         {
             StopHelpers();
             SetDoor(0f);
-            // She has put the helmet down off screen: it goes back to her hidden stand-in.
-            ReturnHelmet(true);
+            // She has put the helmet down off screen: it goes back to her hidden stand-in, unless it
+            // waits on the scooter (CAM 02 still sees it there).
+            if (_helmetHolder != HelmetHolder.Parked) ReturnHelmet(true);
             // Only hands in the insert: her stand-in waits, hidden, at her place behind the counter.
             Place(_bauica, _bauicaCounter);
             _bauica.gameObject.SetActive(false);
@@ -1210,6 +1233,16 @@ namespace WashYourHands.Prototype
             _helmet.SetLocalPositionAndRotation(_helmetInHand.localPosition, _helmetInHand.localRotation);
         }
 
+        /// <summary>Leaves the helmet on the scooter at <see cref="_helmetParkMark"/>; false without one.</summary>
+        private bool ParkHelmet()
+        {
+            if (_helmet == null || _helmetParkMark == null) return false;
+            _helmet.SetParent(_helmetParkMark, false);
+            _helmet.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+            _helmetHolder = HelmetHolder.Parked;
+            return true;
+        }
+
         /// <summary>Puts the helmet back on the stand-in: on its head, or in its hand.</summary>
         private void ReturnHelmet(bool inHand)
         {
@@ -1239,9 +1272,10 @@ namespace WashYourHands.Prototype
             else if (take == _bauicaGreetTake)
             {
                 float t = _bauicaBody.Seconds;
+                // With a place for it on the scooter, both hands keep it to the cut (ToDoor parks it).
                 want = t < _helmetGrip.x ? HelmetHolder.Head
                     : t < _helmetLift.z ? HelmetHolder.Lifting
-                    : t < _helmetGrip.y ? HelmetHolder.Hands
+                    : t < _helmetGrip.y || _helmetParkMark != null ? HelmetHolder.Hands
                     : HelmetHolder.LeftHand;
             }
             else if (take == _bauicaWalkTake && _bauicaWalkTake.IsSet)
@@ -1363,7 +1397,14 @@ namespace WashYourHands.Prototype
         /// </summary>
         private void AimBauicaHands()
         {
-            if (_bauicaHands == null || _bauicaBody == null || !_bauicaBody.IsPlaying) return;
+            if (_bauicaHands == null || _bauicaBody == null) return;
+            if (!_bauicaBody.IsPlaying)
+            {
+                // No take (her idle or the walk): nothing to hold, so her hands follow the body.
+                _bauicaHands.Hold(null, null);
+                return;
+            }
+
             MocapTake take = _bauicaBody.Current;
             HandGoal left = null;
             HandGoal right = null;
@@ -1399,7 +1440,8 @@ namespace WashYourHands.Prototype
 
         /// <summary>
         /// His body holds the broom: the handle runs through both his fists, slid along them until
-        /// the bristles touch the ground (the broom used to be swung by code beside his hands).
+        /// the bristles touch the ground, but never so far that his higher fist leaves the top of the
+        /// handle (<see cref="PropHold.BroomSlide"/>; the broom used to be swung by code beside his hands).
         /// False when there is no body to hold it (the stand-in's broom is swung as before) or while
         /// A10 carries it in one hand (<see cref="CarryBroom"/>).
         /// </summary>
@@ -1423,7 +1465,8 @@ namespace WashYourHands.Prototype
             axis = (flat.normalized * Mathf.Cos(rise) + Vector3.up * Mathf.Sin(rise)).normalized;
 
             Vector3 middle = (high + low) * 0.5f;
-            float slide = Mathf.Clamp((_attendant.position.y - middle.y) / axis.y + _broomLength, -0.3f, 0.45f);
+            float groundSlide = (_attendant.position.y - middle.y) / axis.y + _broomLength;
+            float slide = PropHold.BroomSlide(groundSlide, Vector3.Dot(high - middle, axis), _broomTopReach, _broomGripMargin, 0.45f);
             Vector3 pivot = middle + axis * slide;
 
             Vector3 lean = Vector3.ProjectOnPlane(axis, Vector3.up);

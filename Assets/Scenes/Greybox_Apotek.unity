@@ -3574,7 +3574,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5591379692973806214, guid: ec97452c0397556409d34920a803674d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1814978880}
+    - targetCorrespondingSourceObject: {fileID: 5591379692973806214, guid: ec97452c0397556409d34920a803674d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1814978879}
   m_SourcePrefab: {fileID: 100100000, guid: ec97452c0397556409d34920a803674d, type: 3}
 --- !u!4 &106718933 stripped
 Transform:
@@ -6702,6 +6708,7 @@ Transform:
   - {fileID: 1820614981}
   - {fileID: 1747351322}
   - {fileID: 1525901922}
+  - {fileID: 816680037}
   m_Father: {fileID: 1924331936}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &197809540
@@ -15581,6 +15588,8 @@ MonoBehaviour:
   _broomHandleAxis: {x: 0, y: 0.904, z: -0.427}
   _broomLength: 1.03
   _broomLean: {x: 50, y: 80}
+  _broomTopReach: 0.45
+  _broomGripMargin: 0.05
   _bauicaHands: {fileID: 1982307510}
   _gripLeft: {fileID: 1820614982}
   _gripRight: {fileID: 1747351323}
@@ -15604,6 +15613,7 @@ MonoBehaviour:
   _bauicaWalkSpeed: 1.2
   _bauica: {fileID: 1920424011}
   _helmet: {fileID: 706185720}
+  _helmetParkMark: {fileID: 816680037}
   _helmetInHand: {fileID: 573453904}
   _attendant: {fileID: 1692445659}
   _broom: {fileID: 895223873}
@@ -25954,6 +25964,37 @@ MonoBehaviour:
   _blendSeconds: 0.35
   _minRate: 0.6
   _maxRate: 1.5
+--- !u!1 &816680036
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 816680037}
+  m_Layer: 0
+  m_Name: Helm_DiJok
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &816680037
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 816680036}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.83, z: -0.28}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 196957198}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &826642046
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -37557,44 +37598,44 @@ MonoBehaviour:
     - DayKey: chat.day.two_days_ago
       FromBauica: 0
       TextKey: chat.1
-      Time: '16:02'
+      Time: 16:02
     - DayKey: chat.day.two_days_ago
       FromBauica: 1
       TextKey: chat.2
-      Time: '21:40'
+      Time: 21:40
     - DayKey: chat.day.two_days_ago
       FromBauica: 0
       TextKey: chat.3
-      Time: '21:44'
+      Time: 21:44
     - DayKey: chat.day.two_days_ago
       FromBauica: 1
       TextKey: chat.4
-      Time: '21:45'
+      Time: 21:45
     - DayKey: chat.day.today
       FromBauica: 0
       TextKey: chat.5
-      Time: '21:31'
+      Time: 21:31
     ReplyKey: chat.reply.ready
     ReplyDayKey: chat.day.today
-    Clock: '21:32'
+    Clock: 21:32
   - SenderKey: speaker.supplier
     Lines:
     - DayKey: chat.day.today
       FromBauica: 0
       TextKey: chat.supplier.1
-      Time: '22:14'
+      Time: 22:14
     ReplyKey: chat.supplier.reply
     ReplyDayKey: chat.day.today
-    Clock: '22:15'
+    Clock: 22:15
   - SenderKey: speaker.owner
     Lines:
     - DayKey: chat.day.today
       FromBauica: 0
       TextKey: chat.owner.1
-      Time: '22:47'
+      Time: 22:47
     ReplyKey: chat.owner.reply
     ReplyDayKey: chat.day.today
-    Clock: '22:48'
+    Clock: 22:48
 --- !u!1001 &1197536343
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -57743,8 +57784,8 @@ Transform:
   m_GameObject: {fileID: 1803178371}
   serializedVersion: 2
   m_LocalRotation: {x: 0.97759163, y: 0, z: 0, w: 0.21051058}
-  m_LocalPosition: {x: 0, y: -0.465, z: 0.21}
-  m_LocalScale: {x: 0.025, y: 0.5102205, z: 0.025}
+  m_LocalPosition: {x: 0, y: -0.2615537, z: 0.113903135}
+  m_LocalScale: {x: 0.025, y: 0.73522055, z: 0.025}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 895223873}
@@ -57869,6 +57910,44 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1550115221}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1814978878 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5591379692973806214, guid: ec97452c0397556409d34920a803674d, type: 3}
+  m_PrefabInstance: {fileID: 106718932}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1814978879
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1814978878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c6bb4baa46f412b40b450bb06e224151, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.World.WalkCycle
+  _animator: {fileID: 106718934}
+  _clip: {fileID: -203655887218126122, guid: 24c9037814a09824492c6408de061adf, type: 3}
+  _clipSpeed: 1.3
+  _blendSeconds: 0.25
+  _minRate: 0.6
+  _maxRate: 1.5
+--- !u!114 &1814978880
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1814978878}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a4779f888106e34bb99445790143d16, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WashYourHands.World.NpcIdle
+  _animator: {fileID: 106718934}
+  _clip: {fileID: -203655887218126122, guid: 3f244927384d4984fa35984ba276ceee, type: 3}
+  _startFraction: 0
 --- !u!1 &1816114902
 GameObject:
   m_ObjectHideFlags: 0
