@@ -60,5 +60,20 @@ namespace WashYourHands.UI
             int px = (int)Math.Floor(basePx * available / widthAtBase);
             return Math.Max(minPx, Math.Min(basePx, px));
         }
+
+        /// <summary>Suffix of the short ring label for a choice key (design/ux/choice-short-labels.md).</summary>
+        public const string ShortSuffix = ".short";
+
+        /// <summary>
+        /// The key to draw in the ring for <paramref name="keyOrText"/>: its <c>.short</c> key when
+        /// <paramref name="has"/> knows that key, otherwise <paramref name="keyOrText"/> unchanged (a key without a
+        /// short label, or raw text such as a drug name). Null or empty comes back as given.
+        /// </summary>
+        public static string LabelKey(string keyOrText, Func<string, bool> has)
+        {
+            if (string.IsNullOrEmpty(keyOrText)) return keyOrText;
+            string shortKey = keyOrText + ShortSuffix;
+            return has(shortKey) ? shortKey : keyOrText;
+        }
     }
 }

@@ -69,6 +69,12 @@ namespace WashYourHands.UI
 
         private string ChoiceText(string keyOrText) => _localizer.Has(keyOrText) ? _localizer.Get(keyOrText) : keyOrText;
 
+        /// <summary>
+        /// The ring label for a choice: its short <c>.short</c> text when the table has one
+        /// (design/ux/choice-short-labels.md), otherwise the full text. The spoken line after a pick keeps the full key.
+        /// </summary>
+        private string Label(string keyOrText) => ChoiceText(ChoiceRules.LabelKey(keyOrText, _localizer.Has));
+
         /// <summary>Esc or a click outside: back to the first ring from a second one, else the choices close.</summary>
         private void ChoicesBackOrClose()
         {
@@ -242,7 +248,7 @@ namespace WashYourHands.UI
 
             for (int i = 0; i < slots.Length; i++)
             {
-                string label = _localizer.Has(_choices[i].label) ? _localizer.Get(_choices[i].label) : _choices[i].label;
+                string label = Label(_choices[i].label);
                 DrawChoiceBar(_choiceRects[i], slots[i], label, i == _choiceFocus, s);
             }
 

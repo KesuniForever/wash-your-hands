@@ -18,7 +18,9 @@ prompt.hand_over,Layani (serahkan barang),Serve (hand something over)
 prompt.talk,Layani,Serve
 prompt.cctv,Lihat CCTV,Check the CCTV
 choice.read_prescription,Lihat resep,Read the prescription
+choice.read_prescription.short,Lihat resep,Read prescription
 choice.leave_be,(Kembali bekerja),(Get back to work)
+choice.leave_be.short,Kembali kerja,Back to work
 item.unknown,barang,item
 item.kloravin,Kloravin 500 mg,Kloravin 500 mg
 item.klorafen,Klorafen 500 mg,Klorafen 500 mg
@@ -121,7 +123,9 @@ line.remedy.thanks,"Makasih ya, Kak.",Thank you.
 line.remedy.wrong,"Lho, ini bukan racikannya, Kak.","Wait, that's not what I asked for."
 line.remedy.markup,"Kok mahal, Kak? Biasanya nggak segini…",Why's it so expensive? It's normally much less…
 price.remedy.normal,Harga normal: $5,"Normal price: $5"
+price.remedy.normal.short,Harga normal ($5),Normal price ($5)
 price.remedy.markup,"Harga Bauica, 5×: $25 (dicatat $5)","Bauica's price, 5×: $25 (logged as $5)"
+price.remedy.markup.short,Naikkan 5× ($25),Mark up 5× ($25)
 choice.price_title,Harga puyernya berapa?,What do I charge for the powders?
 rx.remedy,"dr. Marcus Teo, Sp.A
 SIP 0318/2023
@@ -202,12 +206,15 @@ thought.after_chat,"Bungkusannya di tasku, di loker. Nanti aja, pas dia dateng."
 thought.regular2,"Pak Gerald udah pulang. Morfinnya… dari lemari narkotika, atau dari tasku?","Gerald's gone. The morphine… from the narcotics cabinet, or my bag?"
 thought.fake_docs,Kartu stok di gudang. Buku penjualan di konter. Harus aku karang… angkanya harus sama.,Stock card in the storeroom. Sales book at the counter. I'll have to make them up… same numbers on both.
 stall.remedy,"Sebentar ya, Bu, saya racik dulu.","Just a few minutes, ma'am. I'll make them up now."
+stall.remedy.short,Racik dulu,Make them up
 reply.remedy.stall_ok,"Iya, Kak, nggak apa-apa.","Okay, that's fine."
 reply.remedy.stall_sus,"Kak, dari tadi sebentar terus…",You've been saying that for ages…
 stall.regular2,"Bentar ya, aku ambilin dulu.","Hang on, I'll go get it."
+stall.regular2.short,Ambil dulu,Go get it
 reply.regular2.stall_ok,"Oke, Kak. Kayak biasa ya.",Sure. Like always.
 reply.regular2.stall_sus,"Kok lama banget, Kak? Biasanya cepet.",Why's it taking so long? You're usually quick.
 stall.pickup,"Iya, Kak. Bentar, aku ambil dulu.","Okay. Hang on, I'll go get it."
+stall.pickup.short,Ambil dulu,Go get it
 reply.pickup.stall_ok,"Iya, Kak. Aku tunggu di sini.",Okay. I'll wait here.
 reply.pickup.stall_sus,"Kak… ada apa? Jadi, kan?","Is something wrong…? You've still got it, right?"
 prompt.sink,Cuci tangan,Wash your hands
@@ -215,6 +222,7 @@ prompt.sink.busy,Sedang cuci tangan…,Washing…
 narration.wash,(Kamu mencuci tangan…),(You wash your hands…)
 thought.wash_first,Cuci tangan dulu.,Wash up first.
 stall.driver,"Sebentar ya, Pak, saya ambil dulu di gudang.","Just a sec, I'll grab it from the storeroom."
+stall.driver.short,Ambil di gudang,Check the storeroom
 thought.cctv_first,Cek CCTV dulu. Monitornya di sebelah komputer stok.,Check the CCTV first. The monitor's next to the stock computer.
 thought.cctv_seen,"CAM 01 di ruang belakang, CAM 02 di teras. Dua-duanya nyala.","CAM 01 in the back room, CAM 02 out front. Both on."
 chat.supplier.1,"Gimana, stok masih aman? Minggu ini mau ditambahin, nggak?",How're we doing on stock? Want me to top you up this week?
@@ -608,8 +616,11 @@ line.ln.owner_breath,Kamu kenapa ngos-ngosan begitu?,Why are you out of breath?
 line.ln.breath_answer,"Habis angkat kardus, Pak.",I've been moving boxes.
 line.ln.owner_door,Kenapa pintu gulungnya ditutup? Ini apotek 24 jam. Saya lihat dari CCTV di HP.,Why are the shutters down? We're open 24 hours. I've got the cameras on my phone.
 line.ln.door.a,"Tadi ada orang berdiri di luar, Pak, nggak pergi-pergi. Saya takut.",Someone was standing outside and wouldn't leave. I got scared.
+line.ln.door.a.short,Ada orang di luar,Someone outside
 line.ln.door.b,"Tadi listrik mati, Pak. Saya takut ada yang masuk.",The power went out. I was scared someone might get in.
+line.ln.door.b.short,Listrik mati,Power cut
 line.ln.door.c,"Saya nggak nutup, Pak. Mungkin kebawa angin.",I didn't close them. Must've been the wind.
+line.ln.door.c.short,Bukan saya,Wasn't me
 line.ln.stammer,"Eh… anu, Pak…",Um… well…
 line.ln.owner_door_ok,"Hm. Iya, saya lihat ada orang di luar.","Hm. Yes, I saw someone out there."
 line.ln.owner_door_cold,…Begitu.,…I see.

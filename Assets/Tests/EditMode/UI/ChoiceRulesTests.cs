@@ -78,5 +78,34 @@ namespace WashYourHands.UI.Tests
         {
             Assert.That(ChoiceRules.FitPx(500f, 450f, 32, 24), Is.EqualTo(28));
         }
+
+        [Test]
+        public void LabelKey_PrefersTheShortKey()
+        {
+            Func<string, bool> has = k => k == "line.ln.door.a" || k == "line.ln.door.a.short";
+            Assert.That(ChoiceRules.LabelKey("line.ln.door.a", has), Is.EqualTo("line.ln.door.a.short"));
+        }
+
+        [Test]
+        public void LabelKey_WithoutShortKey_KeepsTheKey()
+        {
+            Func<string, bool> has = k => k == "choice.read_prescription";
+            Assert.That(ChoiceRules.LabelKey("choice.read_prescription", has), Is.EqualTo("choice.read_prescription"));
+        }
+
+        [Test]
+        public void LabelKey_RawText_StaysRaw()
+        {
+            Func<string, bool> has = k => false;
+            Assert.That(ChoiceRules.LabelKey("Kloravin 500 mg", has), Is.EqualTo("Kloravin 500 mg"));
+        }
+
+        [Test]
+        public void LabelKey_Empty_StaysEmpty()
+        {
+            Func<string, bool> has = k => true;
+            Assert.That(ChoiceRules.LabelKey(string.Empty, has), Is.EqualTo(string.Empty));
+            Assert.That(ChoiceRules.LabelKey(null, has), Is.Null);
+        }
     }
 }
