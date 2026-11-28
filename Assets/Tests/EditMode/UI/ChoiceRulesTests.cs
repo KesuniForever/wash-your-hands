@@ -101,6 +101,20 @@ namespace WashYourHands.UI.Tests
         }
 
         [Test]
+        public void TimedSeconds_CountsTheQuestionAndTheShownLabels()
+        {
+            // 3 + 0.05 × (100 + 20 + 20) = 10 s.
+            Assert.That(ChoiceRules.TimedSeconds(new string('q', 100), new[] { new string('a', 20), new string('b', 20) }), Is.EqualTo(10f).Within(1e-4f));
+        }
+
+        [Test]
+        public void TimedSeconds_ClampsToSixAndTwelve()
+        {
+            Assert.That(ChoiceRules.TimedSeconds(string.Empty, new[] { "a" }), Is.EqualTo(6f));
+            Assert.That(ChoiceRules.TimedSeconds(new string('q', 400), new string[0]), Is.EqualTo(12f));
+        }
+
+        [Test]
         public void LabelKey_Empty_StaysEmpty()
         {
             Func<string, bool> has = k => true;

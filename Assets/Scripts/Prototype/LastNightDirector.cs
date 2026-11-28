@@ -1202,7 +1202,7 @@ namespace WashYourHands.Prototype
                 keys.Add(options[i].Item1);
             }
 
-            _ui.ShowTimedChoices("ui.answer_owner", choices, _ui.TimedSeconds("line.ln.owner_door", keys), () => chosen = -1);
+            _ui.ShowTimedChoices("ui.answer_owner", choices, _ui.TimedRingSeconds("line.ln.owner_door", keys), () => chosen = -1);
             yield return new WaitUntil(() => chosen != -2);
             bool nervous = chosen == -1 || !options[chosen].Item2;
             yield return _ui.SayLines(new[] { (Me, chosen == -1 ? "line.ln.stammer" : options[chosen].Item1) });

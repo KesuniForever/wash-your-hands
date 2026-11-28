@@ -75,6 +75,17 @@ namespace WashYourHands.UI
         /// </summary>
         private string Label(string keyOrText) => ChoiceText(ChoiceRules.LabelKey(keyOrText, _localizer.Has));
 
+        /// <summary>
+        /// Seconds for a timed ring (design §5.2): <see cref="ChoiceRules.TimedSeconds"/> over the question and the
+        /// labels as the ring shows them, short ones included, not the full lines Bauica says after the pick.
+        /// </summary>
+        public float TimedRingSeconds(string questionKey, IList<string> optionKeys)
+        {
+            var shown = new List<string>(optionKeys.Count);
+            foreach (string key in optionKeys) shown.Add(Label(key));
+            return ChoiceRules.TimedSeconds(_localizer.Get(questionKey), shown);
+        }
+
         /// <summary>Esc or a click outside: back to the first ring from a second one, else the choices close.</summary>
         private void ChoicesBackOrClose()
         {

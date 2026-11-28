@@ -1031,14 +1031,15 @@ namespace WashYourHands.UI
         public bool PhoneAwaitsReply => _panel == Panel.Chat && _chatOptions.Count > 0;
 
         /// <summary>
-        /// Seconds for a timed answer: 3 + 0.05 per character of the question and all options,
-        /// clamped to 6–12 (decided with Khelda, 7 Nov 2026).
+        /// Seconds for a timed answer whose options show in full, such as the phone replies:
+        /// <see cref="ChoiceRules.TimedSeconds"/> over the question and every option's whole text.
+        /// For the ring, which shows short labels, use <see cref="TimedRingSeconds"/>.
         /// </summary>
         public float TimedSeconds(string questionKey, IList<string> optionKeys)
         {
-            int chars = _localizer.Get(questionKey).Length;
-            foreach (string key in optionKeys) chars += _localizer.Get(key).Length;
-            return Mathf.Clamp(3f + 0.05f * chars, 6f, 12f);
+            var shown = new List<string>(optionKeys.Count);
+            foreach (string key in optionKeys) shown.Add(_localizer.Get(key));
+            return ChoiceRules.TimedSeconds(_localizer.Get(questionKey), shown);
         }
 
         /// <summary>Supplies the text of the F11 debug overlay.</summary>

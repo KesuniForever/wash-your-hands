@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace WashYourHands.UI
 {
@@ -59,6 +60,18 @@ namespace WashYourHands.UI
             if (widthAtBase <= 0f) return basePx;
             int px = (int)Math.Floor(basePx * available / widthAtBase);
             return Math.Max(minPx, Math.Min(basePx, px));
+        }
+
+        /// <summary>
+        /// Seconds for a timed answer: 3 + 0.05 per character of <paramref name="question"/> and of each option as the
+        /// player sees it in <paramref name="shown"/> (the short ring label when there is one, design §5.2), clamped to
+        /// 6–12 (decided with Khelda, 7 Nov 2026). Null text counts as empty.
+        /// </summary>
+        public static float TimedSeconds(string question, IEnumerable<string> shown)
+        {
+            int chars = question?.Length ?? 0;
+            foreach (string text in shown) chars += text?.Length ?? 0;
+            return Math.Max(6f, Math.Min(12f, 3f + 0.05f * chars));
         }
 
         /// <summary>Suffix of the short ring label for a choice key (design/ux/choice-short-labels.md).</summary>
