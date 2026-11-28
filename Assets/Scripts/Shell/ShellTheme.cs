@@ -22,12 +22,28 @@ namespace WashYourHands.Shell
         public Font SemiBoldFont { get; private set; }
 
         /// <summary>
-        /// The game's display face: the title "WASH YOUR HANDS" and the big word on every shift card
-        /// (Cormorant Garamond SemiBold; Khelda, 27 Nov 2026: the cards looked "too AI"; the brief was a
-        /// film-poster composition). Null = <see cref="SemiBoldFont"/>.
+        /// The game's display face: the title "WASH YOUR HANDS", the intro title and the big word on every
+        /// title card (Gamelo since 28 Nov 2026, replacing Cormorant Garamond; design/ux/ui-theme-refresh.md
+        /// §5.1). Personal-use font, git-ignored. Null = <see cref="SemiBoldFont"/>.
         /// </summary>
-        [field: SerializeField, Tooltip("Title and shift-card display face. Null = SemiBold face.")]
+        [field: SerializeField, Tooltip("Title and card display face (Gamelo). Null = SemiBold face.")]
         public Font DisplayFont { get; private set; }
+
+        /// <summary>
+        /// Small spaced capitals: the tagline, card labels (NIGHT SHIFT), dates and the card credit line
+        /// (Identification 05C, capitals only; design/ux/ui-theme-refresh.md §5.1). Personal-use font,
+        /// git-ignored. Null = <see cref="Font"/>.
+        /// </summary>
+        [field: SerializeField, Tooltip("Tagline, card labels and dates (Identification 05C). Null = Font.")]
+        public Font LabelFont { get; private set; }
+
+        /// <summary>
+        /// Menu face: main menu rows, Settings, Credits, pause, confirm buttons and the footer (Kind Sans,
+        /// Thin only, so never drawn bold; design/ux/ui-theme-refresh.md §5.1). Personal-use font,
+        /// git-ignored. Null = <see cref="Font"/>.
+        /// </summary>
+        [field: SerializeField, Tooltip("Menu face (Kind Sans Thin; never bold). Null = Font.")]
+        public Font MenuFont { get; private set; }
 
         /// <summary>Screen background, #111111.</summary>
         [field: SerializeField] public Color Background { get; private set; } = new Color32(0x11, 0x11, 0x11, 0xFF);
@@ -49,6 +65,15 @@ namespace WashYourHands.Shell
 
         /// <summary>Game title size at 1080p.</summary>
         [field: SerializeField] public int GameTitlePx { get; private set; } = 64;
+
+        /// <summary>Smallest Kind Sans text at 1080p (thin strokes break up below it; design/ux/ui-theme-refresh.md §5.1).</summary>
+        [field: SerializeField] public int MenuMinPx { get; private set; } = 30;
+
+        /// <summary>Main menu tagline (Identification 05C) at 1080p (mockup D).</summary>
+        [field: SerializeField] public int TaglinePx { get; private set; } = 44;
+
+        /// <summary>Main menu rows (Kind Sans) at 1080p (mockup D).</summary>
+        [field: SerializeField] public int MainMenuPx { get; private set; } = 46;
 
         /// <summary>Screen title size at 1080p.</summary>
         [field: SerializeField] public int ScreenTitlePx { get; private set; } = 48;
