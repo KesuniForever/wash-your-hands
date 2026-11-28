@@ -50,6 +50,24 @@ namespace WashYourHands.UI.Tests
         }
 
         [Test]
+        public void Runs_AllFallback_IsOneFallbackRun()
+        {
+            Assert.That(FontGlyphs.Runs("·", FontGlyphs.GameloMissing), Is.EqualTo(new[] { ("·", true) }));
+        }
+
+        [Test]
+        public void Runs_StartingOnAFallbackGlyph_SplitsAfterIt()
+        {
+            Assert.That(FontGlyphs.Runs("“A", FontGlyphs.GameloMissing), Is.EqualTo(new[] { ("“", true), ("A", false) }));
+        }
+
+        [Test]
+        public void Runs_NoMissingSet_IsOnePrimaryRun()
+        {
+            Assert.That(FontGlyphs.Runs("A·B", null), Is.EqualTo(new[] { ("A·B", false) }));
+        }
+
+        [Test]
         public void Runs_NullOrEmptyText_IsEmpty()
         {
             Assert.That(FontGlyphs.Runs(null, FontGlyphs.GameloMissing), Is.Empty);

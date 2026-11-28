@@ -248,7 +248,10 @@ namespace WashYourHands.Customers
             if (handOvers.Count + others.Count > 0) _ui.ShowChoices(_data.Greet, handOvers, others, _data.SpeakerKey);
         }
 
-        /// <summary>One hand-over choice per carried item, labelled with the drug's name (the UI adds "Hand over").</summary>
+        /// <summary>
+        /// One hand-over choice per carried item, labelled with the drug's name key (the UI adds "Hand over" and
+        /// resolves the text when it draws, so a language change shows at once).
+        /// </summary>
         private List<(string, Action)> HandOverChoices()
         {
             var choices = new List<(string, Action)>();
@@ -257,7 +260,7 @@ namespace WashYourHands.Customers
             foreach (ItemCarrier.Entry entry in _carrier.Items)
             {
                 DrugData item = entry.Item;
-                choices.Add((_ui.Text(item.NameKey), () => Receive(item)));
+                choices.Add((item.NameKey, () => Receive(item)));
             }
 
             return choices;

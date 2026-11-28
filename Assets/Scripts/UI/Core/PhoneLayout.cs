@@ -41,12 +41,25 @@ namespace WashYourHands.UI
         /// <summary>Width over height of the phone body.</summary>
         public const float Aspect = 0.48f;
 
-        /// <summary>The phone body's rectangle on a <paramref name="screenW"/> × <paramref name="screenH"/> screen.</summary>
+        /// <summary>The widest the phone may be, as a share of the screen width, on a narrow screen.</summary>
+        public const float MaxWidth = 0.92f;
+
+        /// <summary>
+        /// The phone body's rectangle on a <paramref name="screenW"/> × <paramref name="screenH"/> screen. On a screen
+        /// too narrow for it, it shrinks to <see cref="MaxWidth"/> of the width, keeping its shape and its top.
+        /// </summary>
         public static RectF Body(float screenW, float screenH)
         {
             float y = screenH * Top;
             float h = screenH * Bottom - y;
             float w = h * Aspect;
+            if (w > screenW * MaxWidth)
+            {
+                // A narrow screen: the phone shrinks, keeping its shape and its top.
+                w = screenW * MaxWidth;
+                h = w / Aspect;
+            }
+
             return new RectF((screenW - w) * 0.5f, y, w, h);
         }
     }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 using WashYourHands.Shell;
 
 namespace WashYourHands.UI
@@ -11,7 +12,7 @@ namespace WashYourHands.UI
     /// glowing, "rada dreamy tp thriller", short text). A ring with a water drop sits at the centre of the screen
     /// and the options sit around it, up, left, right and down (<see cref="ChoiceRules.Slots"/>). They are picked
     /// with W/A/S/D, the arrows or a click. A key already held when the choices open never picks one
-    /// (<see cref="ChoiceRules.AcceptsPress"/>). The other person's line stays in the subtitle zone with their
+    /// (<see cref="ChoiceRules.PickSlot"/>). The other person's line stays in the subtitle zone with their
     /// name; a prompt with no speaker is a caption above the options. Timed choices show the time left as a ring
     /// that empties clockwise and turns red near the end.
     /// </summary>
@@ -19,9 +20,27 @@ namespace WashYourHands.UI
     {
         private static readonly string[] SlotLetters = { "W", "A", "D", "S" }; // by ChoiceSlot: Up, Left, Right, Down
 
+        /// <summary>A ring label fitted to its bar: the text it was made from, the room and base size it was fitted to, and the result.</summary>
+        private struct ChoiceFit
+        {
+            public string Source;
+            public float Width;
+            public int BasePx;
+            public int Px;
+        }
+
         private readonly Rect[] _choiceRects = new Rect[4];
+        private readonly KeyState[] _slotKeys = new KeyState[4];
+        private readonly string[] _choiceLabels = new string[4];
+        private readonly ChoiceFit[] _choiceFits = new ChoiceFit[4];
+        private readonly GUIContent[] _choiceContents = { new GUIContent(), new GUIContent(), new GUIContent(), new GUIContent() };
+        private readonly GUIContent _choiceMeasure = new GUIContent();
+        private Func<string, float> _measureChoiceLabel;
+        private string _choiceLabelLanguage;
         private double _choicesOpenedAt;
         private int _choiceFocus = -1;
+        private bool _choiceMouseKnown;
+        private Vector2 _choiceMouseAt;
         private GUIStyle _choiceLabelStyle;
         private GUIStyle _choiceKeyStyle;
         private GUIStyle _choiceCaptionStyle;
@@ -34,22 +53,21 @@ namespace WashYourHands.UI
 
         /// <summary>
         /// Face-to-face choices where some options hand over a carried drug (design §5.2, "Lebih dari 4"). Each
-        /// hand-over's label is the drug's name alone (a key or text already localized). While everything fits in
-        /// the ring (<see cref="ChoiceRules.NeedsHandOverGroup"/> is false), each hand-over shows as
-        /// "Hand over {name}" next to <paramref name="others"/>. Otherwise the first ring holds one "Hand over"
-        /// option and the others; picking it opens a second ring with the drug names, and Esc or a click outside
-        /// that ring returns to the first ring, not to the room.
+        /// hand-over's label is the drug's name key (or text already localized). While everything fits in the ring
+        /// (<see cref="ChoiceRules.NeedsHandOverGroup"/> is false), each hand-over shows as "Hand over {name}" next to
+        /// <paramref name="others"/>. Otherwise the first ring holds one "Hand over" option and the others; picking it
+        /// opens a second ring with the drug names, and Esc or a click outside that ring returns to the first ring,
+        /// not to the room. Labels are resolved when drawn, so a language change shows at once.
         /// </summary>
         public void ShowChoices(string titleKey, IList<(string key, Action action)> handOvers, IList<(string key, Action action)> others, string speakerKey)
         {
-            var drugs = new List<(string, Action)>(handOvers.Count);
-            foreach ((string key, Action action) h in handOvers) drugs.Add((ChoiceText(h.key), h.action));
+            var drugs = new List<(string, Action)>(handOvers);
             var rest = new List<(string, Action)>(others);
 
             if (!ChoiceRules.NeedsHandOverGroup(drugs.Count, rest.Count))
             {
                 var flat = new List<(string, Action)>(drugs.Count + rest.Count);
-                foreach ((string name, Action action) d in drugs) flat.Add((_localizer.Format("choice.hand_over", d.name), d.action));
+                foreach ((string name, Action action) d in drugs) flat.Add((ChoiceRules.HandOverLabel(d.name), d.action));
                 flat.AddRange(rest);
                 ShowChoices(titleKey, flat, speakerKey);
                 return;
@@ -67,7 +85,12 @@ namespace WashYourHands.UI
             }
         }
 
-        private string ChoiceText(string keyOrText) => _localizer.Has(keyOrText) ? _localizer.Get(keyOrText) : keyOrText;
+        /// <summary>The text of a choice label: a key's text, a "Hand over {drug}" label resolved, or raw text as given.</summary>
+        private string ChoiceText(string keyOrText)
+        {
+            if (ChoiceRules.TryHandOver(keyOrText, out string drug)) return _localizer.Format("choice.hand_over", ChoiceText(drug));
+            return _localizer.Has(keyOrText) ? _localizer.Get(keyOrText) : keyOrText;
+        }
 
         /// <summary>
         /// The ring label for a choice: its short <c>.short</c> text when the table has one
@@ -94,12 +117,15 @@ namespace WashYourHands.UI
             back?.Invoke();
         }
 
-        /// <summary>Starts the input gate for newly opened choices.</summary>
+        /// <summary>Starts the input gate for newly opened choices and forgets the labels and mouse of the last ones.</summary>
         private void OpenChoiceInput()
         {
             _choicesOpenedAt = Time.unscaledTimeAsDouble;
             _choiceFocus = -1;
             _choicesBack = null;
+            _choiceLabelLanguage = null;
+            _choiceMouseKnown = false;
+            for (int i = 0; i < _choiceFits.Length; i++) _choiceFits[i] = default;
         }
 
         /// <summary>Per frame while the choices are open and the game is not paused: the speaker's line, and the keys.</summary>
@@ -110,26 +136,15 @@ namespace WashYourHands.UI
             KeepChoiceLineUp();
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
-            ChoiceSlot[] slots = ChoiceRules.Slots(_choices.Count);
-            for (int i = 0; i < slots.Length; i++)
-            {
-                if (!SlotPressed(kb, slots[i])) continue;
-                _choiceFocus = i;
-                if (ChoiceRules.AcceptsPress(_choicesOpenedAt, Time.unscaledTimeAsDouble, true)) PickChoice(i);
-                return;
-            }
+            _slotKeys[(int)ChoiceSlot.Up] = Keys(kb.wKey, kb.upArrowKey);
+            _slotKeys[(int)ChoiceSlot.Left] = Keys(kb.aKey, kb.leftArrowKey);
+            _slotKeys[(int)ChoiceSlot.Right] = Keys(kb.dKey, kb.rightArrowKey);
+            _slotKeys[(int)ChoiceSlot.Down] = Keys(kb.sKey, kb.downArrowKey);
+            int pick = ChoiceRules.PickSlot(_choices.Count, _slotKeys, _choicesOpenedAt, Time.unscaledTimeAsDouble, ref _choiceFocus);
+            if (pick >= 0) PickChoice(pick);
         }
 
-        private static bool SlotPressed(Keyboard kb, ChoiceSlot slot)
-        {
-            switch (slot)
-            {
-                case ChoiceSlot.Up: return kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
-                case ChoiceSlot.Left: return kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame;
-                case ChoiceSlot.Right: return kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame;
-                default: return kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame;
-            }
-        }
+        private static KeyState Keys(KeyControl a, KeyControl b) => new KeyState(a.isPressed || b.isPressed, a.wasPressedThisFrame || b.wasPressedThisFrame);
 
         /// <summary>
         /// Keeps the other person's line on screen as a subtitle while the choices are open: the line they just said is
@@ -188,7 +203,8 @@ namespace WashYourHands.UI
 
         private void DrawChoices(float w, float h)
         {
-            if (_choices.Count < 2 || _choices.Count > 4)
+            int count = _choices.Count;
+            if (count < 2 || count > 4)
             {
                 // More than four only comes from callers not yet grouped (design §5.2): keep the old list so nothing breaks.
                 DrawChoiceList(w, h);
@@ -197,50 +213,63 @@ namespace WashYourHands.UI
 
             float s = h / 1080f;
             EnsureChoiceStyles(s);
-            ChoiceSlot[] slots = ChoiceRules.Slots(_choices.Count);
-            float cx = w * 0.5f;
-            float cy = h * 0.5f;
-            float ringR = 46f * s;
+            float cx = w * 0.5f, cy = h * 0.5f, ringR = 46f * s;
             float barW = 500f * s, barH = 60f * s, gapV = 28f * s, gapH = 36f * s; // as in the approved mockup choices-4.png
-            for (int i = 0; i < slots.Length; i++) _choiceRects[i] = SlotRect(slots[i], cx, cy, ringR, barW, barH, gapV, gapH);
+            for (int i = 0; i < count; i++) _choiceRects[i] = SlotRect(ChoiceRules.SlotAt(count, i), cx, cy, ringR, barW, barH, gapV, gapH);
             var ringRect = new Rect(cx - ringR, cy - ringR, ringR * 2f, ringR * 2f);
             bool timed = _choicesTimerSeconds > 0f;
 
             Event e = Event.current;
+            if (HandleChoiceMouse(e, count, ringRect, timed) || e.type != EventType.Repaint) return;
+
+            DrawChoiceCentre(count, cx, cy, ringR, ringRect, timed, s);
+            RefreshChoiceLabels(count);
+            for (int i = 0; i < count; i++) DrawChoiceBar(i, ChoiceRules.SlotAt(count, i), i == _choiceFocus, s);
+            DrawChoiceCaption(w, h, count, cy, ringR, gapV, timed, s);
+        }
+
+        /// <summary>
+        /// The mouse over the ring: it moves the highlight only when it moves (<see cref="ChoiceRules.FocusAfterMouse"/>),
+        /// a click on a bar picks it, and a click outside the bars and the ring goes back or closes (untimed only). Clicks
+        /// share the keys' gate (<see cref="ChoiceRules.AcceptsPress"/>). True when the event was used and drawing stops.
+        /// </summary>
+        private bool HandleChoiceMouse(Event e, int count, Rect ringRect, bool timed)
+        {
             if (e.type == EventType.MouseMove || e.type == EventType.MouseDown || e.type == EventType.Repaint)
             {
-                for (int i = 0; i < slots.Length; i++)
-                {
-                    if (_choiceRects[i].Contains(e.mousePosition)) _choiceFocus = i;
-                }
+                bool moved = !_choiceMouseKnown || e.mousePosition != _choiceMouseAt;
+                _choiceMouseKnown = true;
+                _choiceMouseAt = e.mousePosition;
+                _choiceFocus = ChoiceRules.FocusAfterMouse(_choiceFocus, moved, BarUnder(e.mousePosition, count));
             }
 
-            if (e.type == EventType.MouseDown && e.button == 0)
+            if (e.type != EventType.MouseDown || e.button != 0) return false;
+            int bar = BarUnder(e.mousePosition, count);
+            if (bar < 0 && (timed || ringRect.Contains(e.mousePosition))) return false;
+            e.Use();
+            if (!ChoiceRules.AcceptsPress(_choicesOpenedAt, Time.unscaledTimeAsDouble, true)) return true;
+            if (bar >= 0) PickChoice(bar);
+            else ChoicesBackOrClose();
+            return true;
+        }
+
+        private int BarUnder(Vector2 point, int count)
+        {
+            for (int i = 0; i < count; i++)
             {
-                for (int i = 0; i < slots.Length; i++)
-                {
-                    if (!_choiceRects[i].Contains(e.mousePosition)) continue;
-                    e.Use();
-                    if (ChoiceRules.AcceptsPress(_choicesOpenedAt, Time.unscaledTimeAsDouble, true)) PickChoice(i);
-                    return;
-                }
-
-                if (!timed && !ringRect.Contains(e.mousePosition))
-                {
-                    e.Use();
-                    ChoicesBackOrClose();
-                    return;
-                }
+                if (_choiceRects[i].Contains(point)) return i;
             }
 
-            if (e.type != EventType.Repaint) return;
+            return -1;
+        }
 
-            // Thin lines from the ring to each option.
+        /// <summary>Thin lines from the ring to each option, the faint halo, the dark disc, the ring, the water drop and, when timed, the time left.</summary>
+        private void DrawChoiceCentre(int count, float cx, float cy, float ringR, Rect ringRect, bool timed, float s)
+        {
             GUI.color = new Color(1f, 1f, 1f, 0.35f);
             float line = Mathf.Max(1f, 1.5f * s);
-            for (int i = 0; i < slots.Length; i++) GUI.DrawTexture(ConnectorRect(slots[i], _choiceRects[i], cx, cy, ringR, line), Texture2D.whiteTexture);
+            for (int i = 0; i < count; i++) GUI.DrawTexture(ConnectorRect(ChoiceRules.SlotAt(count, i), _choiceRects[i], cx, cy, ringR, line), Texture2D.whiteTexture);
 
-            // The centre: a faint round halo, a soft dark disc, the ring and the water drop outline.
             float halo = 20f * s;
             GUI.color = new Color(1f, 1f, 1f, 0.08f);
             GUI.DrawTexture(new Rect(ringRect.x - halo, ringRect.y - halo, ringRect.width + halo * 2f, ringRect.height + halo * 2f), GlowSkin.Disc);
@@ -250,22 +279,27 @@ namespace WashYourHands.UI
             GUI.DrawTexture(ringRect, GlowSkin.Ring);
             float drop = 44f * s;
             GUI.DrawTexture(new Rect(cx - drop * 0.5f, cy - drop * 0.5f, drop, drop), GlowSkin.Drop);
-            if (timed)
-            {
-                float left = Mathf.Clamp01(1f - (Time.time - _choicesTimerStarted) / _choicesTimerSeconds);
-                Color arc = ChoiceRules.IsLate(left) ? new Color(0.92f, 0.26f, 0.2f) : new Color(1f, 1f, 1f, 0.95f);
-                GlowSkin.DrawArc(cx, cy, ringR + 9f * s, left, arc, Mathf.Max(2f, 4f * s));
-            }
+            if (!timed) return;
+            float left = Mathf.Clamp01(1f - (Time.time - _choicesTimerStarted) / _choicesTimerSeconds);
+            Color arc = ChoiceRules.IsLate(left) ? new Color(0.92f, 0.26f, 0.2f) : new Color(1f, 1f, 1f, 0.95f);
+            GlowSkin.DrawArc(cx, cy, ringR + 9f * s, left, arc, Mathf.Max(2f, 4f * s));
+        }
 
-            for (int i = 0; i < slots.Length; i++)
-            {
-                string label = Label(_choices[i].label);
-                DrawChoiceBar(_choiceRects[i], slots[i], label, i == _choiceFocus, s);
-            }
+        /// <summary>Resolves the ring labels again when the choices opened or the language changed since the last draw.</summary>
+        private void RefreshChoiceLabels(int count)
+        {
+            string language = _localizer.Language;
+            if (_choiceLabelLanguage == language) return;
+            for (int i = 0; i < count; i++) _choiceLabels[i] = Label(_choices[i].label);
+            _choiceLabelLanguage = language;
+        }
 
+        /// <summary>The prompt as a caption above the options when nobody named asked it, and the "click outside" hint when untimed.</summary>
+        private void DrawChoiceCaption(float w, float h, int count, float cy, float ringR, float gapV, bool timed, float s)
+        {
             if (!ChoicesNamed && !string.IsNullOrEmpty(_choicesTitleKey))
             {
-                float top = (slots[0] == ChoiceSlot.Up ? _choiceRects[0].y : cy - ringR - gapV) - 64f * s;
+                float top = (ChoiceRules.SlotAt(count, 0) == ChoiceSlot.Up ? _choiceRects[0].y : cy - ringR - gapV) - 64f * s;
                 GUI.color = new Color(1f, 1f, 1f, 0.8f);
                 GUI.Label(new Rect(w * 0.2f, top, w * 0.6f, 48f * s), _localizer.Get(_choicesTitleKey), _choiceCaptionStyle);
             }
@@ -297,11 +331,12 @@ namespace WashYourHands.UI
         }
 
         /// <summary>
-        /// One option: a soft dark backing, a faint white fill (brighter when focused), a white glow, a hairline
-        /// with a bracket at each corner, the key letter at the end nearest the ring, and the label fitted to the bar.
+        /// Option <paramref name="i"/>: a soft dark backing, a faint white fill (brighter when focused), a white glow, a
+        /// hairline with a bracket at each corner, the key letter at the end nearest the ring, and the label fitted to the bar.
         /// </summary>
-        private void DrawChoiceBar(Rect bar, ChoiceSlot slot, string text, bool focused, float s)
+        private void DrawChoiceBar(int i, ChoiceSlot slot, bool focused, float s)
         {
+            Rect bar = _choiceRects[i];
             GlowSkin.DrawGlow(bar, new Color(0f, 0f, 0f, 0.4f));
             GlowSkin.DrawGlow(bar, new Color(1f, 1f, 1f, focused ? 0.3f : 0.12f));
             GUI.color = new Color(1f, 1f, 1f, focused ? 1f : 0.7f);
@@ -317,22 +352,40 @@ namespace WashYourHands.UI
             GUI.Label(keyRect, SlotLetters[(int)slot], _choiceKeyStyle);
 
             var labelRect = new Rect(keyRight ? bar.x + pad : bar.x + pad * 2f + keyW, bar.y, bar.width - keyW - pad * 3f, bar.height);
-            int basePx = Mathf.Max(20, Mathf.RoundToInt(32f * s));
-            int minPx = Mathf.Max(16, Mathf.RoundToInt(24f * s));
-            var content = new GUIContent(text);
-            _choiceLabelStyle.fontSize = basePx;
-            float width = _choiceLabelStyle.CalcSize(content).x;
-            _choiceLabelStyle.fontSize = ChoiceRules.FitPx(width, labelRect.width, basePx, minPx);
-            if (_choiceLabelStyle.CalcSize(content).x > labelRect.width)
+            FitChoiceLabel(i, labelRect.width, Mathf.Max(20, Mathf.RoundToInt(32f * s)), Mathf.Max(16, Mathf.RoundToInt(24f * s)));
+            GUI.color = new Color(1f, 1f, 1f, focused ? 1f : 0.9f);
+            GUI.Label(labelRect, _choiceContents[i], _choiceLabelStyle);
+            GUI.color = Color.white;
+        }
+
+        /// <summary>
+        /// Fits label <paramref name="i"/> into <paramref name="width"/> px: shrinks it from <paramref name="basePx"/>
+        /// towards <paramref name="minPx"/> (<see cref="ChoiceRules.FitPx"/>), then cuts it with "…"
+        /// (<see cref="ChoiceRules.Ellipsize"/>). Measured again only when the text, room or size changed; leaves the
+        /// label style at the fitted size.
+        /// </summary>
+        private void FitChoiceLabel(int i, float width, int basePx, int minPx)
+        {
+            string text = _choiceLabels[i] ?? string.Empty;
+            ChoiceFit fit = _choiceFits[i];
+            if (fit.Source == text && Mathf.Approximately(fit.Width, width) && fit.BasePx == basePx)
             {
-                string cut = text;
-                while (cut.Length > 1 && _choiceLabelStyle.CalcSize(new GUIContent(cut + "…")).x > labelRect.width) cut = cut.Substring(0, cut.Length - 1);
-                content.text = cut.TrimEnd() + "…";
+                _choiceLabelStyle.fontSize = fit.Px;
+                return;
             }
 
-            GUI.color = new Color(1f, 1f, 1f, focused ? 1f : 0.9f);
-            GUI.Label(labelRect, content, _choiceLabelStyle);
-            GUI.color = Color.white;
+            _measureChoiceLabel ??= MeasureChoiceLabel;
+            _choiceLabelStyle.fontSize = basePx;
+            int px = ChoiceRules.FitPx(MeasureChoiceLabel(text), width, basePx, minPx);
+            _choiceLabelStyle.fontSize = px;
+            _choiceContents[i].text = ChoiceRules.Ellipsize(text, _measureChoiceLabel, width);
+            _choiceFits[i] = new ChoiceFit { Source = text, Width = width, BasePx = basePx, Px = px };
+        }
+
+        private float MeasureChoiceLabel(string text)
+        {
+            _choiceMeasure.text = text;
+            return _choiceLabelStyle.CalcSize(_choiceMeasure).x;
         }
     }
 }

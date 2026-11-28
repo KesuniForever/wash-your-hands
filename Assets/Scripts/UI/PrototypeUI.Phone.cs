@@ -39,6 +39,24 @@ namespace WashYourHands.UI
         private GUIStyle _phToastName;
         private GUIStyle _phToastText;
 
+        private static readonly string[] ReplyNumbers = { "1", "2", "3", "4", "5", "6", "7", "8", "9" };
+        private static readonly GUIContent s_oneLine = new GUIContent();
+        private readonly GUIContent _phoneMeasure = new GUIContent();
+        private readonly Dictionary<string, Contact> _contacts = new Dictionary<string, Contact>();
+        private float[] _phoneReplyHeights = new float[4];
+        private string _toastLineSource;
+        private float _toastLineWidth;
+        private int _toastLinePx;
+        private string _toastLine;
+
+        /// <summary>A contact's name and initial as shown, and the language they were resolved in.</summary>
+        private struct Contact
+        {
+            public string Language;
+            public string Name;
+            public string Initial;
+        }
+
         /// <summary>
         /// The time on the phone's status bar for the scene now playing (for example "23:47"); null or empty shows
         /// no clock. Messages added with <see cref="AddPhoneLine"/> without their own time take this one.
@@ -46,19 +64,29 @@ namespace WashYourHands.UI
         public void SetPhoneClock(string time) => _phoneClock = time;
 
         /// <summary>The contact's name on the phone: <c>phone.contact.*</c> when it exists (e.g. "Gerald" with no title), else the speaker's name.</summary>
-        private string ContactName(string speakerKey)
-        {
-            if (string.IsNullOrEmpty(speakerKey)) return string.Empty;
-            string key = "phone.contact." + SpeakerSuffix(speakerKey);
-            return _localizer.Has(key) ? _localizer.Get(key) : _localizer.Get(speakerKey);
-        }
+        private string ContactName(string speakerKey) => ContactOf(speakerKey).Name;
 
         /// <summary>The letter in the contact's grey circle: <c>phone.initial.*</c> when it exists, else the first letter of the name's last word.</summary>
-        private string ContactInitial(string speakerKey)
+        private string ContactInitial(string speakerKey) => ContactOf(speakerKey).Initial;
+
+        /// <summary>A contact's name and initial, resolved once per language and remembered (the phone draws them every frame).</summary>
+        private Contact ContactOf(string speakerKey)
         {
-            string key = "phone.initial." + SpeakerSuffix(speakerKey);
-            if (_localizer.Has(key)) return _localizer.Get(key);
-            string name = ContactName(speakerKey).Trim();
+            if (string.IsNullOrEmpty(speakerKey)) return new Contact { Name = string.Empty, Initial = "?" };
+            string language = _localizer.Language;
+            if (_contacts.TryGetValue(speakerKey, out Contact contact) && contact.Language == language) return contact;
+            string suffix = SpeakerSuffix(speakerKey);
+            string nameKey = "phone.contact." + suffix;
+            string name = _localizer.Has(nameKey) ? _localizer.Get(nameKey) : _localizer.Get(speakerKey);
+            contact = new Contact { Language = language, Name = name, Initial = InitialOf("phone.initial." + suffix, name) };
+            _contacts[speakerKey] = contact;
+            return contact;
+        }
+
+        private string InitialOf(string initialKey, string name)
+        {
+            if (_localizer.Has(initialKey)) return _localizer.Get(initialKey);
+            name = name.Trim();
             if (name.Length == 0) return "?";
             int space = name.LastIndexOf(' ');
             return char.ToUpperInvariant(name[space + 1]).ToString();
@@ -157,108 +185,136 @@ namespace WashYourHands.UI
             EnsurePhoneStyles(s);
             RectF b = PhoneLayout.Body(w, h);
             var body = new Rect(b.X, b.Y, b.W, b.H);
-            if (!_chatModal && ClickedOutside(body)) { ClosePanel(); return; }
+            if (!_chatModal && ClickedOutside(body))
+            {
+                // The same gate as a reply: a stray click just after the phone opened does not close it.
+                if (ChoiceRules.AcceptsPress(_chatOptionsOpenedAt, Time.unscaledTimeAsDouble, true)) ClosePanel();
+                return;
+            }
 
             Event e = Event.current;
             bool repaint = e.type == EventType.Repaint;
+            float bezel = 9f * s;
+            var screen = new Rect(body.x + bezel, body.y + bezel, body.width - bezel * 2f, body.height - bezel * 2f);
+            DrawPhoneBody(w, h, body, screen, s, repaint);
+            DrawPhoneStatusBar(screen, s, repaint);
+            float headerBottom = DrawPhoneHeader(screen, s, repaint);
+            float barTop = screen.yMax - 60f * s;
+            if (repaint) DrawPhoneMessageField(screen, barTop, s);
+            if (!DrawPhoneReplies(e, screen, barTop, s, repaint, out float optionsTop)) return;
 
-            // The world behind is only darkened (no blur in IMGUI); the light screen glows softly into it.
+            var area = new Rect(screen.x, headerBottom, screen.width, optionsTop - 6f * s - headerBottom);
+            if (area.height > 0f) DrawPhoneMessages(area, s, repaint);
+            GUI.color = Color.white;
+            if (!_chatModal) GUI.Label(new Rect(0f, h - 40f, w, 30f), _localizer.Get("ui.click_outside_back"), _subtitleStyle);
+        }
+
+        /// <summary>The darkened world behind (no blur in IMGUI), the soft halo of the light screen, the handset and its screen.</summary>
+        private void DrawPhoneBody(float w, float h, Rect body, Rect screen, float s, bool repaint)
+        {
             GUI.color = new Color(0f, 0f, 0f, _chatModal ? 0.9f : 0.6f);
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            float bezel = 9f * s;
-            var screen = new Rect(body.x + bezel, body.y + bezel, body.width - bezel * 2f, body.height - bezel * 2f);
-            if (repaint)
-            {
-                // A soft round halo from the light screen: a few faint rounded layers, wider each time.
-                for (int i = 3; i >= 1; i--)
-                {
-                    float spread = i * 9f * s;
-                    GlowSkin.DrawRounded(new Rect(body.x - spread, body.y - spread, body.width + spread * 2f, body.height + spread * 2f), 52f * s + spread, new Color(1f, 1f, 1f, 0.025f));
-                }
+            if (!repaint) return;
 
-                GlowSkin.DrawRounded(new Rect(body.x - 1.5f * s, body.y - 1.5f * s, body.width + 3f * s, body.height + 3f * s), 54f * s, new Color(0.24f, 0.24f, 0.25f));
-                GlowSkin.DrawRounded(body, 52f * s, new Color(0.04f, 0.04f, 0.045f));
-                GlowSkin.DrawRounded(screen, 44f * s, PhoneScreen);
+            // A soft round halo from the light screen: a few faint rounded layers, wider each time.
+            for (int i = 3; i >= 1; i--)
+            {
+                float spread = i * 9f * s;
+                GlowSkin.DrawRounded(new Rect(body.x - spread, body.y - spread, body.width + spread * 2f, body.height + spread * 2f), 52f * s + spread, new Color(1f, 1f, 1f, 0.025f));
             }
 
-            DrawPhoneStatusBar(screen, s, repaint);
-            float headerBottom = DrawPhoneHeader(screen, s, repaint);
+            GlowSkin.DrawRounded(new Rect(body.x - 1.5f * s, body.y - 1.5f * s, body.width + 3f * s, body.height + 3f * s), 54f * s, new Color(0.24f, 0.24f, 0.25f));
+            GlowSkin.DrawRounded(body, 52f * s, new Color(0.04f, 0.04f, 0.045f));
+            GlowSkin.DrawRounded(screen, 44f * s, PhoneScreen);
+        }
 
-            // Bottom: the decorative message field and send button.
-            float barTop = screen.yMax - 60f * s;
-            if (repaint)
-            {
-                GUI.color = PhoneLine;
-                GUI.DrawTexture(new Rect(screen.x, barTop, screen.width, Mathf.Max(1f, s)), Texture2D.whiteTexture);
-                var field = new Rect(screen.x + 12f * s, barTop + 10f * s, screen.width - 70f * s, 36f * s);
-                GlowSkin.DrawRounded(field, 18f * s, new Color(0.78f, 0.78f, 0.8f), Mathf.Max(1f, 1.5f * s));
-                GUI.Label(new Rect(field.x + 14f * s, field.y, field.width - 20f * s, field.height), _localizer.Get("phone.message_hint"), _phHint);
-                var send = new Rect(screen.xMax - 50f * s, barTop + 9f * s, 38f * s, 38f * s);
-                GUI.color = PhoneDark;
-                GUI.DrawTexture(send, GlowSkin.Disc);
-                GUI.color = Color.white;
-                float arrow = 20f * s;
-                GUI.DrawTexture(new Rect(send.center.x - arrow * 0.45f, send.center.y - arrow * 0.5f, arrow, arrow), GlowSkin.SendArrow);
-            }
+        /// <summary>The bottom of the screen: a hairline, the decorative message field and the send button. Repaint only.</summary>
+        private void DrawPhoneMessageField(Rect screen, float barTop, float s)
+        {
+            GUI.color = PhoneLine;
+            GUI.DrawTexture(new Rect(screen.x, barTop, screen.width, Mathf.Max(1f, s)), Texture2D.whiteTexture);
+            var field = new Rect(screen.x + 12f * s, barTop + 10f * s, screen.width - 70f * s, 36f * s);
+            GlowSkin.DrawRounded(field, 18f * s, new Color(0.78f, 0.78f, 0.8f), Mathf.Max(1f, 1.5f * s));
+            GUI.Label(new Rect(field.x + 14f * s, field.y, field.width - 20f * s, field.height), _localizer.Get("phone.message_hint"), _phHint);
+            var send = new Rect(screen.xMax - 50f * s, barTop + 9f * s, 38f * s, 38f * s);
+            GUI.color = PhoneDark;
+            GUI.DrawTexture(send, GlowSkin.Disc);
+            GUI.color = Color.white;
+            float arrow = 20f * s;
+            GUI.DrawTexture(new Rect(send.center.x - arrow * 0.45f, send.center.y - arrow * 0.5f, arrow, arrow), GlowSkin.SendArrow);
+        }
 
-            // Replies, numbered, above the message field; a thin time bar above them when timed.
+        /// <summary>
+        /// The numbered replies above the message field, with a thin time bar above them when timed.
+        /// <paramref name="optionsTop"/> is where they start. False when a click picked a reply and drawing stops.
+        /// </summary>
+        private bool DrawPhoneReplies(Event e, Rect screen, float barTop, float s, bool repaint, out float optionsTop)
+        {
             int count = PhoneReplyCount;
             float optionW = screen.width - 24f * s;
-            var heights = new float[count];
-            float optionsH = 0f;
-            for (int i = 0; i < count; i++)
-            {
-                heights[i] = Mathf.Max(38f * s, _phOption.CalcHeight(new GUIContent(PhoneReplyText(i)), optionW));
-                optionsH += heights[i] + 7f * s;
-            }
-
+            float optionsH = MeasurePhoneReplies(count, optionW, s);
             bool timed = _chatOptions.Count > 0 && _chatTimerSeconds > 0f;
             if (timed) optionsH += 11f * s;
-            float optionsTop = barTop - 8f * s - optionsH;
+            optionsTop = barTop - 8f * s - optionsH;
             float oy = optionsTop;
             if (timed)
             {
-                float left = Mathf.Clamp01(1f - (Time.time - _chatTimerStarted) / _chatTimerSeconds);
-                if (repaint)
-                {
-                    GUI.color = PhoneLine;
-                    GUI.DrawTexture(new Rect(screen.x + 12f * s, oy, optionW, 3f * s), Texture2D.whiteTexture);
-                    GUI.color = ChoiceRules.IsLate(left) ? PhoneLate : PhoneDark;
-                    GUI.DrawTexture(new Rect(screen.x + 12f * s, oy, optionW * left, 3f * s), Texture2D.whiteTexture);
-                    GUI.color = Color.white;
-                }
-
+                if (repaint) DrawPhoneTimeBar(new Rect(screen.x + 12f * s, oy, optionW, 3f * s));
                 oy += 11f * s;
             }
 
             for (int i = 0; i < count; i++)
             {
-                var box = new Rect(screen.x + 12f * s, oy, optionW, heights[i]);
-                bool hover = box.Contains(e.mousePosition);
-                if (repaint)
-                {
-                    if (hover) GlowSkin.DrawRounded(box, 12f * s, PhoneIncoming);
-                    GlowSkin.DrawRounded(box, 12f * s, PhoneDark, Mathf.Max(1f, 1.6f * s));
-                }
-
-                GUI.Label(new Rect(box.x, box.y, 30f * s, box.height), (i + 1).ToString(), _phOptionNum);
-                GUI.Label(box, PhoneReplyText(i), _phOption);
-                if (e.type == EventType.MouseDown && e.button == 0 && hover)
-                {
-                    e.Use();
-                    if (ChoiceRules.AcceptsPress(_chatOptionsOpenedAt, Time.unscaledTimeAsDouble, true)) PickPhoneReply(i);
-                    return;
-                }
-
-                oy += heights[i] + 7f * s;
+                if (DrawPhoneReply(e, i, new Rect(screen.x + 12f * s, oy, optionW, _phoneReplyHeights[i]), s, repaint)) return false;
+                oy += _phoneReplyHeights[i] + 7f * s;
             }
 
-            var area = new Rect(screen.x, headerBottom, screen.width, optionsTop - 6f * s - headerBottom);
-            DrawPhoneMessages(area, s, repaint);
+            return true;
+        }
 
+        /// <summary>Measures each reply box into <c>_phoneReplyHeights</c>; returns their height with the gaps.</summary>
+        private float MeasurePhoneReplies(int count, float optionW, float s)
+        {
+            if (_phoneReplyHeights.Length < count) _phoneReplyHeights = new float[count];
+            float total = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                _phoneMeasure.text = PhoneReplyText(i);
+                _phoneReplyHeights[i] = Mathf.Max(38f * s, _phOption.CalcHeight(_phoneMeasure, optionW));
+                total += _phoneReplyHeights[i] + 7f * s;
+            }
+
+            return total;
+        }
+
+        /// <summary>The time left on a timed reply as a thin bar in <paramref name="bar"/>, red near the end. Repaint only.</summary>
+        private void DrawPhoneTimeBar(Rect bar)
+        {
+            float left = Mathf.Clamp01(1f - (Time.time - _chatTimerStarted) / _chatTimerSeconds);
+            GUI.color = PhoneLine;
+            GUI.DrawTexture(bar, Texture2D.whiteTexture);
+            GUI.color = ChoiceRules.IsLate(left) ? PhoneLate : PhoneDark;
+            GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * left, bar.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            if (!_chatModal) GUI.Label(new Rect(0f, h - 40f, w, 30f), _localizer.Get("ui.click_outside_back"), _subtitleStyle);
+        }
+
+        /// <summary>Reply <paramref name="i"/>: an outlined box, filled under the mouse, its number and text. True when a click on it was used.</summary>
+        private bool DrawPhoneReply(Event e, int i, Rect box, float s, bool repaint)
+        {
+            bool hover = box.Contains(e.mousePosition);
+            if (repaint)
+            {
+                if (hover) GlowSkin.DrawRounded(box, 12f * s, PhoneIncoming);
+                GlowSkin.DrawRounded(box, 12f * s, PhoneDark, Mathf.Max(1f, 1.6f * s));
+            }
+
+            GUI.Label(new Rect(box.x, box.y, 30f * s, box.height), i < ReplyNumbers.Length ? ReplyNumbers[i] : (i + 1).ToString(), _phOptionNum);
+            GUI.Label(box, PhoneReplyText(i), _phOption);
+            if (e.type != EventType.MouseDown || e.button != 0 || !hover) return false;
+            e.Use();
+            if (ChoiceRules.AcceptsPress(_chatOptionsOpenedAt, Time.unscaledTimeAsDouble, true)) PickPhoneReply(i);
+            return true;
         }
 
         private void DrawPhoneStatusBar(Rect screen, float s, bool repaint)
@@ -319,94 +375,107 @@ namespace WashYourHands.UI
         private void DrawPhoneMessages(Rect area, float s, bool repaint)
         {
             float maxBubble = area.width * 0.72f;
-            float gap = 8f * s, timeH = 16f * s, dayH = 28f * s, avatar = 24f * s;
-            float total = gap;
-            string lastDay = null;
-            foreach (ChatLine line in _chat)
-            {
-                if (!string.IsNullOrEmpty(line.DayKey) && line.DayKey != lastDay) { lastDay = line.DayKey; total += dayH; }
-                GUIStyle style = line.FromBauica ? _phBubbleMine : _phBubble;
-                total += style.CalcHeight(new GUIContent(_localizer.Get(line.TextKey)), maxBubble) + (string.IsNullOrEmpty(line.Time) ? 0f : timeH) + gap;
-            }
-
-            if (_chatTyping) total += 32f * s + gap;
+            float gap = 8f * s;
+            float total = MeasurePhoneMessages(maxBubble, s);
 
             GUI.BeginGroup(area);
             float y = Mathf.Min(gap, area.height - total);
-            lastDay = null;
+            string lastDay = null;
             foreach (ChatLine line in _chat)
             {
                 if (!string.IsNullOrEmpty(line.DayKey) && line.DayKey != lastDay)
                 {
                     lastDay = line.DayKey;
-                    _phSmall.alignment = TextAnchor.MiddleCenter;
-                    GUI.Label(new Rect(0f, y, area.width, dayH), _localizer.Get(line.DayKey), _phSmall);
-                    _phSmall.alignment = TextAnchor.MiddleLeft;
-                    y += dayH;
+                    y = DrawPhoneDay(line.DayKey, y, area.width, s);
                 }
 
-                GUIStyle style = line.FromBauica ? _phBubbleMine : _phBubble;
-                var content = new GUIContent(_localizer.Get(line.TextKey));
-                float bubbleH = style.CalcHeight(content, maxBubble);
-                float bubbleW = Mathf.Min(maxBubble, style.CalcSize(content).x + 2f);
-                float x = line.FromBauica ? area.width - 12f * s - bubbleW : 12f * s + avatar + 8f * s;
-                var bubble = new Rect(x, y, bubbleW, bubbleH);
-                if (repaint)
-                {
-                    GlowSkin.DrawRounded(bubble, 15f * s, line.FromBauica ? PhoneDark : PhoneIncoming);
-                    if (!line.FromBauica)
-                    {
-                        GUI.color = PhoneAvatar;
-                        GUI.DrawTexture(new Rect(12f * s, bubble.yMax - avatar, avatar, avatar), GlowSkin.Disc);
-                        GUI.color = Color.white;
-                    }
-                }
-
-                if (!line.FromBauica)
-                {
-                    int px = _phInitial.fontSize;
-                    _phInitial.fontSize = Mathf.Max(10, Mathf.RoundToInt(px * 0.72f));
-                    GUI.Label(new Rect(12f * s, bubble.yMax - avatar, avatar, avatar), ContactInitial(_chatSenderKey), _phInitial);
-                    _phInitial.fontSize = px;
-                }
-
-                GUI.Label(bubble, content, style);
-                y += bubbleH;
-                if (!string.IsNullOrEmpty(line.Time))
-                {
-                    _phTime.alignment = line.FromBauica ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
-                    GUI.Label(new Rect(bubble.x + 4f * s, y + 3f * s, bubble.width - 8f * s, timeH), line.Time, _phTime);
-                    y += timeH;
-                }
-
-                y += gap;
+                y = DrawPhoneBubble(line, y, area.width, maxBubble, s, repaint) + gap;
             }
 
-            if (_chatTyping)
-            {
-                var bubble = new Rect(12f * s + avatar + 8f * s, y, 56f * s, 32f * s);
-                var face = new Rect(12f * s, bubble.yMax - avatar, avatar, avatar);
-                GlowSkin.DrawRounded(bubble, 15f * s, PhoneIncoming);
-                GUI.color = PhoneAvatar;
-                if (repaint) GUI.DrawTexture(face, GlowSkin.Disc);
-                GUI.color = Color.white;
-                int px = _phInitial.fontSize;
-                _phInitial.fontSize = Mathf.Max(10, Mathf.RoundToInt(px * 0.72f));
-                GUI.Label(face, ContactInitial(_chatSenderKey), _phInitial);
-                _phInitial.fontSize = px;
-                GUI.color = PhoneGrey;
-                float dot = 7f * s;
-                for (int i = 0; i < 3; i++)
-                {
-                    // The dots breathe one after another.
-                    float lift = Mathf.Max(0f, Mathf.Sin((Time.unscaledTime * 6f) - i * 0.9f)) * 2f * s;
-                    GUI.DrawTexture(new Rect(bubble.x + 12f * s + i * (dot + 5f * s), bubble.center.y - dot * 0.5f - lift, dot, dot), GlowSkin.Disc);
-                }
-
-                GUI.color = Color.white;
-            }
-
+            if (_chatTyping) DrawTypingBubble(y, s, repaint);
             GUI.EndGroup();
+        }
+
+        /// <summary>The height of every day separator, bubble, time and the typing bubble, with the gaps.</summary>
+        private float MeasurePhoneMessages(float maxBubble, float s)
+        {
+            float gap = 8f * s, timeH = 16f * s, dayH = 28f * s;
+            float total = gap;
+            string lastDay = null;
+            foreach (ChatLine line in _chat)
+            {
+                if (!string.IsNullOrEmpty(line.DayKey) && line.DayKey != lastDay) { lastDay = line.DayKey; total += dayH; }
+                _phoneMeasure.text = _localizer.Get(line.TextKey);
+                GUIStyle style = line.FromBauica ? _phBubbleMine : _phBubble;
+                total += style.CalcHeight(_phoneMeasure, maxBubble) + (string.IsNullOrEmpty(line.Time) ? 0f : timeH) + gap;
+            }
+
+            if (_chatTyping) total += 32f * s + gap;
+            return total;
+        }
+
+        /// <summary>A day separator ("Today", "Yesterday") centred at <paramref name="y"/>; returns the y below it.</summary>
+        private float DrawPhoneDay(string dayKey, float y, float width, float s)
+        {
+            float dayH = 28f * s;
+            _phSmall.alignment = TextAnchor.MiddleCenter;
+            GUI.Label(new Rect(0f, y, width, dayH), _localizer.Get(dayKey), _phSmall);
+            _phSmall.alignment = TextAnchor.MiddleLeft;
+            return y + dayH;
+        }
+
+        /// <summary>One message: its bubble (right and dark from Bauica, left and grey with the contact's circle otherwise) and its time. Returns the y below it.</summary>
+        private float DrawPhoneBubble(ChatLine line, float y, float width, float maxBubble, float s, bool repaint)
+        {
+            float avatar = 24f * s, timeH = 16f * s;
+            GUIStyle style = line.FromBauica ? _phBubbleMine : _phBubble;
+            _phoneMeasure.text = _localizer.Get(line.TextKey);
+            float bubbleH = style.CalcHeight(_phoneMeasure, maxBubble);
+            float bubbleW = Mathf.Min(maxBubble, style.CalcSize(_phoneMeasure).x + 2f);
+            float x = line.FromBauica ? width - 12f * s - bubbleW : 12f * s + avatar + 8f * s;
+            var bubble = new Rect(x, y, bubbleW, bubbleH);
+            if (repaint) GlowSkin.DrawRounded(bubble, 15f * s, line.FromBauica ? PhoneDark : PhoneIncoming);
+            if (!line.FromBauica) DrawPhoneAvatar(new Rect(12f * s, bubble.yMax - avatar, avatar, avatar), repaint);
+            GUI.Label(bubble, _phoneMeasure, style);
+            y += bubbleH;
+            if (string.IsNullOrEmpty(line.Time)) return y;
+            _phTime.alignment = line.FromBauica ? TextAnchor.UpperRight : TextAnchor.UpperLeft;
+            GUI.Label(new Rect(bubble.x + 4f * s, y + 3f * s, bubble.width - 8f * s, timeH), line.Time, _phTime);
+            return y + timeH;
+        }
+
+        /// <summary>The contact's small grey circle with their initial, beside an incoming bubble.</summary>
+        private void DrawPhoneAvatar(Rect face, bool repaint)
+        {
+            if (repaint)
+            {
+                GUI.color = PhoneAvatar;
+                GUI.DrawTexture(face, GlowSkin.Disc);
+                GUI.color = Color.white;
+            }
+
+            int px = _phInitial.fontSize;
+            _phInitial.fontSize = Mathf.Max(10, Mathf.RoundToInt(px * 0.72f));
+            GUI.Label(face, ContactInitial(_chatSenderKey), _phInitial);
+            _phInitial.fontSize = px;
+        }
+
+        /// <summary>The "typing" bubble at <paramref name="y"/>: the contact's circle and three dots that breathe one after another.</summary>
+        private void DrawTypingBubble(float y, float s, bool repaint)
+        {
+            float avatar = 24f * s;
+            var bubble = new Rect(12f * s + avatar + 8f * s, y, 56f * s, 32f * s);
+            GlowSkin.DrawRounded(bubble, 15f * s, PhoneIncoming);
+            DrawPhoneAvatar(new Rect(12f * s, bubble.yMax - avatar, avatar, avatar), repaint);
+            GUI.color = PhoneGrey;
+            float dot = 7f * s;
+            for (int i = 0; i < 3; i++)
+            {
+                float lift = Mathf.Max(0f, Mathf.Sin((Time.unscaledTime * 6f) - i * 0.9f)) * 2f * s;
+                GUI.DrawTexture(new Rect(bubble.x + 12f * s + i * (dot + 5f * s), bubble.center.y - dot * 0.5f - lift, dot, dot), GlowSkin.Disc);
+            }
+
+            GUI.color = Color.white;
         }
 
         /// <summary>A notification while the phone is away: a small white banner at the top centre with the contact and one line of the message.</summary>
@@ -417,7 +486,7 @@ namespace WashYourHands.UI
             float s = h / 1080f;
             EnsurePhoneStyles(s);
             float alpha = Mathf.Clamp01((_phoneUntil - Time.time) / 0.4f);
-            float bw = Mathf.Min(520f * s, w - 32f);
+            float bw = Mathf.Max(0f, Mathf.Min(520f * s, w - 32f));
             var banner = new Rect((w - bw) * 0.5f, 20f * s, bw, 72f * s);
             GlowSkin.DrawGlow(banner, new Color(0f, 0f, 0f, 0.35f * alpha));
             GlowSkin.DrawRounded(banner, 18f * s, new Color(PhoneScreen.r, PhoneScreen.g, PhoneScreen.b, 0.97f * alpha));
@@ -429,8 +498,20 @@ namespace WashYourHands.UI
             float textX = circle.xMax + 12f * s;
             float textW = banner.xMax - 16f * s - textX;
             GUI.Label(new Rect(textX, banner.y + 10f * s, textW, 26f * s), ContactName(_phoneSender), _phToastName);
-            GUI.Label(new Rect(textX, banner.y + 36f * s, textW, 24f * s), OneLine(_localizer.Get(_phoneText), _phToastText, textW), _phToastText);
+            GUI.Label(new Rect(textX, banner.y + 36f * s, textW, 24f * s), ToastLine(_localizer.Get(_phoneText), textW), _phToastText);
             GUI.color = Color.white;
+        }
+
+        /// <summary>The toast's one line (<see cref="OneLine"/>), cut again only when the text, width or size changed.</summary>
+        private string ToastLine(string text, float width)
+        {
+            int px = _phToastText.fontSize;
+            if (text == _toastLineSource && Mathf.Approximately(width, _toastLineWidth) && px == _toastLinePx) return _toastLine;
+            _toastLine = OneLine(text, _phToastText, width);
+            _toastLineSource = text;
+            _toastLineWidth = width;
+            _toastLinePx = px;
+            return _toastLine;
         }
 
         /// <summary><paramref name="text"/> cut to one line of <paramref name="width"/>, ending in "…" when cut.</summary>
@@ -438,16 +519,22 @@ namespace WashYourHands.UI
         {
             if (string.IsNullOrEmpty(text)) return string.Empty;
             text = text.Replace('\n', ' ');
-            if (style.CalcSize(new GUIContent(text)).x <= width) return text;
+            if (Width(text, style) <= width) return text;
             int lo = 0, hi = text.Length;
             while (lo < hi)
             {
                 int mid = (lo + hi + 1) / 2;
-                if (style.CalcSize(new GUIContent(text.Substring(0, mid).TrimEnd() + "…")).x <= width) lo = mid;
+                if (Width(text.Substring(0, mid).TrimEnd() + ChoiceRules.Ellipsis, style) <= width) lo = mid;
                 else hi = mid - 1;
             }
 
-            return text.Substring(0, lo).TrimEnd() + "…";
+            return text.Substring(0, lo).TrimEnd() + ChoiceRules.Ellipsis;
+        }
+
+        private static float Width(string text, GUIStyle style)
+        {
+            s_oneLine.text = text;
+            return style.CalcSize(s_oneLine).x;
         }
     }
 }

@@ -82,26 +82,32 @@ namespace WashYourHands.UI
         /// <summary>Draws a small bracket at each corner of <paramref name="rect"/>: arms <paramref name="len"/> px long, <paramref name="t"/> px thick, in GUI.color.</summary>
         public static void DrawCorners(Rect rect, float len, float t)
         {
-            Texture2D px = Texture2D.whiteTexture;
             float o = t * 0.5f;
-            foreach (Vector2 c in new[] { new Vector2(rect.x - o, rect.y - o), new Vector2(rect.xMax + o, rect.y - o), new Vector2(rect.x - o, rect.yMax + o), new Vector2(rect.xMax + o, rect.yMax + o) })
-            {
-                float hx = c.x < rect.center.x ? c.x : c.x - len;
-                float vy = c.y < rect.center.y ? c.y : c.y - len;
-                GUI.DrawTexture(new Rect(hx, c.y < rect.center.y ? c.y : c.y - t, len, t), px);
-                GUI.DrawTexture(new Rect(c.x < rect.center.x ? c.x : c.x - t, vy, t, len), px);
-            }
+            DrawCorner(rect.x - o, rect.y - o, rect.center, len, t);
+            DrawCorner(rect.xMax + o, rect.y - o, rect.center, len, t);
+            DrawCorner(rect.x - o, rect.yMax + o, rect.center, len, t);
+            DrawCorner(rect.xMax + o, rect.yMax + o, rect.center, len, t);
+        }
+
+        /// <summary>One bracket of <see cref="DrawCorners"/>: two arms from the corner point (<paramref name="x"/>, <paramref name="y"/>) towards <paramref name="centre"/>.</summary>
+        private static void DrawCorner(float x, float y, Vector2 centre, float len, float t)
+        {
+            Texture2D px = Texture2D.whiteTexture;
+            bool left = x < centre.x, top = y < centre.y;
+            GUI.DrawTexture(new Rect(left ? x : x - len, top ? y : y - t, len, t), px);
+            GUI.DrawTexture(new Rect(left ? x : x - t, top ? y : y - len, t, len), px);
         }
 
         /// <summary>
         /// Draws a rounded rectangle in <paramref name="color"/>: filled, or only its edge when
-        /// <paramref name="outline"/> is above 0 (that many pixels thick). The corner radius is in screen pixels;
-        /// a texture per radius is made once and drawn 9-sliced. Repaint only; restores GUI.color to white.
+        /// <paramref name="outline"/> is above 0 (that many pixels thick). The corner radius is in screen pixels,
+        /// snapped down to a small shared set (<see cref="TextureBuckets.Radius"/>) so screen sizes reuse the same
+        /// textures; each is made once and drawn 9-sliced. Repaint only; restores GUI.color to white.
         /// </summary>
         public static void DrawRounded(Rect rect, float radius, Color color, float outline = 0f)
         {
             if (Event.current.type != EventType.Repaint || rect.width <= 0f || rect.height <= 0f) return;
-            int r = Mathf.Min(Mathf.Clamp(Mathf.RoundToInt(radius), 0, 96), Mathf.FloorToInt(Mathf.Min(rect.width, rect.height) * 0.5f) - 1);
+            int r = TextureBuckets.Radius(Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * 0.5f - 1f));
             int t = outline > 0f ? Mathf.Max(1, Mathf.RoundToInt(outline)) : 0;
             GUI.color = color;
             if (r < 1 && t == 0)
@@ -206,8 +212,50 @@ namespace WashYourHands.UI
             return Vector2.Angle(axis, toP) * Mathf.Deg2Rad <= half ? 1f : 0f;
         }
 
+        /// <summary>
+        /// Makes the fixed textures (ring, disc, drop, glow, chevron, send arrow) now, at scene start, so the first
+        /// ring or phone does not stall while they are baked (a timed ring's clock is already running then).
+        /// </summary>
+        public static void Warm()
+        {
+            _ = Ring;
+            _ = Disc;
+            _ = Drop;
+            _ = Glow;
+            _ = Chevron;
+            _ = SendArrow;
+        }
+
+        /// <summary>
+        /// Destroys every texture made here and forgets them. Runs when the app quits, which in the Editor is when
+        /// Play stops: the textures are DontSave, so nothing else frees them and each Play would leave a set behind.
+        /// </summary>
+        private static void DestroyAll()
+        {
+            Application.quitting -= DestroyAll;
+            s_hooked = false;
+            foreach (Texture2D tex in new[] { s_glow, s_ring, s_disc, s_drop, s_chevron, s_send }) Discard(tex);
+            foreach (GUIStyle style in s_rounded.Values) Discard(style.normal.background);
+            s_rounded.Clear();
+            s_glow = s_ring = s_disc = s_drop = s_chevron = s_send = null;
+            s_glowStyle = null;
+        }
+
+        private static void Discard(Texture2D tex)
+        {
+            if (tex != null) Object.DestroyImmediate(tex);
+        }
+
+        private static bool s_hooked;
+
         private static Texture2D Make(int size, System.Func<float, float, float> alpha)
         {
+            if (!s_hooked)
+            {
+                Application.quitting += DestroyAll;
+                s_hooked = true;
+            }
+
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, hideFlags = HideFlags.DontSave,

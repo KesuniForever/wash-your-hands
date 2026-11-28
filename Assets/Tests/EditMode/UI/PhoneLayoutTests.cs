@@ -16,6 +16,16 @@ namespace WashYourHands.UI.Tests
         }
 
         [Test]
+        public void Phone_NarrowScreen_StaysInsideAndKeepsItsShape()
+        {
+            RectF r = PhoneLayout.Body(300f, 1080f);
+            Assert.That(r.X, Is.GreaterThanOrEqualTo(0f));
+            Assert.That(r.X + r.W, Is.LessThanOrEqualTo(300f));
+            Assert.That(r.W / r.H, Is.EqualTo(PhoneLayout.Aspect).Within(0.001f));
+            Assert.That(r.Y, Is.EqualTo(54f).Within(0.01f));
+        }
+
+        [Test]
         public void Phone_720_ScalesWithHeight()
         {
             Assert.That(PhoneLayout.Body(1280f, 720f).H, Is.EqualTo(468f).Within(0.01f));

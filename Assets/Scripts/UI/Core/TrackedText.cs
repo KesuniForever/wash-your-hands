@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace WashYourHands.UI
@@ -13,6 +14,8 @@ namespace WashYourHands.UI
     public static class TrackedText
     {
         private static readonly GUIContent s_glyph = new GUIContent();
+        private static readonly Dictionary<char, string> s_chars = new Dictionary<char, string>();
+
 
         /// <summary>Width of <paramref name="text"/> in <paramref name="style"/> with <paramref name="tracking"/> px between letters.</summary>
         public static float Width(string text, GUIStyle style, float tracking) => Width(text, style, tracking, null, null);
@@ -56,7 +59,7 @@ namespace WashYourHands.UI
                 GUIStyle face = Pick(text[i], style, fallback, missing);
                 float gw = GlyphWidth(text[i], face);
                 float dy = face == style ? 0f : fallbackNudge * face.fontSize;
-                s_glyph.text = text[i].ToString();
+                s_glyph.text = Glyph(text[i]);
                 GUI.Label(new Rect(x, top + dy, gw + 2f, height), s_glyph, face);
                 x += gw + tracking;
             }
@@ -67,8 +70,15 @@ namespace WashYourHands.UI
 
         private static float GlyphWidth(char c, GUIStyle style)
         {
-            s_glyph.text = c.ToString();
+            s_glyph.text = Glyph(c);
             return style.CalcSize(s_glyph).x - style.padding.horizontal;
+        }
+
+        /// <summary>The one-character string for <paramref name="c"/>, made once and reused, so drawing a title allocates nothing per frame.</summary>
+        private static string Glyph(char c)
+        {
+            if (!s_chars.TryGetValue(c, out string s)) s_chars[c] = s = c.ToString();
+            return s;
         }
     }
 }

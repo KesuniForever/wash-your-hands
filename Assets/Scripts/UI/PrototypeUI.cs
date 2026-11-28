@@ -1094,6 +1094,7 @@ namespace WashYourHands.UI
 
         private void OnEnable()
         {
+            GlowSkin.Warm(); // bake the glow textures now, not inside the first timed ring
             SoundCaptions.Raised += OnSoundCaption;
             if (_controller == null) return;
             _controller.MenuRequested += OnMenuKey;
@@ -1385,7 +1386,7 @@ namespace WashYourHands.UI
             float buttonsHeight = 0f;
             for (int i = 0; i < _choices.Count; i++)
             {
-                labels[i] = _localizer.Has(_choices[i].label) ? _localizer.Get(_choices[i].label) : _choices[i].label;
+                labels[i] = ChoiceText(_choices[i].label);
                 heights[i] = Mathf.Max(42f, _buttonStyle.CalcHeight(new GUIContent(labels[i]), buttonWidth));
                 buttonsHeight += heights[i] + 8f;
             }
@@ -1393,7 +1394,12 @@ namespace WashYourHands.UI
             bool timed = _choicesTimerSeconds > 0f;
             float height = titleHeight + buttonsHeight + 10f + (timed ? 14f : 0f);
             var rect = new Rect((w - panelWidth) * 0.5f, Mathf.Min(h * 0.45f, h - height - 50f), panelWidth, height);
-            if (!timed && ClickedOutside(rect)) { ChoicesBackOrClose(); return; }
+            if (!timed && ClickedOutside(rect))
+            {
+                // The same gate as a pick: a stray click just after the list opened does not close it.
+                if (ChoiceRules.AcceptsPress(_choicesOpenedAt, Time.unscaledTimeAsDouble, true)) ChoicesBackOrClose();
+                return;
+            }
 
             // A dark backing under the skin's see-through box, so wall posters behind it do not
             // show through the line (27 Nov, found while checking #7).
