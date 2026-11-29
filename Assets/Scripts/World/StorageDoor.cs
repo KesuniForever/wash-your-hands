@@ -98,6 +98,18 @@ namespace WashYourHands.World
         }
 
         /// <summary>
+        /// Opens the door at once for a cutscene shot (the busted ending shows the bag inside, Khelda's
+        /// playtest no. 20): no sound, no trace, no CAM 01 record, the contents left out of reach.
+        /// </summary>
+        public void OpenNow()
+        {
+            StopAllCoroutines();
+            _busy = false;
+            if (_hinge != null) _hinge.localRotation = _closed * Quaternion.Euler(0f, _openAngle, 0f);
+            IsOpen = true;
+        }
+
+        /// <summary>
         /// Called when Bauica returns to the counter. A door left open becomes a trace, once per opening.
         /// </summary>
         public void CheckLeftOpen()

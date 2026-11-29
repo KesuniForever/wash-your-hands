@@ -44,8 +44,13 @@ namespace WashYourHands.Prototype
         [SerializeField] private RollingDoor _rollingDoor;
         [SerializeField] private RollingDoorHook _hook;
         [SerializeField] private ReadableNote _ownerNote;
+
+        [SerializeField, Min(0.1f), Tooltip("Seconds Bauica's view takes to turn to the owner's note at 21.00, before its words show.")]
+        private float _noteGlanceSeconds = 0.8f;
         [SerializeField, Tooltip("The note's text on the monitor, changed with it.")]
         private LocalizedTextMesh _ownerNoteText;
+        [SerializeField, Tooltip("The note's painted print on the wall, changed with it (29 Nov 2026).")]
+        private KeyedPrint _ownerNotePrint;
         [SerializeField] private StorageDoor _bauicaLocker;
         [SerializeField, Tooltip("Bauica's bag in her locker: its contents go to Kate's locker (step 2).")]
         private ScriptedTalk _bag;
@@ -102,6 +107,7 @@ namespace WashYourHands.Prototype
         [Header("Morning take (mocap A16, shots L4/M4, take-log 24 Nov 2026)")]
         [SerializeField, Tooltip("Plays Kate's recorded take on the morning body. Empty: she stands behind the counter.")]
         private MocapActor _kateActor;
+        private CarriedBag _kateBag;
         [SerializeField, Tooltip("A16: Kate walks in to the counter and asks \"Ada apa, Pak?\" (Lolos and Mengaku).")]
         private MocapTake _kateArrives = new MocapTake();
         [SerializeField, Tooltip("Where Kate starts on the terrace; its forward is the way she walks in.")]
@@ -270,9 +276,12 @@ namespace WashYourHands.Prototype
         [SerializeField, Min(0f), Tooltip("QTE lead-in: the first key shows, its timer still full (Khelda, 10 Nov 2026).")]
         private float _qteLeadSeconds = 1f;
         [SerializeField, Min(0.3f)] private float _qteFirstKeySeconds = 2f;
-        [SerializeField, Min(0.3f)] private float _qteKeySeconds = 1.1f;
-        [SerializeField, Min(1), Tooltip("Keys in the family QTE, drawn at random from Q W E A S D every time (Khelda, 27 Nov 2026: the fixed A D S D was too easy).")]
-        private int _familyQteLength = 6;
+        [SerializeField, Min(0.3f), Tooltip("Seconds for the second key; each later key gets a little less (Khelda's playtest no. 24, 30 Nov 2026: \"makin lama makin cepet\").")]
+        private float _qteKeySecondsStart = 1.2f;
+        [SerializeField, Min(0.3f), Tooltip("Seconds for the last key, the fastest (\"jangan cepet banget yang bikin player kalah terus\").")]
+        private float _qteKeySecondsEnd = 0.8f;
+        [SerializeField, Min(1), Tooltip("Keys in the family QTE, drawn at random from Q W E A S D every time (Khelda, 27 Nov 2026: the fixed A D S D was too easy; 30 Nov, playtest no. 24: four more, 10).")]
+        private int _familyQteLength = 10;
         [SerializeField, Min(0.5f), Tooltip("Seconds to delete one recording; the four with Bauica take 12 s.")]
         private float _deleteSecondsPerClip = 3f;
         [SerializeField, Range(0f, 1f), Tooltip("Breath below this when the owner walks in = still out of breath.")]
@@ -380,10 +389,14 @@ namespace WashYourHands.Prototype
             _ui.SetBlackout(0f);
             yield return new WaitForSeconds(_titleSeconds);
 
-            // 21.00: the owner's note, worded by his suspicion.
+            // 21.00: the owner's note, worded by his suspicion. Bauica glances at it and its words show as dialogue,
+            // not a paper pop-up (Khelda's playtest no. 17, 29 Nov 2026).
             _beat = "owner's note";
-            _ui.ShowPaper(_ownerNote.TextKey);
-            yield return new WaitUntil(() => !_ui.PanelOpen);
+            float read = _ui.ReadingSeconds(_ownerNote.TextKey);
+            StartCoroutine(_player.GlanceAt(_ownerNote.transform.position, _noteGlanceSeconds, read));
+            yield return new WaitForSeconds(_noteGlanceSeconds);
+            _ownerNote.Read();
+            yield return new WaitForSeconds(read);
             yield return _ui.SayLines(new[] { (Thought, "thought.ln.start1"), (Thought, "thought.ln.start2") });
             yield return Calm(_familyDelay);
 
@@ -421,6 +434,7 @@ namespace WashYourHands.Prototype
 
         private void PrepareNight()
         {
+            ClearEndingStage(); // an ending cut short must not leave its bodies in the next one (playtest no. 21)
             _ui.CloseAll();
             _ui.SetObjective(null);
             _ui.SetCinematic(false);
@@ -474,6 +488,7 @@ namespace WashYourHands.Prototype
             int s = _ledger.OwnerSuspicion;
             _ownerNote.TextKey = s >= 5 ? "world.sticky.ln_high" : "world.sticky.ln";
             if (_ownerNoteText != null) _ownerNoteText.Key = _ownerNote.TextKey;
+            if (_ownerNotePrint != null) _ownerNotePrint.Key = _ownerNote.TextKey;
             _player.PlaceAt(_spawn.position, _spawn.eulerAngles.y);
 
             _ending = Ending.None;
@@ -580,7 +595,9 @@ namespace WashYourHands.Prototype
             yield return _ui.SayLines(new[] { ("speaker.family", "line.ln.family.4") });
 
             bool? ok = null;
-            _ui.ShowQte("ui.qte.family", RandomQte(_familyQteLength, new System.Random()), _qteLeadSeconds, _qteFirstKeySeconds, _qteKeySeconds, r => ok = r);
+            // Ten keys, each a little faster than the one before (playtest no. 24).
+            _ui.ShowQte("ui.qte.family", RandomQte(_familyQteLength, new System.Random()), _qteLeadSeconds,
+                QteTiming.Run(_familyQteLength, _qteFirstKeySeconds, _qteKeySecondsStart, _qteKeySecondsEnd), r => ok = r);
             yield return new WaitUntil(() => ok.HasValue || !_ui.QteRunning);
             // Her answer plays on B09a or B09b from where B08 left her (both start standing still).
             MocapTake answer = ok == true ? _familyCalm : _familyThreat;
@@ -859,7 +876,10 @@ namespace WashYourHands.Prototype
                 }));
             }
 
-            _ui.ShowPaperText(_localizer.Get(_step3 ? "doc.attendance.after" : "doc.attendance.before"), choices);
+            // The printed page (playtest no. 20); the composed text only when no page is set.
+            Texture page = AttendancePage(_step3);
+            if (page != null) _ui.ShowPaperImage(page, choices);
+            else _ui.ShowPaperText(_localizer.Get(_step3 ? "doc.attendance.after" : "doc.attendance.before"), choices);
         }
 
         /// <summary>
@@ -1202,7 +1222,8 @@ namespace WashYourHands.Prototype
                 keys.Add(options[i].Item1);
             }
 
-            _ui.ShowTimedChoices("ui.answer_owner", choices, _ui.TimedRingSeconds("line.ln.owner_door", keys), () => chosen = -1);
+            // His question stays up in the bar as the ring's title (no "Answer Gerald" caption over the ring: playtest no. 11).
+            _ui.ShowTimedChoices("line.ln.owner_door", choices, _ui.TimedRingSeconds("line.ln.owner_door", keys), () => chosen = -1, "speaker.owner");
             yield return new WaitUntil(() => chosen != -2);
             bool nervous = chosen == -1 || !options[chosen].Item2;
             yield return _ui.SayLines(new[] { (Me, chosen == -1 ? "line.ln.stammer" : options[chosen].Item1) });
@@ -1317,16 +1338,17 @@ namespace WashYourHands.Prototype
             PlayCaughtTake(opening);
             PlayOwnerThisIsHer(opening);
             yield return CutsceneLines(opening);
-            // T4: her head goes down while everything is read out (shot list, ending A).
+            // T4: her head goes down while everything is read out (shot list, ending A). Each line cuts to
+            // the thing it names and back to her face (playtest no. 20, LastNightDirector.Inserts.cs).
             ShootFrom(_caughtCloseShot, _caughtFocalLength);
             yield return CutsceneLines(new[] { (string.Empty, "narration.end.caught.evidence") });
             foreach (string r in _endReasons)
             {
                 if (_skipped) break;
-                _ui.Say(string.Empty, r, _ui.ReadingSeconds(r) + 1f);
-                yield return Hold(_ui.ReadingSeconds(r));
+                yield return ReadEvidence(r);
             }
 
+            _ui.HideInsert();
             ShootWide();
             yield return PoliceComeWithUs();
             yield return LedAway();
@@ -1461,6 +1483,7 @@ namespace WashYourHands.Prototype
             {
                 // Kate comes in for her shift (A16); the owner waits for her and the officer stands aside.
                 _kateActor.Play(_kateArrives, _kateArrivalAnchor);
+                ShowKateBag(true);
                 if (_owner != null) StandOn(_owner.transform, _ownerArrivalSpot);
                 if (_police != null) StandOn(_police.transform, _policeArrivalSpot);
                 if (_endingCamera != null && _arrivalShot != null)
@@ -1820,14 +1843,44 @@ namespace WashYourHands.Prototype
                     _endingCamera.fieldOfView = _endingCameraHomeFov;
                 }
             }
+            ClearEndingStage();
+            if (!toBlack) yield return null;
+        }
+
+        /// <summary>
+        /// Takes everything an ending puts on stage off it: Bauica's recorded body (A11 at the counter, A12 on the
+        /// terrace), the second officer and the cuffs, the takes, Gerald's phone, an evidence insert. Run when an
+        /// ending's cutscene ends, and again when a last night starts: an ending cut short (a debug jump to
+        /// another ending) left Bauica standing beside Gerald in front of Kate (Khelda's playtest no. 21).
+        /// </summary>
+        private void ClearEndingStage()
+        {
             if (_kateActor != null) _kateActor.Stop();
             StopNpcTakes();
             if (_ownerPhone != null) _ownerPhone.Show(false);
             ShowLedAway(false);
-            if (_bauicaActor != null) _bauicaActor.gameObject.SetActive(false);
+            if (_bauicaActor != null)
+            {
+                _bauicaActor.Stop();
+                _bauicaActor.gameObject.SetActive(false);
+            }
+
+            ShowKateBag(false);
             if (_kateBody != null) _kateBody.SetActive(false);
             if (_bauicaBody != null) _bauicaBody.SetActive(false);
-            if (!toBlack) yield return null;
+            _ui.HideInsert();
+        }
+
+        /// <summary>
+        /// Kate's bag (the intro's, on the same body) while she walks in on A16 in Lolos and Mengaku: she comes
+        /// from home for her shift, and Lia recorded the take with a bag on her shoulder, so her left hand holds
+        /// the strap (Khelda's playtest no. 22, 30 Nov 2026). Hidden again when the ending's stage is cleared.
+        /// </summary>
+        private void ShowKateBag(bool on)
+        {
+            if (_kateActor == null) return;
+            if (_kateBag == null) _kateBag = _kateActor.GetComponentInChildren<CarriedBag>(true);
+            if (_kateBag != null) _kateBag.gameObject.SetActive(on);
         }
 
         /// <summary>Morning, played as Kate: she walks to the counter and reads the handover book.</summary>

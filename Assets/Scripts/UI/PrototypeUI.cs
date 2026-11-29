@@ -206,8 +206,7 @@ namespace WashYourHands.UI
         private string _qteTitleKey;
         private Key[] _qteSequence = new Key[0];
         private int _qteIndex;
-        private float _qteKeySeconds;
-        private float _qteFirstKeySeconds;
+        private float[] _qteKeyLimits = new float[0];
         private float _qteKeyStarted;
         private float _qteLeadUntil;
         private float _qtePopStarted;
@@ -277,6 +276,24 @@ namespace WashYourHands.UI
             LogKind kind = string.IsNullOrEmpty(speakerKey) ? LogKind.Narration
                 : speakerKey.EndsWith("_thought") ? LogKind.Thought : LogKind.Spoken;
             AddLog(kind, speakerKey, lineKey);
+        }
+
+        /// <summary>
+        /// Shows a note's words in the subtitle bar under <paramref name="labelKey"/> ("Gerald's note: Stock must
+        /// match."), silent like a caption since nobody speaks them, and writes them to the log (Khelda's playtest
+        /// no. 17, 29 Nov 2026: the owner's note reads as dialogue, not a paper pop-up). A line break in the note stays a
+        /// line break. Returns the seconds it needs to be read; it lingers a moment past that.
+        /// </summary>
+        public float ShowNote(string labelKey, string textKey)
+        {
+            if (string.IsNullOrEmpty(textKey)) return 0f;
+            labelKey ??= string.Empty;
+            float seconds = ReadingSeconds(textKey);
+            _subtitles.RemoveAll(s => s.SpeakerKey == labelKey);
+            _subtitles.Add(new Subtitle { SpeakerKey = labelKey, LineKey = textKey, Since = Time.time, Until = Time.time + seconds + _subtitleLinger });
+            while (_subtitles.Count > _maxSubtitles) _subtitles.RemoveAt(0);
+            AddLog(LogKind.Spoken, labelKey, textKey);
+            return seconds;
         }
 
         /// <summary>Seconds a line needs to be read comfortably.</summary>
@@ -713,12 +730,30 @@ namespace WashYourHands.UI
         /// </summary>
         public void ShowQte(string titleKey, Key[] sequence, float leadSeconds, float firstKeySeconds, float secondsPerKey, Action<bool> onDone)
         {
+            int count = sequence != null ? sequence.Length : 0;
+            var limits = new float[count];
+            for (int i = 0; i < count; i++) limits[i] = i == 0 ? firstKeySeconds : secondsPerKey;
+            ShowQte(titleKey, sequence, leadSeconds, limits, onDone);
+        }
+
+        /// <summary>
+        /// A quick-time event where key <c>i</c> must be pressed within <paramref name="keySeconds"/>[i] (each at
+        /// least 0.3 s), so a run can speed up as it goes (Khelda's playtest no. 24, 30 Nov 2026). The lead-in
+        /// works as in the other overload.
+        /// </summary>
+        public void ShowQte(string titleKey, Key[] sequence, float leadSeconds, float[] keySeconds, Action<bool> onDone)
+        {
             Open(Panel.Qte, null);
             _qteTitleKey = titleKey;
             _qteSequence = sequence ?? new Key[0];
             _qteIndex = 0;
-            _qteFirstKeySeconds = Mathf.Max(0.3f, firstKeySeconds);
-            _qteKeySeconds = Mathf.Max(0.3f, secondsPerKey);
+            _qteKeyLimits = new float[_qteSequence.Length];
+            for (int i = 0; i < _qteKeyLimits.Length; i++)
+            {
+                float given = keySeconds != null && keySeconds.Length > 0 ? keySeconds[Mathf.Min(i, keySeconds.Length - 1)] : 1f;
+                _qteKeyLimits[i] = Mathf.Max(0.3f, given);
+            }
+
             _qteLeadUntil = Time.time + Mathf.Max(0f, leadSeconds);
             _qteKeyStarted = _qteLeadUntil;
             _qtePopStarted = Time.time;
@@ -729,7 +764,7 @@ namespace WashYourHands.UI
 
         private bool QteInLead => Time.time < _qteLeadUntil;
 
-        private float QteKeyLimit => _qteIndex == 0 ? _qteFirstKeySeconds : _qteKeySeconds;
+        private float QteKeyLimit => _qteIndex < _qteKeyLimits.Length ? _qteKeyLimits[_qteIndex] : 1f;
 
         /// <summary>True while a quick-time event runs.</summary>
         public bool QteRunning => _panel == Panel.Qte;
@@ -812,6 +847,7 @@ namespace WashYourHands.UI
         {
             Open(Panel.Paper, onClose);
             _paperText = text;
+            _paperImage = null; // a printed page is set after this by ShowPaperImage (PrototypeUI.Insert.cs)
             _paperChoices.Clear();
             if (choices != null) _paperChoices.AddRange(choices);
         }
@@ -1307,7 +1343,8 @@ namespace WashYourHands.UI
 
             // On the dark CCTV screen a thought must stay readable (e.g. "Don't delete it"): draw it on top.
             // The phone too: its dark backing would hide a thought said while it is up (Khelda, 27 Nov 2026).
-            bool subtitlesOnTop = _panel == Panel.Cctv || _panel == Panel.Chat;
+            // A cutscene insert too: the evidence line reads under its page (playtest no. 20).
+            bool subtitlesOnTop = _panel == Panel.Cctv || _panel == Panel.Chat || InsertShown;
             if (!subtitlesOnTop) DrawSubtitles(w, h);
 
             if (!string.IsNullOrEmpty(_objectiveKey) && _panel == Panel.None && !_cinematic && _blackout < 0.5f)
@@ -1318,6 +1355,7 @@ namespace WashYourHands.UI
             }
 
             DrawPhoneToast(w, h); // a white banner at the top centre (PrototypeUI.Phone.cs)
+            DrawInsert(w, h); // the busted ending's document inserts (PrototypeUI.Insert.cs)
 
             switch (_panel)
             {
@@ -1616,6 +1654,7 @@ namespace WashYourHands.UI
 
         private void DrawPaper(float w, float h)
         {
+            if (_paperImage != null) { DrawPaperImage(w, h); return; } // a printed page (PrototypeUI.Insert.cs)
             const float paperWidth = 500f;
             float textHeight = Mathf.Clamp(_paperStyle.CalcHeight(new GUIContent(_paperText), paperWidth) + 12f, 140f, 560f);
 

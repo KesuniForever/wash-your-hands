@@ -128,6 +128,13 @@ namespace WashYourHands.UI
         public static bool NeedsHandOverGroup(int handOvers, int others) => handOvers + others > 4;
 
         /// <summary>
+        /// Who the choices' title is said by, in the subtitle bar under the ring (Khelda's playtest no. 11, 29 Nov 2026):
+        /// the named speaker when there is one, otherwise the protagonist's thought ("What do I charge for the powders?").
+        /// </summary>
+        public static string TitleSpeaker(string speakerKey, string protagonistThought) =>
+            string.IsNullOrEmpty(speakerKey) ? protagonistThought : speakerKey;
+
+        /// <summary>
         /// True when a press counts: it is a fresh press (down this frame, so a key held from before the
         /// choices opened never counts) made at least <see cref="PressDelay"/> seconds after they opened.
         /// </summary>

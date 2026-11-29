@@ -140,6 +140,32 @@ namespace WashYourHands.Prototype
 
         private enum Shot { Wide, OverKate, OverKateClose, OverCustomer, Two, End }
 
+        /// <summary>The cutscene on Kate's take (B06), beat by beat; a null key is the customer leaving.</summary>
+        private static readonly (string speaker, string key, Shot shot)[] TakeBeats =
+        {
+            (DayCustomer, "line.cut.c1", Shot.OverKate),
+            ("speaker.kate", "line.cut.k1", Shot.OverCustomer),
+            (DayCustomer, "line.cut.c2", Shot.OverKateClose),
+            ("speaker.kate", "line.cut.k2", Shot.OverCustomer),
+            (string.Empty, "narration.cut.pause", Shot.Two),
+            (DayCustomer, "line.cut.c3", Shot.Two),
+            (null, null, Shot.End),
+            ("speaker.owner", "line.cut.owner_who", Shot.End),
+            ("speaker.kate", "line.cut.k3", Shot.End),
+            (string.Empty, "narration.cut.look", Shot.End),
+        };
+
+        /// <summary>The cutscene without a take: its lines, read at reading time.</summary>
+        private static readonly (string speaker, string key, Shot shot)[] ReadingBeats =
+        {
+            (DayCustomer, "line.cut.c1", Shot.OverKate),
+            ("speaker.kate", "line.cut.k1", Shot.OverCustomer),
+            (DayCustomer, "line.cut.c2", Shot.OverKateClose),
+            ("speaker.kate", "line.cut.k2", Shot.OverCustomer),
+            (string.Empty, "narration.cut.pause", Shot.Two),
+            (DayCustomer, "line.cut.c3", Shot.Two),
+        };
+
         private string _beat = "-";
         private bool _skipped;
         private float _skipHeld;
@@ -376,6 +402,10 @@ namespace WashYourHands.Prototype
             if (_cutsceneCamera != null)
             {
                 RememberWide();
+                // Framed on the first beat's shot while the screen is still black (Khelda's playtest
+                // no. 18, 29 Nov 2026): on the first cutscene the camera otherwise turned on at a pose
+                // nothing had set (the scene's origin, on the floor) until the first cue cut away.
+                Cut(OpeningShot(takePlays));
                 _cutsceneCamera.enabled = true;
                 if (_handheld != null) StopCoroutine(_handheld);
                 _handheld = StartCoroutine(Handheld());
@@ -412,20 +442,7 @@ namespace WashYourHands.Prototype
         /// </summary>
         private IEnumerator TakeLines()
         {
-            var beats = new (string speaker, string key, Shot shot)[]
-            {
-                (DayCustomer, "line.cut.c1", Shot.OverKate),
-                ("speaker.kate", "line.cut.k1", Shot.OverCustomer),
-                (DayCustomer, "line.cut.c2", Shot.OverKateClose),
-                ("speaker.kate", "line.cut.k2", Shot.OverCustomer),
-                (string.Empty, "narration.cut.pause", Shot.Two),
-                (DayCustomer, "line.cut.c3", Shot.Two),
-                (null, null, Shot.End),
-                ("speaker.owner", "line.cut.owner_who", Shot.End),
-                ("speaker.kate", "line.cut.k3", Shot.End),
-                (string.Empty, "narration.cut.look", Shot.End),
-            };
-
+            var beats = TakeBeats;
             float ownerAsksCue = TakeCue(Array.FindIndex(beats, b => b.key == "line.cut.owner_who"));
             bool ownerTake = false;
             Shot? current = null;
@@ -502,18 +519,8 @@ namespace WashYourHands.Prototype
         /// <summary>The cutscene without a take: lines follow reading time and Kate turns by code.</summary>
         private IEnumerator ReadingLines()
         {
-            var lines = new[]
-            {
-                (DayCustomer, "line.cut.c1", Shot.OverKate),
-                ("speaker.kate", "line.cut.k1", Shot.OverCustomer),
-                (DayCustomer, "line.cut.c2", Shot.OverKateClose),
-                ("speaker.kate", "line.cut.k2", Shot.OverCustomer),
-                (string.Empty, "narration.cut.pause", Shot.Two),
-                (DayCustomer, "line.cut.c3", Shot.Two),
-            };
-
             Shot? current = null;
-            foreach ((string speaker, string key, Shot shot) in lines)
+            foreach ((string speaker, string key, Shot shot) in ReadingBeats)
             {
                 if (_skipped) break;
                 if (shot != current) { Cut(shot); current = shot; }
@@ -539,6 +546,10 @@ namespace WashYourHands.Prototype
                 yield return Hold(2.5f);
             }
         }
+
+        /// <summary>The shot the cutscene opens on: the first beat's, on the take or without it.</summary>
+        private static Shot OpeningShot(bool takePlays) =>
+            CutsceneOpening.FirstShot(Array.ConvertAll(takePlays ? TakeBeats : ReadingBeats, b => b.shot), Shot.Wide);
 
         /// <summary>The cutscene camera's own pose in the scene is the wide shot (Kate, the owner, the counter).</summary>
         private void RememberWide()

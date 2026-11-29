@@ -26,17 +26,18 @@ namespace WashYourHands.UI
     }
 
     /// <summary>
-    /// Where the phone sits on screen (design/ux/ui-theme-refresh.md §5.3): centred, its top at 5 % of the
-    /// height and its bottom at 70 %, so a subtitle said while it is up stays below its messages (Khelda's
-    /// playtest #10, 27 Nov 2026). Its width follows a phone's shape: 0.48 of its height.
+    /// Where the phone sits on screen (design/ux/ui-theme-refresh.md §5.3): centred both ways, from 20 % to 80 % of
+    /// the height (Khelda's playtest no. 7, 29 Nov 2026: it sat too high at 5–70 %). The band below it keeps a subtitle
+    /// said while it is up clear of its messages (playtest #10, 27 Nov 2026). Its width follows a phone's shape: 0.48
+    /// of its height. Everything scales with the screen height, so it looks the same on any monitor.
     /// </summary>
     public static class PhoneLayout
     {
         /// <summary>Top of the phone, as a fraction of the screen height.</summary>
-        public const float Top = 0.05f;
+        public const float Top = 0.20f;
 
         /// <summary>Bottom of the phone, as a fraction of the screen height.</summary>
-        public const float Bottom = 0.70f;
+        public const float Bottom = 0.80f;
 
         /// <summary>Width over height of the phone body.</summary>
         public const float Aspect = 0.48f;
@@ -46,7 +47,7 @@ namespace WashYourHands.UI
 
         /// <summary>
         /// The phone body's rectangle on a <paramref name="screenW"/> × <paramref name="screenH"/> screen. On a screen
-        /// too narrow for it, it shrinks to <see cref="MaxWidth"/> of the width, keeping its shape and its top.
+        /// too narrow for it, it shrinks to <see cref="MaxWidth"/> of the width, keeping its shape and its centre.
         /// </summary>
         public static RectF Body(float screenW, float screenH)
         {
@@ -55,9 +56,11 @@ namespace WashYourHands.UI
             float w = h * Aspect;
             if (w > screenW * MaxWidth)
             {
-                // A narrow screen: the phone shrinks, keeping its shape and its top.
+                // A narrow screen: the phone shrinks, keeping its shape and its centre.
                 w = screenW * MaxWidth;
-                h = w / Aspect;
+                float shrunk = w / Aspect;
+                y += (h - shrunk) * 0.5f;
+                h = shrunk;
             }
 
             return new RectF((screenW - w) * 0.5f, y, w, h);

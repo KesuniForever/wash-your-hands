@@ -2,13 +2,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using WashYourHands.Localization;
 using WashYourHands.Player;
+using WashYourHands.UI;
 
 namespace WashYourHands.Interaction
 {
     /// <summary>
-    /// Finds the interactable under the crosshair and uses it on left click. Draws a
-    /// prototype crosshair and the on-screen prompt ("[Left click] ...") that the controls
-    /// checklist asks for. The prompt is placeholder UI until the real GUI is designed.
+    /// Finds the interactable under the crosshair and uses it on left click. Draws the crosshair: a small
+    /// dot that grows into a ring over something usable, with no "[Left click] ..." text, so the room is
+    /// explored rather than read off a label (Khelda's playtest no. 9, 29 Nov 2026; <see cref="Crosshair"/>).
+    /// The objective line still says what to do.
     /// </summary>
     [RequireComponent(typeof(FirstPersonController))]
     public sealed class PlayerInteractor : MonoBehaviour
@@ -22,7 +24,7 @@ namespace WashYourHands.Interaction
         [SerializeField, Min(0f), Tooltip("Radius of the aiming probe. A thin ray misses thin, low objects such as the counter gate.")]
         private float _probeRadius = 0.12f;
 
-        [SerializeField, Min(0f), Tooltip("Seconds the prompt stays after the aim slips off, so it does not flicker.")]
+        [SerializeField, Min(0f), Tooltip("Seconds the ring stays after the aim slips off, so it does not flicker.")]
         private float _stickySeconds = 0.15f;
 
         [SerializeField] private LayerMask _mask = ~0;
@@ -31,6 +33,7 @@ namespace WashYourHands.Interaction
         private InputAction _interact;
         private GUIStyle _promptStyle;
         private float _lastSeenTime = float.NegativeInfinity;
+        private float _crosshairBlend;
 
         /// <summary>The interactable currently under the crosshair, or null.</summary>
         public IInteractable Current { get; private set; }
@@ -79,6 +82,8 @@ namespace WashYourHands.Interaction
             }
 #endif
 
+            _crosshairBlend = Crosshair.Blend(_crosshairBlend, Current != null, Time.unscaledDeltaTime);
+
             if (Current != null && _interact.WasPressedThisFrame() && !_controller.GainedControlThisFrame && !_controller.InteractBlocked)
             {
                 Current.Interact(gameObject);
@@ -108,15 +113,29 @@ namespace WashYourHands.Interaction
                 return;
             }
 
-            GUI.Label(new Rect(w * 0.5f - 10f, h * 0.5f - 15f, 20f, 30f), "·", _promptStyle);
+            if (Event.current.type == EventType.Repaint) DrawCrosshair(w, h);
+        }
 
-            if (Current != null)
-            {
-                string action = Current is IHasPromptArgument withArgument
-                    ? _localizer.Format(Current.PromptKey, _localizer.Get(withArgument.PromptArgumentKey))
-                    : _localizer.Get(Current.PromptKey);
-                GUI.Label(new Rect(0f, h * 0.62f, w, 40f), _localizer.Format("ui.prompt", action), _promptStyle);
-            }
+        /// <summary>The dot fades out as the ring grows in around it; both carry a faint shadow for bright walls.</summary>
+        private void DrawCrosshair(float w, float h)
+        {
+            float s = h / 1080f;
+            float dot = Crosshair.DotPx * s;
+            float ring = Crosshair.Size(_crosshairBlend, s);
+            DrawCentred(GlowSkin.Disc, w, h, dot, 1f - _crosshairBlend, s);
+            DrawCentred(GlowSkin.CrosshairRing, w, h, ring, _crosshairBlend, s);
+            GUI.color = Color.white;
+        }
+
+        private static void DrawCentred(Texture2D texture, float w, float h, float size, float alpha, float s)
+        {
+            if (alpha <= 0.01f) return;
+            var rect = new Rect(w * 0.5f - size * 0.5f, h * 0.5f - size * 0.5f, size, size);
+            float shadow = Mathf.Max(1f, s);
+            GUI.color = new Color(0f, 0f, 0f, 0.45f * alpha);
+            GUI.DrawTexture(new Rect(rect.x + shadow, rect.y + shadow, size, size), texture);
+            GUI.color = new Color(1f, 1f, 1f, 0.92f * alpha);
+            GUI.DrawTexture(rect, texture);
         }
     }
 }

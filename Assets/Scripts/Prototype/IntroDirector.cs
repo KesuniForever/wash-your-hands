@@ -353,6 +353,8 @@ namespace WashYourHands.Prototype
         private Color _cameraHomeBackground;
 
         private bool _riding;
+        private WalkCycle _bauicaWalkCycle;
+        private CarriedBag _kateBag;
         private bool _sweeping;
         private Quaternion _broomRest;
         private Vector3 _broomRestPos;
@@ -537,6 +539,7 @@ namespace WashYourHands.Prototype
 
             // A19 starts so that her head comes up in shot 9, as Bauica walks to the door.
             float before = _arrive.Seconds + _stare.Seconds + _greet.Seconds;
+            ShowKateBag(true);
             _kate.Play(_writeTake, _kateDesk, Mathf.Max(0f, _writeLookUp - _lookUpIntoShot - before));
             Cut(_arrive);
         }
@@ -715,6 +718,7 @@ namespace WashYourHands.Prototype
             yield return HoldShot(_shotSeconds);
             _doorFollowsKate = false;
             _kate.Stop();
+            ShowKateBag(false);
             _kate.gameObject.SetActive(false);
         }
 
@@ -902,6 +906,7 @@ namespace WashYourHands.Prototype
             if (_kate != null)
             {
                 _kate.Stop();
+                ShowKateBag(false);
                 _kate.gameObject.SetActive(false);
             }
 
@@ -911,6 +916,7 @@ namespace WashYourHands.Prototype
             _doorFollowsKate = false;
             SetDoor(0f);
             _riding = false;
+            CarryBauica();
             _sweeping = false;
             if (_cast != null) _cast.SetActive(false);
             _ui.SetCinematic(false);
@@ -973,6 +979,27 @@ namespace WashYourHands.Prototype
             _micOn = false;
         }
 
+        /// <summary>While she rides, her body's walk stays off: it moves with the bike, her legs do not step.</summary>
+        private void CarryBauica()
+        {
+            if (_bauicaBody == null) return;
+            if (_bauicaWalkCycle == null) _bauicaWalkCycle = _bauicaBody.GetComponentInChildren<WalkCycle>(true);
+            if (_bauicaWalkCycle != null) _bauicaWalkCycle.Carried = _riding;
+        }
+
+        /// <summary>
+        /// Kate's bag shows in the intro: she is going home at the end of her shift (Khelda, 28 Nov
+        /// 2026, "Ya, intro saja"). The same body plays Day 2, where she is on shift and her bag stays in
+        /// her locker (playtest #5, 27 Nov), so it is hidden again when she leaves. The morning endings
+        /// show it again while she walks in from home (LastNightDirector.ShowKateBag, playtest no. 22).
+        /// </summary>
+        private void ShowKateBag(bool on)
+        {
+            if (_kate == null) return;
+            if (_kateBag == null) _kateBag = _kate.GetComponentInChildren<CarriedBag>(true);
+            if (_kateBag != null) _kateBag.gameObject.SetActive(on);
+        }
+
         private void Cut(CameraMove move) => Cut(move, move.Seconds);
 
         private void Cut(CameraMove move, float seconds)
@@ -986,6 +1013,8 @@ namespace WashYourHands.Prototype
         private void LateUpdate()
         {
             if (!_running) return;
+            // On the bike she is carried: her legs must not step as it slows to park (Khelda, 28 Nov 2026).
+            CarryBauica();
             if (_roadRiding)
             {
                 UpdateRoad();
@@ -1079,7 +1108,17 @@ namespace WashYourHands.Prototype
             }
         }
 
-        /// <summary>The pen held in a body's right hand, between thumb and index, its tip toward the fingers.</summary>
+        // The ballpoint (Mesh_Pena_Ballpoint) is 14 cm long, pivot in the middle, tip at its -y end;
+        // fingers pinch it 2 cm from the tip.
+        private const float PenHalfLength = 0.07f;
+        private const float PenGripFromTip = 0.02f;
+        private static readonly Vector3[] PenRing = new Vector3[7];
+
+        /// <summary>
+        /// The pen held in a body's right hand: through the ring of its thumb and index finger, pinched near
+        /// the tip and rising over the web of the hand (<see cref="PropHold.PenInRing"/>). A body without
+        /// finger bones holds it at the index knuckle, its tip toward the fingers.
+        /// </summary>
         private static bool PenInHand(MocapActor actor, out Vector3 position, out Quaternion rotation)
         {
             position = Vector3.zero;
@@ -1089,11 +1128,39 @@ namespace WashYourHands.Prototype
             Transform index = actor.Bone(HumanBodyBones.RightIndexProximal);
             if (hand == null || index == null) return false;
             Vector3 along = (index.position - hand.position).normalized;
-            Vector3 up = Vector3.Slerp(along, Vector3.down, 0.35f).normalized;
-            position = index.position + along * 0.01f + Vector3.down * 0.012f;
-            rotation = Quaternion.FromToRotation(Vector3.up, -up);
+            Vector3 tipHint = Vector3.Slerp(along, Vector3.down, 0.35f).normalized;
+
+            Transform indexMid = actor.Bone(HumanBodyBones.RightIndexIntermediate);
+            Transform indexEnd = actor.Bone(HumanBodyBones.RightIndexDistal);
+            Transform thumbBase = actor.Bone(HumanBodyBones.RightThumbProximal);
+            Transform thumbMid = actor.Bone(HumanBodyBones.RightThumbIntermediate);
+            Transform thumbEnd = actor.Bone(HumanBodyBones.RightThumbDistal);
+            if (indexMid == null || indexEnd == null || thumbBase == null || thumbMid == null || thumbEnd == null)
+            {
+                position = index.position + along * 0.01f + Vector3.down * 0.012f;
+                rotation = Quaternion.FromToRotation(Vector3.up, -tipHint);
+                return true;
+            }
+
+            Vector3 indexTip = FingerTip(indexMid, indexEnd);
+            Vector3 thumbTip = FingerTip(thumbMid, thumbEnd);
+            PenRing[0] = index.position;
+            PenRing[1] = indexMid.position;
+            PenRing[2] = indexEnd.position;
+            PenRing[3] = indexTip;
+            PenRing[4] = thumbTip;
+            PenRing[5] = thumbEnd.position;
+            PenRing[6] = thumbMid.position;
+            Vector3 web = Vector3.Lerp(index.position, thumbBase.position, 0.4f);
+            PropHold.PenInRing(PenRing, (indexTip + thumbTip) * 0.5f, web, tipHint, PenGripFromTip, PenHalfLength,
+                out position, out Vector3 tip);
+            rotation = Quaternion.FromToRotation(Vector3.up, -tip);
             return true;
         }
+
+        /// <summary>A fingertip: past the last joint by most of the middle bone's length.</summary>
+        private static Vector3 FingerTip(Transform middle, Transform last) =>
+            last.position + (last.position - middle.position) * 0.8f;
 
         private void HandPenToBauica()
         {
@@ -1175,11 +1242,14 @@ namespace WashYourHands.Prototype
             _pen.rotation = Quaternion.FromToRotation(Vector3.up, new Vector3(0.35f, 0f, -1f).normalized);
         }
 
-        /// <summary>Where Bauica's hand signs: just above the "Received by" line.</summary>
+        /// <summary>
+        /// Where Bauica's hand signs: just above the "Received by" line, the pen ending on the last
+        /// letters of her name (the open handover book writes the name from 6 mm into the line).
+        /// </summary>
         private Vector3 SignaturePoint()
         {
             Transform line = _bauicaSignature != null ? _bauicaSignature.transform : _kateSignature != null ? _kateSignature.transform : _book;
-            return line != null ? line.position + new Vector3(0.02f, 0.05f, 0.03f) : Vector3.zero;
+            return line != null ? line.position + new Vector3(-0.035f, 0.05f, 0.03f) : Vector3.zero;
         }
 
         private void AimArm(Vector3 handPosition)

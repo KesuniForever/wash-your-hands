@@ -25,6 +25,10 @@ namespace WashYourHands.EditorTools
         private const string ModelPrefix = "Model_";
         private const string WaitLoop = "Assets/Art/Characters/Hannah/Animations/Mocap/B03a_take2.fbx";
         private const string SweepLoop = "Assets/Art/Characters/TukangParkir/Animations/Mocap/G08_take1.fbx";
+        /// <summary>The police's idle since Khelda's playtest #16/#17 (27 Nov 2026): upright, arms at the sides (Mixamo).</summary>
+        private const string BreathingIdle = "Assets/MixamoRaw/Idles/Idle_BreathingStand.fbx";
+        /// <summary>Gerald's own idle (a loop cut from his B11b take), which replaced Hannah's wait on him.</summary>
+        private const string GeraldIdle = "Assets/Art/Characters/Gerald/Animations/Mocap/B11b_take1.fbx|Gerald_B11b_IdleLoop";
         private const int Samples = 24;
 
         /// <summary>One model on one stand-in.</summary>
@@ -32,7 +36,7 @@ namespace WashYourHands.EditorTools
         {
             public readonly string StandIn;   // hierarchy path in the scene
             public readonly string Who;       // folder under Assets/Art/Characters
-            public readonly string Loop;      // clip file, or null for a body without a rig (Sosok)
+            public readonly string Loop;      // clip file (file|clip name when it holds several), or null for a body without a rig (Sosok)
             public readonly float Phase;      // where in the loop this body starts (0..1)
             public readonly Vector3 Offset;   // metres in the stand-in's frame (x right, z forward)
             public readonly float Yaw;        // extra turn in degrees
@@ -50,12 +54,16 @@ namespace WashYourHands.EditorTools
 
         /// <summary>
         /// Which model stands in for which stand-in. Customers wait at the counter, so they loop Hannah's
-        /// wait (B03a); the attendant loops his sweep (G08). Ibu, Hannah and the police each appear twice.
+        /// wait (B03a); the attendant loops his sweep (G08); the police stand on a breathing idle (27 Nov);
+        /// Gerald loops his own idle from B11b.
+        /// Ibu, Hannah and the police each appear twice.
         /// The other family member (tier 3, never close to the camera) stands behind Kakak Mika.
         /// </summary>
         private static readonly Slot[] Slots =
         {
-            new Slot("Apotek/RuangBelakang/Owner_Malam1/Owner", "Gerald", WaitLoop, 0.10f),
+            // +25: this loop's root turn follows his body orientation (offset -90), and the editor's sample of
+            // it faces 25 deg away from what the game plays (measured in Play, 29 Nov 2026).
+            new Slot("Apotek/RuangBelakang/Owner_Malam1/Owner", "Gerald", GeraldIdle, 0.10f, default, 25f),
             new Slot("Pelanggan/Pelanggan1_Ibu_Racikan", "Ibu", WaitLoop, 0.30f),
             new Slot("Pelanggan/Siang2_Ibu_Komplain", "Ibu", WaitLoop, 0.55f),
             new Slot("Pelanggan/Pelanggan2b_PengemudiOjol_Resep", "Ojol", WaitLoop, 0.70f),
@@ -66,8 +74,8 @@ namespace WashYourHands.EditorTools
             new Slot("Pelanggan/MalamTerakhir_Keluarga", "KakakMika", WaitLoop, 0.60f),
             new Slot("Pelanggan/MalamTerakhir_Keluarga", "Keluarga", WaitLoop, 0.85f,
                 new Vector3(0.55f, 0f, -1.0f)),
-            new Slot("MalamTerakhir_Prototype/Pagi_Polisi", "Polisi", WaitLoop, 0.25f),
-            new Slot("MalamTerakhir_Prototype/Pagi_Polisi2", "Polisi", WaitLoop, 0.75f),
+            new Slot("MalamTerakhir_Prototype/Pagi_Polisi", "Polisi", BreathingIdle, 0.25f),
+            new Slot("MalamTerakhir_Prototype/Pagi_Polisi2", "Polisi", BreathingIdle, 0.75f),
             new Slot("Penanda/Penanda_Sosok_DepanRollingDoor", "Sosok", null, 0f),
             new Slot("Intro_Prototype/Cast/TukangParkir_Intro", "TukangParkir", SweepLoop, 0f),
         };
@@ -107,9 +115,6 @@ namespace WashYourHands.EditorTools
             if (existing != null)
                 for (int i = existing.childCount - 1; i >= 0; i--) Object.DestroyImmediate(existing.GetChild(i).gameObject);
 
-            float floor = Floor(standIn);
-            Measure(prefab, clip, out float bodyYaw, out Vector3 drift, out float lift);
-
             // Hide the stand-in's grey box: drop its renderers, keep colliders, scripts and transforms.
             foreach (MeshRenderer r in standIn.GetComponentsInChildren<MeshRenderer>(true))
             {
@@ -128,11 +133,7 @@ namespace WashYourHands.EditorTools
             var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             model.transform.SetParent(holder.transform, false);
             // Keep the prefab root's own turn (Sosok's mesh root is rotated by its FBX import).
-
-            Quaternion face = Quaternion.Euler(0f, standIn.eulerAngles.y + slot.Yaw, 0f);
-            Quaternion turn = face * Quaternion.Euler(0f, -bodyYaw, 0f);
-            Vector3 spot = new Vector3(standIn.position.x, floor + lift, standIn.position.z) + face * slot.Offset;
-            model.transform.SetPositionAndRotation(spot - turn * drift, turn * prefab.transform.localRotation);
+            string pose = PoseOnStandIn(standIn, prefab, model.transform, clip, slot);
 
             var animator = model.GetComponentInChildren<Animator>(true);
             if (animator != null && clip != null)
@@ -156,9 +157,53 @@ namespace WashYourHands.EditorTools
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            return $"{slot.ModelName} -> {slot.StandIn} | clip {(clip != null ? clip.name : "none")} | " +
-                   $"turn {-bodyYaw:F0} deg, shift {drift.x:F2},{drift.z:F2} m, lift {lift:F2} | floor {floor:F2} | " +
+            return $"{slot.ModelName} -> {slot.StandIn} | clip {(clip != null ? clip.name : "none")} | {pose} | " +
                    $"stand-in scale {s.x:F2},{s.y:F2},{s.z:F2}";
+        }
+
+        /// <summary>
+        /// Turns the models already placed on <paramref name="standInPaths"/> for the idle they loop now
+        /// (their <see cref="NpcIdle"/> clip), without placing them again, so whatever was added to them
+        /// since (a walk, a held prop) stays. Khelda's playtest no. 19 (29 Nov 2026): the police kept the
+        /// turn made for Hannah's wait loop after their idle changed, and faced the wall.
+        /// </summary>
+        public static string Realign(params string[] standInPaths)
+        {
+            Scene scene = SceneManager.GetSceneByPath(ScenePath);
+            if (!scene.IsValid() || !scene.isLoaded) return "Greybox_Apotek is not open.";
+            var report = new StringBuilder();
+            foreach (string path in standInPaths)
+            {
+                Slot slot = Slots.FirstOrDefault(s => s.StandIn == path);
+                Transform standIn = slot.StandIn == null ? null : Find(scene, path);
+                Transform holder = standIn != null ? standIn.Find(slot.ModelName) : null;
+                if (holder == null || holder.childCount == 0) { report.AppendLine($"MISSING placed model on {path}"); continue; }
+                Transform model = holder.GetChild(0);
+                AnimationClip clip = model.TryGetComponent(out NpcIdle idle) ? idle.Clip : null;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{CharRoot}/{slot.Who}/Char_{slot.Who}.prefab");
+                if (clip == null || prefab == null) { report.AppendLine($"MISSING idle or prefab on {path}"); continue; }
+                Undo.RecordObject(model, "Realign NPC model");
+                report.AppendLine($"{slot.ModelName} -> {path} | clip {clip.name} | {PoseOnStandIn(standIn, prefab, model, clip, slot)}");
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            return report.ToString();
+        }
+
+        /// <summary>
+        /// Turns and shifts <paramref name="model"/> (an instance of <paramref name="prefab"/>) so its body,
+        /// looping <paramref name="clip"/>, stands on the stand-in's spot, faces its forward and rests its
+        /// feet on its floor. Returns the measured turn, shift and lift.
+        /// </summary>
+        private static string PoseOnStandIn(Transform standIn, GameObject prefab, Transform model, AnimationClip clip, Slot slot)
+        {
+            float floor = Floor(standIn);
+            Measure(prefab, clip, out float bodyYaw, out Vector3 drift, out float lift);
+            Quaternion face = Quaternion.Euler(0f, standIn.eulerAngles.y + slot.Yaw, 0f);
+            Quaternion turn = face * Quaternion.Euler(0f, -bodyYaw, 0f);
+            Vector3 spot = new Vector3(standIn.position.x, floor + lift, standIn.position.z) + face * slot.Offset;
+            model.SetPositionAndRotation(spot - turn * drift, turn * prefab.transform.localRotation);
+            return $"turn {-bodyYaw:F0} deg, shift {drift.x:F2},{drift.z:F2} m, lift {lift:F2} | floor {floor:F2}";
         }
 
         /// <summary>
@@ -295,9 +340,15 @@ namespace WashYourHands.EditorTools
             return false;
         }
 
-        private static AnimationClip LoadClip(string path) =>
-            AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
-                .FirstOrDefault(c => !c.name.StartsWith("__preview"));
+        /// <summary>The clip in <paramref name="loop"/> ("file" or "file|clip name"); the file's first clip without a name.</summary>
+        private static AnimationClip LoadClip(string loop)
+        {
+            int bar = loop.IndexOf('|');
+            string path = bar < 0 ? loop : loop.Substring(0, bar);
+            string name = bar < 0 ? null : loop.Substring(bar + 1);
+            return AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                .FirstOrDefault(c => !c.name.StartsWith("__preview") && (name == null || c.name == name));
+        }
 
         private static Transform Find(Scene scene, string path)
         {

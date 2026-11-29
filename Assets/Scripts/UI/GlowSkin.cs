@@ -18,10 +18,22 @@ namespace WashYourHands.UI
         private static Texture2D s_ring;
         private static Texture2D s_disc;
         private static Texture2D s_drop;
+        private static Texture2D s_crosshairRing;
         private static GUIStyle s_glowStyle;
 
         /// <summary>A white ring outline, anti-aliased (128 px).</summary>
         public static Texture2D Ring => s_ring != null ? s_ring : s_ring = Make(IconSize, (x, y) => RingAlpha(x, y));
+
+        /// <summary>
+        /// The crosshair's ring over something usable (Khelda's playtest no. 9): thicker than <see cref="Ring"/>, so it
+        /// still reads about 2 px wide when drawn 22 px across (128 px).
+        /// </summary>
+        public static Texture2D CrosshairRing => s_crosshairRing != null ? s_crosshairRing : s_crosshairRing = Make(IconSize, (x, y) =>
+        {
+            float d = Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.5f)) * IconSize;
+            const float outer = IconSize * 0.47f, inner = IconSize * 0.36f;
+            return Mathf.Clamp01(Mathf.Min(outer - d, d - inner) + 0.5f);
+        });
 
         /// <summary>A filled white disc with a soft edge (128 px).</summary>
         public static Texture2D Disc => s_disc != null ? s_disc : s_disc = Make(IconSize, (x, y) => Mathf.Clamp01((0.47f - Vector2.Distance(new Vector2(x, y), new Vector2(0.5f, 0.5f))) * IconSize * 0.7f));
@@ -219,6 +231,7 @@ namespace WashYourHands.UI
         public static void Warm()
         {
             _ = Ring;
+            _ = CrosshairRing;
             _ = Disc;
             _ = Drop;
             _ = Glow;

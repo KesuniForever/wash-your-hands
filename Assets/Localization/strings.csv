@@ -29,6 +29,7 @@ speaker.customer,Pelanggan,Customer
 speaker.driver,Pengemudi ojol,Ride-hail driver
 speaker.supplier,Om Titip,Uncle Drop
 speaker.owner,Pak Gerald (owner),Gerald (owner)
+speaker.owner_note,Catatan Pak Gerald,Gerald's note
 line.driver.greet,"Kak, tebus resep ini ya. Saya lagi ditunggu orderan.",Can you fill this for me? I've got an order waiting.
 line.driver.impatient,"Masih lama, Kak?",Is it going to take long?
 line.driver.annoyed,"(menekan bel berkali-kali) Kak, saya buru-buru ini.","(rings the bell again and again) Come on, I'm in a hurry here."
@@ -224,7 +225,7 @@ thought.wash_first,Cuci tangan dulu.,Wash up first.
 stall.driver,"Sebentar ya, Pak, saya ambil dulu di gudang.","Just a sec, I'll grab it from the storeroom."
 stall.driver.short,Ambil di gudang,Check the storeroom
 thought.cctv_first,Cek CCTV dulu. Monitornya di sebelah komputer stok.,Check the CCTV first. The monitor's next to the stock computer.
-thought.cctv_seen,"CAM 01 di ruang belakang, CAM 02 di teras. Dua-duanya nyala.","CAM 01 in the back room, CAM 02 out front. Both on."
+thought.cctv_seen,"CAM 01 di ruang belakang, CAM 02 di teras. CAM 03 yang ke kasir masih mati, belum dibenerin Pak Gerald.","CAM 01 in the back room, CAM 02 out front. CAM 03, the one on the counter, is still dead. Gerald never got it fixed."
 chat.supplier.1,"Gimana, stok masih aman? Minggu ini mau ditambahin, nggak?",How're we doing on stock? Want me to top you up this week?
 chat.supplier.reply,"Masih aman, Om. Nanti aku kabarin.",Still good. I'll let you know.
 chat.owner.1,"Malam. CCTV masih nyala, kan? Tadi siang sempat mati.","Evening. CCTV's still on, right? It was down this afternoon."
@@ -545,10 +546,10 @@ cctv.del.ln_cam01,CAM 01 · malam ini · ruang belakang,CAM 01 · tonight · bac
 cctv.del.ln_cam02,CAM 02 · malam ini · teras,CAM 02 · tonight · storefront
 cctv.del.d2_cam01,CAM 01 · Selasa siang · ruang belakang,"CAM 01 · Tuesday, day shift · back room"
 cctv.prev.n1_cam01,"Senin malam. Kamu sendirian di ruang belakang. Buka loker, buka tas.",Monday night. You're alone in the back room. Opening your locker. Opening your bag.
-cctv.prev.n1_cam02,"Senin malam. Pembeli datang dan pergi. Di balik konter, wajahmu kelihatan jelas.","Monday night. Customers come and go. Behind the counter, your face is easy to see."
+cctv.prev.n1_cam02,"Senin malam. Kamu sampai di teras, lalu masuk. Wajahmu kelihatan jelas.","Monday night. You reach the terrace and walk in. Your face is easy to see."
 cctv.prev.d2_cam01,Selasa siang. Kate menghitung stok di meja kantor. Dua kali.,"Tuesday, day shift. Kate counts the stock at the office desk. Twice."
 cctv.prev.ln_cam01,"Malam ini. Kamu di ruang belakang, mondar-mandir di depan loker.","Tonight. You, in the back room, pacing by the lockers."
-cctv.prev.ln_cam02,"Malam ini. Keluarga itu di konter, bicara sama kamu. Lalu pintu gulung turun.","Tonight. The family at the counter, talking to you. Then the shutters come down."
+cctv.prev.ln_cam02,"Malam ini. Keluarga itu datang lewat teras. Kamu kelihatan di ambang pintu. Lalu pintu gulung turun.","Tonight. The family comes up the terrace. You're there in the doorway. Then the shutters come down."
 cctv.clip.recording,Masih merekam.,Still recording.
 ui.cctv.tab_live,LIVE,LIVE
 ui.cctv.tab_rec,REKAMAN,RECORDINGS
@@ -924,11 +925,11 @@ credits.jam,Dibuat untuk GitHub Game Off 2026.,Made for GitHub Game Off 2026.
 credits.more_above,▲ lagi,▲ more
 credits.more_below,▼ lagi,▼ more
 credits.assets.title,Aset 3D,3D assets
-credits.assets.body,"""Computer Keyboard A01"" and ""Computer Desktop Tower A01"" by NVIDIA, NVIDIA SimReady Assets
+credits.assets.body,"""Computer Keyboard A01"", ""Computer Desktop Tower A01"", ""Wash Basin A01"" and ""Table Metal Stainless A03"" by NVIDIA, NVIDIA SimReady Assets
 (huggingface.co/datasets/nvidia/simready-assets), CC BY 4.0.
 Modified: decimated, rescaled, repainted.
 Textures and props from Poly Haven and ambientCG (CC0).
-Two bag props: generated with Tripo AI, cleaned up in Blender.","""Computer Keyboard A01"" and ""Computer Desktop Tower A01"" by NVIDIA, NVIDIA SimReady Assets
+Two bag props: generated with Tripo AI, cleaned up in Blender.","""Computer Keyboard A01"", ""Computer Desktop Tower A01"", ""Wash Basin A01"" and ""Table Metal Stainless A03"" by NVIDIA, NVIDIA SimReady Assets
 (huggingface.co/datasets/nvidia/simready-assets), CC BY 4.0.
 Modified: decimated, rescaled, repainted.
 Textures and props from Poly Haven and ambientCG (CC0).

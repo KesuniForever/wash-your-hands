@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using WashYourHands.World;
 
 namespace WashYourHands.Prototype
 {
@@ -79,6 +80,24 @@ namespace WashYourHands.Prototype
             new Vector3(2.875f, 0.042f, 0f),
         };
         [SerializeField, Min(0.5f)] private float _flickerPeriod = 3f;
+        [SerializeField, Tooltip("A lamp's head: across from the median (x) and above the road (y), m. The light hangs under it.")]
+        private Vector2 _lampHead = new Vector2(2.5f, 8.8f);
+
+        [Header("Painted (Khelda's playtest no. 2, 29 Nov 2026: the grey-box road was not aesthetic)")]
+        [SerializeField, Tooltip("The painted set (road tiles, pavements, lamp posts, trees, poles, shophouses), a child shown with the road. Set: the grey-box surfaces, trees, lamp posts, houses and cables are not built.")]
+        private GameObject _painted;
+        [SerializeField, Tooltip("The painted set's lamp heads over the broken lamp: their glow drops with its light.")]
+        private Renderer[] _brokenLampHeads = new Renderer[0];
+        [SerializeField, Tooltip("Painted materials for the median the code still builds (empty: the grey-box colour).")]
+        private Material _kerbWhitePaint;
+        [SerializeField] private Material _kerbBlackPaint;
+        [SerializeField] private Material _soilPaint;
+        [SerializeField] private Material _bushPaint;
+        [SerializeField, Tooltip("Painted models for the oncoming traffic (empty: the grey-box car and motorbike), tinted by each vehicle's paint.")]
+        private GameObject _carModel;
+        [SerializeField] private GameObject _motorModel;
+        [SerializeField, Tooltip("Turn of the painted models so their front is +Z (the Tripo sedan and scooter face -Z).")]
+        private float _modelYaw = 180f;
 
         [Header("Fog (light; the shop's own fog comes back afterwards)")]
         [SerializeField] private Color _fogColor = new Color(0.035f, 0.045f, 0.08f);
@@ -175,6 +194,7 @@ namespace WashYourHands.Prototype
 
             _shown = on;
             if (_root != null) _root.gameObject.SetActive(on);
+            if (_painted != null) _painted.SetActive(on);
         }
 
         /// <summary>Puts the oncoming traffic where it is <paramref name="seconds"/> after seq 3 cuts in.</summary>
@@ -241,14 +261,15 @@ namespace WashYourHands.Prototype
             _root.SetParent(transform, false);
 
             // Low smoothness: the scene's sky reflection turned a glossy road white (25 Nov test).
+            bool painted = _painted != null;
             Material asphalt = Lit(new Color(0.12f, 0.125f, 0.135f), 0.3f);
             Material sidewalk = Lit(new Color(0.32f, 0.32f, 0.31f), 0.12f);
             Material verge = Lit(new Color(0.16f, 0.19f, 0.15f), 0.05f);
             Material paint = Lit(new Color(0.66f, 0.66f, 0.64f), 0.35f);
-            Material kerbWhite = Lit(new Color(0.75f, 0.75f, 0.72f), 0.3f);
-            Material kerbBlack = Lit(new Color(0.1f, 0.1f, 0.1f), 0.3f);
-            Material soil = Lit(new Color(0.2f, 0.16f, 0.12f), 0.05f);
-            Material bush = Lit(new Color(0.17f, 0.28f, 0.18f), 0.1f);
+            Material kerbWhite = _kerbWhitePaint != null ? _kerbWhitePaint : Lit(new Color(0.75f, 0.75f, 0.72f), 0.3f);
+            Material kerbBlack = _kerbBlackPaint != null ? _kerbBlackPaint : Lit(new Color(0.1f, 0.1f, 0.1f), 0.3f);
+            Material soil = _soilPaint != null ? _soilPaint : Lit(new Color(0.2f, 0.16f, 0.12f), 0.05f);
+            Material bush = _bushPaint != null ? _bushPaint : Lit(new Color(0.17f, 0.28f, 0.18f), 0.1f);
             Material crown = Lit(new Color(0.14f, 0.23f, 0.16f), 0.1f);
             Material trunk = Lit(new Color(0.27f, 0.22f, 0.19f), 0.1f);
             Material pole = Lit(new Color(0.38f, 0.38f, 0.38f), 0.5f, 0.6f);
@@ -264,10 +285,11 @@ namespace WashYourHands.Prototype
             for (float a = z0; a < z1; a += Chunk)
             {
                 float b = Mathf.Min(z1, a + Chunk), len = b - a, mid = (a + b) * 0.5f;
-                Box(asphalt, new Vector3(0f, -0.05f, mid), new Vector3(12.5f, 0.1f, len));
+                // The painted set has its own road tiles and pavements.
+                if (!painted) Box(asphalt, new Vector3(0f, -0.05f, mid), new Vector3(12.5f, 0.1f, len));
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Box(sidewalk, new Vector3(side * 7.75f, 0.07f, mid), new Vector3(3f, 0.14f, len));
+                    if (!painted) Box(sidewalk, new Vector3(side * 7.75f, 0.07f, mid), new Vector3(3f, 0.14f, len));
                     Box(verge, new Vector3(side * 29.25f, -0.06f, mid), new Vector3(40f, 0.1f, len));
                     Box(paint, new Vector3(side * 5.75f, 0.003f, mid), new Vector3(0.15f, 0.01f, len));
                     Box(paint, new Vector3(side * 0.95f, 0.003f, mid), new Vector3(0.12f, 0.01f, len));
@@ -288,8 +310,11 @@ namespace WashYourHands.Prototype
             for (float z = z0 + 1.5f; z < z1; z += _bushSpacing)
                 Shape(_sphere, bush, new Vector3(0f, 0.5f, z + Jitter(0.3f)), Quaternion.identity, new Vector3(1f, 0.75f, 1f));
 
-            Tree(_farTreeX, _treeSpacing);
-            Tree(_nearTreeX, _nearTreeSpacing);
+            if (!painted)
+            {
+                Tree(_farTreeX, _treeSpacing);
+                Tree(_nearTreeX, _nearTreeSpacing);
+            }
 
             void Tree(float x, float spacing)
             {
@@ -302,37 +327,38 @@ namespace WashYourHands.Prototype
                 }
             }
 
-            // Lamps on the median, two arms each, a sodium spot under each head.
-            float first = _lampAt - Mathf.Floor((_lampAt - z0) / _lampSpacing) * _lampSpacing;
-            float broken = float.NaN, best = float.MaxValue;
-            for (float z = first; z < z1; z += _lampSpacing)
-            {
-                if (Mathf.Abs(z - _brokenLampAt) < best)
-                {
-                    best = Mathf.Abs(z - _brokenLampAt);
-                    broken = z;
-                }
-            }
-
+            // Lamps on the median, two arms each, a sodium spot under each head. The painted set
+            // puts its lamp posts at the same places (WashYourHands.World.RoadLamps).
+            List<float> lamps = RoadLamps.Along(_lampAt, _lampSpacing, z0, z1);
+            float broken = RoadLamps.Nearest(lamps, _brokenLampAt);
             _brokenGlow = _sodium * _lampGlow;
-            for (float z = first; z < z1; z += _lampSpacing)
+            if (painted) PaintBrokenHeads();
+            foreach (float z in lamps)
             {
                 bool isBroken = Mathf.Approximately(z, broken);
-                Shape(_cylinder, pole, new Vector3(0f, 4.5f, z), Quaternion.identity, new Vector3(0.18f, 4.5f, 0.18f));
+                if (!painted)
+                {
+                    float top = _lampHead.y + 0.2f;
+                    Shape(_cylinder, pole, new Vector3(0f, top * 0.5f, z), Quaternion.identity, new Vector3(0.18f, top * 0.5f, 0.18f));
+                }
+
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Box(pole, new Vector3(side * 1.3f, 8.9f, z), new Vector3(2.6f, 0.08f, 0.1f));
-                    Vector3 at = new Vector3(side * 2.5f, 8.8f, z);
-                    if (isBroken)
+                    Vector3 at = new Vector3(side * _lampHead.x, _lampHead.y, z);
+                    if (isBroken) _brokenLampLocal = at;
+                    if (!painted)
                     {
-                        // The broken lamp keeps its own head, so its glow can drop with its light.
-                        if (_brokenHead == null) _brokenHead = Glow(new Color(0.6f, 0.5f, 0.4f), _brokenGlow);
-                        Part(_root, "LampuRusak_Kepala", _cube, _brokenHead, at, Quaternion.identity, new Vector3(0.3f, 0.12f, 0.6f));
-                        _brokenLampLocal = at;
-                    }
-                    else
-                    {
-                        Box(head, at, new Vector3(0.3f, 0.12f, 0.6f));
+                        Box(pole, new Vector3(side * _lampHead.x * 0.52f, _lampHead.y + 0.1f, z), new Vector3(_lampHead.x * 1.04f, 0.08f, 0.1f));
+                        if (isBroken)
+                        {
+                            // The broken lamp keeps its own head, so its glow can drop with its light.
+                            if (_brokenHead == null) _brokenHead = Glow(new Color(0.6f, 0.5f, 0.4f), _brokenGlow);
+                            Part(_root, "LampuRusak_Kepala", _cube, _brokenHead, at, Quaternion.identity, new Vector3(0.3f, 0.12f, 0.6f));
+                        }
+                        else
+                        {
+                            Box(head, at, new Vector3(0.3f, 0.12f, 0.6f));
+                        }
                     }
 
                     Light l = Spot(_root, isBroken ? "LampuRusak" : "Lampu", at + Vector3.down * 0.1f,
@@ -341,6 +367,17 @@ namespace WashYourHands.Prototype
                 }
             }
 
+            // The painted set has shophouses along both sides instead of the two houses, and its own cables.
+            if (!painted) BuildHousesAndCables(wall, roof, window, door, trunk, crown, cable, z0, z1, random);
+
+            Flush();
+            BuildTraffic();
+            _root.gameObject.SetActive(false);
+        }
+
+        private void BuildHousesAndCables(Material wall, Material roof, Material window, Material door, Material trunk,
+            Material crown, Material cable, float z0, float z1, System.Random random)
+        {
             // Two houses far apart; the near one has a tree above it (seq 5, the building on the right).
             foreach (Vector2 h in _houses)
             {
@@ -358,13 +395,37 @@ namespace WashYourHands.Prototype
             foreach (float z in _cables)
             {
                 if (z < z0 || z > z1) continue;
-                Quaternion turn = Quaternion.Euler(0f, Jitter(12f), 90f);
+                float jitter = (float)(random.NextDouble() * 2.0 - 1.0) * 12f;
+                Quaternion turn = Quaternion.Euler(0f, jitter, 90f);
                 Shape(_cylinder, cable, new Vector3(0f, 7.6f, z), turn, new Vector3(0.05f, 13f, 0.05f));
             }
+        }
 
-            Flush();
-            BuildTraffic();
-            _root.gameObject.SetActive(false);
+        /// <summary>
+        /// Gives the painted set's lamp heads over the broken lamp one glow material of their own,
+        /// so <see cref="ApplyFlicker"/> drops their glow with the light (the other lamps keep theirs).
+        /// </summary>
+        private void PaintBrokenHeads()
+        {
+            foreach (Renderer r in _brokenLampHeads)
+            {
+                if (r == null) continue;
+                Material[] slots = r.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    if (slots[i] == null || !slots[i].IsKeywordEnabled("_EMISSION")) continue;
+                    if (_brokenHead == null)
+                    {
+                        _brokenHead = new Material(slots[i]) { name = slots[i].name + "_Rusak" };
+                        _brokenGlow = slots[i].GetColor("_EmissionColor");
+                        _made.Add(_brokenHead);
+                    }
+
+                    slots[i] = _brokenHead;
+                }
+
+                r.sharedMaterials = slots;
+            }
         }
 
         private void BuildTraffic()
@@ -392,12 +453,20 @@ namespace WashYourHands.Prototype
                 Quaternion wheelTurn = Quaternion.Euler(0f, 0f, 90f);
                 if (v.Motorbike)
                 {
-                    Part(body, "Bodi", _cube, paintMat, new Vector3(0f, 0.55f, 0f), Quaternion.identity, new Vector3(0.6f, 0.45f, 1.7f));
-                    Part(body, "Depan", _cube, paintMat, new Vector3(0f, 0.85f, 0.75f), Quaternion.identity, new Vector3(0.55f, 0.8f, 0.25f));
-                    Part(body, "Jok", _cube, seat, new Vector3(0f, 0.82f, -0.15f), Quaternion.identity, new Vector3(0.36f, 0.1f, 0.8f));
-                    Part(body, "Setang", _cube, seat, new Vector3(0f, 1.25f, 0.78f), Quaternion.identity, new Vector3(0.72f, 0.05f, 0.08f));
-                    Part(body, "RodaDepan", _cylinder, tyre, new Vector3(0f, 0.28f, 0.68f), wheelTurn, new Vector3(0.56f, 0.07f, 0.56f));
-                    Part(body, "RodaBelakang", _cylinder, tyre, new Vector3(0f, 0.28f, -0.62f), wheelTurn, new Vector3(0.56f, 0.07f, 0.56f));
+                    if (_motorModel != null)
+                    {
+                        Model(body, _motorModel, v.Paint);
+                    }
+                    else
+                    {
+                        Part(body, "Bodi", _cube, paintMat, new Vector3(0f, 0.55f, 0f), Quaternion.identity, new Vector3(0.6f, 0.45f, 1.7f));
+                        Part(body, "Depan", _cube, paintMat, new Vector3(0f, 0.85f, 0.75f), Quaternion.identity, new Vector3(0.55f, 0.8f, 0.25f));
+                        Part(body, "Jok", _cube, seat, new Vector3(0f, 0.82f, -0.15f), Quaternion.identity, new Vector3(0.36f, 0.1f, 0.8f));
+                        Part(body, "Setang", _cube, seat, new Vector3(0f, 1.25f, 0.78f), Quaternion.identity, new Vector3(0.72f, 0.05f, 0.08f));
+                        Part(body, "RodaDepan", _cylinder, tyre, new Vector3(0f, 0.28f, 0.68f), wheelTurn, new Vector3(0.56f, 0.07f, 0.56f));
+                        Part(body, "RodaBelakang", _cylinder, tyre, new Vector3(0f, 0.28f, -0.62f), wheelTurn, new Vector3(0.56f, 0.07f, 0.56f));
+                    }
+
                     Part(body, "Lampu", _cube, headlight, new Vector3(0f, 1.05f, 0.88f), Quaternion.identity, new Vector3(0.22f, 0.12f, 0.06f));
                     Part(body, "LampuBelakang", _cube, tail, new Vector3(0f, 0.75f, -0.86f), Quaternion.identity, new Vector3(0.2f, 0.06f, 0.04f));
                     Part(body, "Badan", _cube, rider, new Vector3(0f, 1.25f, -0.05f), Quaternion.Euler(12f, 0f, 0f), new Vector3(0.44f, 0.62f, 0.32f));
@@ -406,13 +475,25 @@ namespace WashYourHands.Prototype
                 }
                 else
                 {
-                    Part(body, "Bodi", _cube, paintMat, new Vector3(0f, 0.65f, 0f), Quaternion.identity, new Vector3(1.75f, 0.75f, 4.3f));
-                    Part(body, "Kabin", _cube, paintMat, new Vector3(0f, 1.3f, -0.2f), Quaternion.identity, new Vector3(1.6f, 0.6f, 2.4f));
-                    Part(body, "KacaDepan", _cube, glass, new Vector3(0f, 1.28f, 1.02f), Quaternion.Euler(-30f, 0f, 0f), new Vector3(1.5f, 0.5f, 0.12f));
+                    if (_carModel != null)
+                    {
+                        Model(body, _carModel, v.Paint);
+                    }
+                    else
+                    {
+                        Part(body, "Bodi", _cube, paintMat, new Vector3(0f, 0.65f, 0f), Quaternion.identity, new Vector3(1.75f, 0.75f, 4.3f));
+                        Part(body, "Kabin", _cube, paintMat, new Vector3(0f, 1.3f, -0.2f), Quaternion.identity, new Vector3(1.6f, 0.6f, 2.4f));
+                        Part(body, "KacaDepan", _cube, glass, new Vector3(0f, 1.28f, 1.02f), Quaternion.Euler(-30f, 0f, 0f), new Vector3(1.5f, 0.5f, 0.12f));
+                    }
+
                     for (int s = -1; s <= 1; s += 2)
                     {
-                        Part(body, "Roda", _cylinder, tyre, new Vector3(s * 0.82f, 0.32f, 1.4f), wheelTurn, new Vector3(0.64f, 0.1f, 0.64f));
-                        Part(body, "Roda", _cylinder, tyre, new Vector3(s * 0.82f, 0.32f, -1.4f), wheelTurn, new Vector3(0.64f, 0.1f, 0.64f));
+                        if (_carModel == null)
+                        {
+                            Part(body, "Roda", _cylinder, tyre, new Vector3(s * 0.82f, 0.32f, 1.4f), wheelTurn, new Vector3(0.64f, 0.1f, 0.64f));
+                            Part(body, "Roda", _cylinder, tyre, new Vector3(s * 0.82f, 0.32f, -1.4f), wheelTurn, new Vector3(0.64f, 0.1f, 0.64f));
+                        }
+
                         Part(body, "Lampu", _cube, headlight, new Vector3(s * 0.65f, 0.75f, 2.16f), Quaternion.identity, new Vector3(0.3f, 0.12f, 0.04f));
                         Part(body, "LampuBelakang", _cube, tail, new Vector3(s * 0.68f, 0.8f, -2.16f), Quaternion.identity, new Vector3(0.25f, 0.1f, 0.04f));
                         Spot(body, "Sorot", new Vector3(s * 0.65f, 0.75f, 2.2f), Quaternion.Euler(10f, 0f, 0f), beam, _beamIntensity, 30f, 40f);
@@ -481,6 +562,30 @@ namespace WashYourHands.Prototype
             }
 
             _batches.Clear();
+        }
+
+        /// <summary>
+        /// A painted vehicle model under the body, turned so its front is +Z like the grey-box parts and
+        /// tinted by the vehicle's paint (the oncoming scooter must not look like Bauica's own).
+        /// </summary>
+        private void Model(Transform body, GameObject model, Color paint)
+        {
+            GameObject go = Instantiate(model, body, false);
+            go.name = "Model";
+            go.transform.localRotation = Quaternion.Euler(0f, _modelYaw, 0f) * model.transform.localRotation;
+            var block = new MaterialPropertyBlock();
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>())
+            {
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                Material[] slots = r.sharedMaterials;
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    if (slots[i] == null || !slots[i].HasProperty("_BaseColor")) continue;
+                    r.GetPropertyBlock(block, i);
+                    block.SetColor("_BaseColor", slots[i].GetColor("_BaseColor") * paint);
+                    r.SetPropertyBlock(block, i);
+                }
+            }
         }
 
         private static void Part(Transform parent, string name, Mesh mesh, Material m, Vector3 position, Quaternion rotation, Vector3 scale)

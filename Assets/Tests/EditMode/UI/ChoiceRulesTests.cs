@@ -267,5 +267,18 @@ namespace WashYourHands.UI.Tests
             Assert.That(ChoiceRules.LabelKey(string.Empty, has), Is.EqualTo(string.Empty));
             Assert.That(ChoiceRules.LabelKey(null, has), Is.Null);
         }
+
+        [TestCase(null)]
+        [TestCase("")]
+        public void TitleSpeaker_NobodyNamed_IsTheProtagonistsThought(string speaker)
+        {
+            Assert.That(ChoiceRules.TitleSpeaker(speaker, "speaker.bauica_thought"), Is.EqualTo("speaker.bauica_thought"));
+        }
+
+        [Test]
+        public void TitleSpeaker_SomeoneNamed_IsThem()
+        {
+            Assert.That(ChoiceRules.TitleSpeaker("speaker.customer", "speaker.bauica_thought"), Is.EqualTo("speaker.customer"));
+        }
     }
 }

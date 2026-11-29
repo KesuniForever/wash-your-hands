@@ -43,7 +43,6 @@ namespace WashYourHands.UI
         private Vector2 _choiceMouseAt;
         private GUIStyle _choiceLabelStyle;
         private GUIStyle _choiceKeyStyle;
-        private GUIStyle _choiceCaptionStyle;
 
         /// <summary>True when the choices answer someone other than the protagonist, whose line then stays as a subtitle.</summary>
         private bool ChoicesNamed => !string.IsNullOrEmpty(_choicesSpeakerKey) && _choicesSpeakerKey != _protagonistSpeaker && _choicesSpeakerKey != _protagonistThought;
@@ -147,24 +146,27 @@ namespace WashYourHands.UI
         private static KeyState Keys(KeyControl a, KeyControl b) => new KeyState(a.isPressed || b.isPressed, a.wasPressedThisFrame || b.wasPressedThisFrame);
 
         /// <summary>
-        /// Keeps the other person's line on screen as a subtitle while the choices are open: the line they just said is
-        /// extended; if it has already gone (the choices reopened after reading a prescription), it comes back without
-        /// a second log entry or voice.
+        /// Keeps the choices' title on screen as a subtitle in the bar below the ring while they are open
+        /// (<see cref="ChoiceRules.TitleSpeaker"/>): the other person's line they just said is extended, and a title
+        /// nobody said ("What do I charge for the powders?") shows as Bauica's thought (Khelda's playtest no. 11,
+        /// 29 Nov 2026). A line that has already gone (the choices reopened after reading a prescription) comes back
+        /// without a second log entry or voice.
         /// </summary>
         private void KeepChoiceLineUp()
         {
-            if (!ChoicesNamed || string.IsNullOrEmpty(_choicesTitleKey)) return;
+            if (string.IsNullOrEmpty(_choicesTitleKey)) return;
+            string speaker = ChoiceRules.TitleSpeaker(_choicesSpeakerKey, _protagonistThought);
             for (int i = 0; i < _subtitles.Count; i++)
             {
                 Subtitle line = _subtitles[i];
-                if (line.SpeakerKey != _choicesSpeakerKey || line.LineKey != _choicesTitleKey) continue;
+                if (line.SpeakerKey != speaker || line.LineKey != _choicesTitleKey) continue;
                 line.Until = Mathf.Max(line.Until, Time.time + 0.5f);
                 _subtitles[i] = line;
                 return;
             }
 
-            _subtitles.RemoveAll(s => s.SpeakerKey == _choicesSpeakerKey);
-            _subtitles.Add(new Subtitle { SpeakerKey = _choicesSpeakerKey, LineKey = _choicesTitleKey, Since = Time.time, Until = Time.time + 0.5f });
+            _subtitles.RemoveAll(s => s.SpeakerKey == speaker);
+            _subtitles.Add(new Subtitle { SpeakerKey = speaker, LineKey = _choicesTitleKey, Since = Time.time, Until = Time.time + 0.5f });
         }
 
         /// <summary>Closes the choices, then runs option <paramref name="index"/>.</summary>
@@ -189,8 +191,7 @@ namespace WashYourHands.UI
                     wordWrap = false, richText = false, clipping = TextClipping.Clip, padding = new RectOffset(0, 0, 0, 0),
                 };
                 _choiceKeyStyle = new GUIStyle(_choiceLabelStyle) { font = theme.Font, fontStyle = FontStyle.Normal };
-                _choiceCaptionStyle = new GUIStyle(_choiceKeyStyle) { wordWrap = true, clipping = TextClipping.Overflow };
-                foreach (GUIStyle style in new[] { _choiceLabelStyle, _choiceKeyStyle, _choiceCaptionStyle })
+                foreach (GUIStyle style in new[] { _choiceLabelStyle, _choiceKeyStyle })
                 {
                     style.normal.textColor = Color.white;
                     style.hover.textColor = Color.white;
@@ -198,7 +199,6 @@ namespace WashYourHands.UI
             }
 
             _choiceKeyStyle.fontSize = Mathf.Max(14, Mathf.RoundToInt(22f * s));
-            _choiceCaptionStyle.fontSize = Mathf.Max(19, Mathf.RoundToInt(30f * s));
         }
 
         private void DrawChoices(float w, float h)
@@ -225,7 +225,7 @@ namespace WashYourHands.UI
             DrawChoiceCentre(count, cx, cy, ringR, ringRect, timed, s);
             RefreshChoiceLabels(count);
             for (int i = 0; i < count; i++) DrawChoiceBar(i, ChoiceRules.SlotAt(count, i), i == _choiceFocus, s);
-            DrawChoiceCaption(w, h, count, cy, ringR, gapV, timed, s);
+            DrawChoiceHint(w, h, timed);
         }
 
         /// <summary>
@@ -294,16 +294,12 @@ namespace WashYourHands.UI
             _choiceLabelLanguage = language;
         }
 
-        /// <summary>The prompt as a caption above the options when nobody named asked it, and the "click outside" hint when untimed.</summary>
-        private void DrawChoiceCaption(float w, float h, int count, float cy, float ringR, float gapV, bool timed, float s)
+        /// <summary>
+        /// The "click outside" hint when untimed. The title is never drawn over the ring any more: it is a subtitle in the
+        /// bar below (<see cref="KeepChoiceLineUp"/>; Khelda's playtest no. 11, 29 Nov 2026).
+        /// </summary>
+        private void DrawChoiceHint(float w, float h, bool timed)
         {
-            if (!ChoicesNamed && !string.IsNullOrEmpty(_choicesTitleKey))
-            {
-                float top = (ChoiceRules.SlotAt(count, 0) == ChoiceSlot.Up ? _choiceRects[0].y : cy - ringR - gapV) - 64f * s;
-                GUI.color = new Color(1f, 1f, 1f, 0.8f);
-                GUI.Label(new Rect(w * 0.2f, top, w * 0.6f, 48f * s), _localizer.Get(_choicesTitleKey), _choiceCaptionStyle);
-            }
-
             GUI.color = Color.white;
             if (!timed) GUI.Label(new Rect(0f, h - 40f, w, 30f), _localizer.Get("ui.click_outside_back"), _subtitleStyle);
         }

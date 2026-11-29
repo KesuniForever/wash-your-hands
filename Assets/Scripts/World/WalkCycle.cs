@@ -64,6 +64,13 @@ namespace WashYourHands.World
         public bool Showing => _weight > 0f;
 
         /// <summary>
+        /// True while something carries the body (her scooter): it moves, but its legs do not step, and a
+        /// walk that shows fades out. Set by whoever moves it (Khelda's playtest, 28 Nov 2026: Bauica stood
+        /// up on her scooter as it slowed to park).
+        /// </summary>
+        public bool Carried { get; set; }
+
+        /// <summary>
         /// Puts the walk of <paramref name="animator"/> (if it has one and it shows) back on top of a
         /// graph that was just made on the same Animator.
         /// </summary>
@@ -117,7 +124,7 @@ namespace WashYourHands.World
             _hasLast = true;
 
             _movingFor = _speed > StartSpeed ? _movingFor + dt : 0f;
-            if (_walking ? _speed < StopSpeed : _movingFor >= StartAfter) _walking = !_walking;
+            _walking = WalkRules.Walking(_walking, _speed, _movingFor, Carried, StopSpeed, StartAfter);
             _weight = Mathf.MoveTowards(_weight, _walking ? 1f : 0f, dt / _blendSeconds);
 
             if (_weight <= 0f)
