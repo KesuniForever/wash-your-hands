@@ -98,11 +98,18 @@ namespace WashYourHands.Shell
             Closed?.Invoke();
         }
 
-        /// <summary>Draws and handles the screen. Call from the host's OnGUI every frame while open.</summary>
+        /// <summary>
+        /// Draws and handles the screen. Call from the host's OnGUI every frame while open. Menu face
+        /// (Kind Sans, §5.0) except the subtitle preview, which shows the real subtitle face.
+        /// </summary>
         public void Draw()
         {
             if (!IsOpen || !ShellGui.IsRepaint) return;
+            using (ShellGui.UseFace(ShellFace.Menu)) DrawInMenuFace();
+        }
 
+        private void DrawInMenuFace()
+        {
             SyncKeepDialog();
             if (_dialog.IsOpen)
             {
@@ -471,6 +478,12 @@ namespace WashYourHands.Shell
         }
 
         private static void DrawSubtitlePreview(Rect pane, float y)
+        {
+            // In-game subtitles stay Atkinson (§5.0), so the preview does too.
+            using (ShellGui.UseFace(ShellFace.Body)) DrawSubtitlePreviewBox(pane, y);
+        }
+
+        private static void DrawSubtitlePreviewBox(Rect pane, float y)
         {
             ShellTheme t = ShellGui.Theme;
             int px = GameSettings.SubtitleSizePx1080;

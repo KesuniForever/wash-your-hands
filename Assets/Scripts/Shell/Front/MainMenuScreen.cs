@@ -1,4 +1,5 @@
 using UnityEngine;
+using WashYourHands.UI;
 
 namespace WashYourHands.Shell
 {
@@ -39,23 +40,39 @@ namespace WashYourHands.Shell
         private const float ColumnWidth1080 = 480f;
         private const float TitleCentreY = 0.30f;
         private const float FirstRowY = 0.50f;
-        /// <summary>§5.0 game title: +9 % letter spacing (title-card style).</summary>
-        private const float TitleTracking = 0.09f;
+
+        // Mockup D (design/ux/mockups/ui-theme-refresh/menu-D-backdrop-G.png, Khelda 28 Nov): Gamelo title
+        // with no extra spacing, then a small, widely spaced tagline under it. Identification 05C read far
+        // too small (caps 0.26 em), so Khelda swapped it for Atkinson ("Ikut ganti", 28 Nov), the same
+        // uppercase SemiBold tracked line as the title cards' small lines (PrototypeUI, "C Atkinson").
+        /// <summary>Tagline letter spacing as a fraction of its font size (the cards use 9.8 px at 31 px ≈ 0.32).</summary>
+        private const float TaglineTracking = 0.32f;
+        /// <summary>How far the tagline's line box is pulled up into the title's line box (1080p px).</summary>
+        private const float TaglineRise1080 = 20f;
 
         // Khelda 27 Nov (#19): behind the menu, a long shot of the shop row at night. Every other
         // shop is shut, only Sahaja is lit, Bauica stands at the counter. A dark layer over the
         // left (menu column) and the footer keeps the menu text readable (§5.0 contrast).
+        // 28 Nov (design/ux/ui-theme-refresh.md §5.4): render G, the shop moved to the right half so
+        // it sits whole outside the dark layer. Render C is kept at Assets/Art/Menu/MenuBackdrop_C_2026-11-27.png.
         private const string BackdropPath = "Menu/MenuBackdrop";
-        /// <summary>The point of the still the slow push-in closes on (Sahaja's counter), 0..1 from the top left.</summary>
-        private static readonly Vector2 BackdropFocus = new Vector2(0.62f, 0.55f);
+        /// <summary>
+        /// The point of the still the slow push-in closes on, 0..1 from the top left: Bauica at
+        /// Sahaja's counter, measured on render G (1262, 630 of 1920×1080).
+        /// </summary>
+        private static readonly Vector2 BackdropFocus = new Vector2(0.66f, 0.58f);
         /// <summary>How far the push-in goes (4 %), scaled by the camera shake setting (Off = a still).</summary>
         private const float BackdropPush = 0.04f;
         /// <summary>One slow in-and-out of the push-in.</summary>
         private const float BackdropPushSeconds = 70f;
         /// <summary>Opacity of the dark layer over the menu column and the footer (0.93: the shut goldsmith's sign behind the title no longer reads through).</summary>
         private const float ShadeAlpha = 0.93f;
-        /// <summary>Width of the fade from the column's dark layer to the open picture (1080p px).</summary>
-        private const float ShadeFade1080 = 560f;
+        /// <summary>
+        /// Width of the fade from the column's dark layer to the open picture (1080p px). 360 on
+        /// render G: the fade ends by x ≈ 1032, just left of Sahaja's front (x ≈ 1040), so the
+        /// shop stays fully lit (§5.4). Was 560 on render C.
+        /// </summary>
+        private const float ShadeFade1080 = 360f;
         /// <summary>The solid dark layer reaches at least this far past the title's last letter (1080p px), so a long title never runs onto the lit wall.</summary>
         private const float TitleShadePad1080 = 40f;
         /// <summary>Shortest fade once the solid layer has been pushed out by the title (1080p px).</summary>
@@ -72,20 +89,27 @@ namespace WashYourHands.Shell
         private readonly ShellRows _rows = new ShellRows();
         private string _focusPending = IdPlay;
 
-        // Per-character title cache (rebuilt when the text or the screen height changes).
+        // Uppercase copies of the title and tagline (rebuilt when the localized text changes).
         private string _titleSource;
-        private int _titleHeight = -1;
-        private string[] _titleChars = new string[0];
-        private float[] _titleWidths = new float[0];
+        private string _title = string.Empty;
+        private string _taglineSource;
+        private string _tagline = string.Empty;
 
         /// <summary>Moves focus to a row (<see cref="IdPlay"/>, <see cref="IdSettings"/>...) on the next draw.</summary>
         public void FocusItem(string id) => _focusPending = id;
 
-        /// <summary>Draws and handles the menu. Call from OnGUI every frame while it is the current screen.</summary>
+        /// <summary>
+        /// Draws and handles the menu. Call from OnGUI every frame while it is the current screen.
+        /// Faces (§5.0): title Gamelo, tagline Atkinson SemiBold (uppercase, tracked), rows and footer Kind Sans.
+        /// </summary>
         public MainMenuChoice Draw()
         {
             if (!ShellGui.IsRepaint) return MainMenuChoice.None;
+            using (ShellGui.UseFace(ShellFace.Menu)) return DrawInMenuFace();
+        }
 
+        private MainMenuChoice DrawInMenuFace()
+        {
             // §3.3 / §7.2: Esc, Tab and Backspace do nothing at the root.
             if (ShellInput.Nav.Back) ShellInput.ConsumeKeys();
 
@@ -95,16 +119,29 @@ namespace WashYourHands.Shell
             float colX = Mathf.Round(ShellGui.S(ColumnX1080));
             float colW = Mathf.Round(ShellGui.S(ColumnWidth1080));
             float inset = ShellGui.S(t.TextInset);
+            string title = Upper("title.game", ref _titleSource, ref _title);
+            float titleW;
+            using (ShellGui.UseFace(ShellFace.Display)) titleW = ShellGui.TextWidth(title, t.GameTitlePx, true);
             // The title is wider than the 480 px column ("HANDS" ran onto the lit wall): the solid layer covers it.
-            float solidRight = Mathf.Max(colX + colW, colX + inset + TitleWidth(t) + ShellGui.S(TitleShadePad1080));
+            float solidRight = Mathf.Max(colX + colW, colX + inset + titleW + ShellGui.S(TitleShadePad1080));
             DrawBackdrop(colX + colW, solidRight, t);
 
             float titleH = ShellGui.S(t.GameTitlePx * 1.25f);
             float titleTop = Mathf.Round(Screen.height * TitleCentreY - titleH * 0.5f);
-            DrawTitle(colX + inset, titleTop, titleH, t);
-            float taglineH = ShellGui.S(t.SmallPx * 1.5f);
-            ShellGui.Text(new Rect(colX + inset, titleTop + titleH, Screen.width - colX - inset, taglineH),
-                ShellText.Get("menu.main.tagline"), t.SmallPx, t.Secondary);
+            using (ShellGui.UseFace(ShellFace.Display))
+                ShellGui.Text(new Rect(colX + inset, titleTop, Screen.width - colX - inset, titleH), title, t.GameTitlePx, t.Text, true);
+            float taglineH = ShellGui.S(t.TaglinePx * 1.5f);
+            float taglineTop = Mathf.Round(titleTop + titleH - ShellGui.S(TaglineRise1080));
+            using (ShellGui.UseFace(ShellFace.Body))
+            {
+                // Uppercase Atkinson SemiBold with letter spacing (TrackedText draws it a letter at a time).
+                GUIStyle style = ShellGui.Style(t.TaglinePx, true, t.Secondary, TextAnchor.MiddleLeft, false);
+                string tagline = Upper("menu.main.tagline", ref _taglineSource, ref _tagline);
+                float tracking = TaglineTracking * style.fontSize;
+                float taglineW = TrackedText.Width(tagline, style, tracking);
+                if (ShellGui.IsRepaint)
+                    TrackedText.DrawCentred(colX + inset + taglineW * 0.5f, taglineTop, taglineH, tagline, style, tracking);
+            }
 
             BuildRows();
             if (_focusPending != null)
@@ -197,58 +234,28 @@ namespace WashYourHands.Shell
 
         private void BuildRows()
         {
+            // Mockup D: the main menu rows are larger than the other shell rows (MainMenuPx, 46 px).
+            int px = ShellGui.Theme.MainMenuPx;
             _rows.Clear();
-            _rows.Action(IdPlay, ShellText.Get("menu.main.play"));
-            _rows.Action(IdSettings, ShellText.Get("menu.settings"));
-            _rows.Action(IdCredits, ShellText.Get("menu.main.credits"));
+            _rows.Action(IdPlay, ShellText.Get("menu.main.play")).TextPx = px;
+            _rows.Action(IdSettings, ShellText.Get("menu.settings")).TextPx = px;
+            _rows.Action(IdCredits, ShellText.Get("menu.main.credits")).TextPx = px;
 #if !UNITY_WEBGL
-            _rows.Action(IdQuit, ShellText.Get("menu.quit"));
+            _rows.Action(IdQuit, ShellText.Get("menu.quit")).TextPx = px;
 #endif
         }
 
-        /// <summary>
-        /// Draws the uppercase title one character at a time to fake the +9 % letter spacing IMGUI
-        /// lacks (kerning pairs are lost, which is invisible at this size in the placeholder font).
-        /// </summary>
-        private void DrawTitle(float x, float y, float h, ShellTheme t)
+        /// <summary>The uppercase form of <paramref name="key"/>'s text, rebuilt only when the text changes.</summary>
+        private static string Upper(string key, ref string source, ref string upper)
         {
-            string text = ShellText.Get("title.game");
-            if (string.IsNullOrEmpty(text)) return;
-            if (!ReferenceEquals(text, _titleSource) || Screen.height != _titleHeight) RebuildTitle(text, t);
-
-            float tracking = ShellGui.FontPx(t.GameTitlePx) * TitleTracking;
-            for (int i = 0; i < _titleChars.Length; i++)
+            string text = ShellText.Get(key);
+            if (!ReferenceEquals(text, source))
             {
-                float w = _titleWidths[i];
-                ShellGui.Text(new Rect(Mathf.Round(x), y, w + 2f, h), _titleChars[i], t.GameTitlePx, t.Text, true);
-                x += w + tracking;
+                source = text;
+                upper = string.IsNullOrEmpty(text) ? string.Empty : text.ToUpperInvariant();
             }
-        }
 
-        /// <summary>The drawn width of the tracked title, as <see cref="DrawTitle"/> lays it out.</summary>
-        private float TitleWidth(ShellTheme t)
-        {
-            string text = ShellText.Get("title.game");
-            if (string.IsNullOrEmpty(text)) return 0f;
-            if (!ReferenceEquals(text, _titleSource) || Screen.height != _titleHeight) RebuildTitle(text, t);
-            float tracking = ShellGui.FontPx(t.GameTitlePx) * TitleTracking;
-            float w = 0f;
-            for (int i = 0; i < _titleWidths.Length; i++) w += _titleWidths[i] + (i > 0 ? tracking : 0f);
-            return w;
-        }
-
-        private void RebuildTitle(string text, ShellTheme t)
-        {
-            _titleSource = text;
-            _titleHeight = Screen.height;
-            string upper = text.ToUpperInvariant();
-            _titleChars = new string[upper.Length];
-            _titleWidths = new float[upper.Length];
-            for (int i = 0; i < upper.Length; i++)
-            {
-                _titleChars[i] = upper[i].ToString();
-                _titleWidths[i] = ShellGui.TextWidth(_titleChars[i], t.GameTitlePx, true);
-            }
+            return upper;
         }
     }
 }

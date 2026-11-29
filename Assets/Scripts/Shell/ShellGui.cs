@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using WashYourHands.UI;
 
 namespace WashYourHands.Shell
 {
@@ -171,16 +172,35 @@ namespace WashYourHands.Shell
     /// <summary>Type roles from §5.0.</summary>
     public enum ShellTextRole
     {
-        /// <summary>64 px SemiBold.</summary>
+        /// <summary>Game title (GameTitlePx: 124 px Gamelo since 28 Nov 2026).</summary>
         GameTitle,
-        /// <summary>48 px SemiBold.</summary>
+        /// <summary>48 px (screen titles).</summary>
         ScreenTitle,
-        /// <summary>36 px Regular (menu items, labels, body).</summary>
+        /// <summary>36 px (menu items, labels, body).</summary>
         Body,
-        /// <summary>32 px (tagline, log lines).</summary>
+        /// <summary>32 px (log lines).</summary>
         Small,
-        /// <summary>28 px (footer, version, credits body).</summary>
+        /// <summary>28 px (footer, version, credits body; Kind Sans text is raised to MenuMinPx).</summary>
         Footer,
+    }
+
+    /// <summary>
+    /// Which <see cref="ShellTheme"/> face shell text is drawn in (design/ux/main-menu-settings.md §5.0,
+    /// design/ux/ui-theme-refresh.md §5.1). Set with <see cref="ShellGui.UseFace"/>; Body by default.
+    /// </summary>
+    public enum ShellFace
+    {
+        /// <summary>Atkinson Hyperlegible Next (Font, SemiBoldFont): boot warning, dialog body, log, subtitle preview.</summary>
+        Body,
+        /// <summary>Kind Sans Thin (MenuFont): menu rows, Settings, Credits, pause, dialog title and buttons, footer. Never bold; at least MenuMinPx.</summary>
+        Menu,
+        /// <summary>
+        /// Identification 05C (LabelFont). Unused since 28 Nov 2026: Khelda swapped the tagline to Atkinson
+        /// SemiBold (its capitals are only 0.26 em). Kept for a label face; characters it lacks draw in the menu face.
+        /// </summary>
+        Label,
+        /// <summary>Gamelo (DisplayFont): the game title. Characters it lacks are drawn in the menu face.</summary>
+        Display,
     }
 
     /// <summary>
@@ -191,6 +211,7 @@ namespace WashYourHands.Shell
     {
         private static ShellTheme _fallbackTheme;
         private static GUIStyle _style;
+        private static ShellFace _face = ShellFace.Body;
         private static readonly GUIContent Content = new GUIContent();
 
         /// <summary>The theme asset (a code-default theme if the asset is missing).</summary>
@@ -282,39 +303,125 @@ namespace WashYourHands.Shell
                 };
             }
 
-            // The art bible's SemiBold: use the real SemiBold file when the theme has one,
-            // otherwise let Bold stand in (built-in font, or a theme with only one face).
-            Font semiBold = bold ? Theme.SemiBoldFont : null;
-            _style.font = semiBold != null ? semiBold : Theme.Font;
-            _style.fontSize = FontPx(px1080);
-            _style.fontStyle = bold && semiBold == null ? FontStyle.Bold : FontStyle.Normal;
+            ShellTheme t = Theme;
+            Font face = FaceFont(_face, t);
+            if (face != null)
+            {
+                // Kind Sans, Identification 05C and Gamelo each ship one weight: never a synthetic bold (§5.1).
+                _style.font = face;
+                _style.fontStyle = FontStyle.Normal;
+            }
+            else
+            {
+                // The art bible's SemiBold: use the real SemiBold file when the theme has one,
+                // otherwise let Bold stand in (built-in font, or a theme with only one face).
+                // An empty MenuFont or LabelFont lands here too (Atkinson), and an empty DisplayFont
+                // drawn bold gives SemiBold, so a clean clone without the personal-use fonts reads.
+                Font semiBold = bold ? t.SemiBoldFont : null;
+                _style.font = semiBold != null ? semiBold : t.Font;
+                _style.fontStyle = bold && semiBold == null ? FontStyle.Bold : FontStyle.Normal;
+            }
+
+            // §5.0: no menu-face text below MenuMinPx at 1080p (Kind Sans Thin breaks up smaller).
+            _style.fontSize = FontPx(_face == ShellFace.Menu ? Mathf.Max(px1080, t.MenuMinPx) : px1080);
             _style.normal.textColor = color;
             _style.alignment = anchor;
             _style.wordWrap = wrap;
             return _style;
         }
 
-        /// <summary>Draws text. <paramref name="px1080"/> is the 1080p size; bold stands in for SemiBold.</summary>
+        /// <summary>
+        /// Draws text in the current face (<see cref="UseFace"/>). <paramref name="px1080"/> is the 1080p
+        /// size; bold stands in for SemiBold in the Body face and is ignored in the others. One-line text in
+        /// Gamelo or Identification draws the characters those fonts lack in the menu face.
+        /// </summary>
         public static void Text(Rect r, string text, int px1080, Color color, bool bold = false,
             TextAnchor anchor = TextAnchor.MiddleLeft, bool wrap = false)
         {
             if (!IsRepaint || string.IsNullOrEmpty(text)) return;
+            GUIStyle style = Style(px1080, bold, color, anchor, wrap);
+            string missing = wrap ? null : MissingGlyphs();
+            if (missing != null)
+            {
+                FallbackText.Draw(r, text, style, GlyphFallback(style), missing);
+                return;
+            }
+
             Content.text = text;
-            GUI.Label(r, Content, Style(px1080, bold, color, anchor, wrap));
+            GUI.Label(r, Content, style);
         }
 
-        /// <summary>Height of wrapped text in screen pixels.</summary>
+        /// <summary>Height of wrapped text in screen pixels, in the current face.</summary>
         public static float TextHeight(string text, float width, int px1080, bool bold = false)
         {
             Content.text = text ?? string.Empty;
             return Style(px1080, bold, Color.white, TextAnchor.UpperLeft, true).CalcHeight(Content, width);
         }
 
-        /// <summary>Width of one line of text in screen pixels.</summary>
+        /// <summary>Width of one line of text in screen pixels, in the current face.</summary>
         public static float TextWidth(string text, int px1080, bool bold = false)
         {
+            GUIStyle style = Style(px1080, bold, Color.white, TextAnchor.MiddleLeft, false);
+            string missing = MissingGlyphs();
+            if (missing != null) return FallbackText.Width(text, style, GlyphFallback(style), missing);
             Content.text = text ?? string.Empty;
-            return Style(px1080, bold, Color.white, TextAnchor.MiddleLeft, false).CalcSize(Content).x;
+            return style.CalcSize(Content).x;
+        }
+
+        /// <summary>The face text calls use now (Body unless a <see cref="UseFace"/> scope is open).</summary>
+        public static ShellFace Face => _face;
+
+        /// <summary>
+        /// Draws shell text in <paramref name="face"/> until the returned scope is disposed:
+        /// <c>using (ShellGui.UseFace(ShellFace.Menu)) { ... }</c>. Scopes nest.
+        /// </summary>
+        public static FaceScope UseFace(ShellFace face) => new FaceScope(face);
+
+        /// <summary>An open <see cref="UseFace"/> scope; disposing it restores the previous face.</summary>
+        public readonly struct FaceScope : IDisposable
+        {
+            private readonly ShellFace _previous;
+
+            internal FaceScope(ShellFace face)
+            {
+                _previous = _face;
+                _face = face;
+            }
+
+            /// <summary>Puts the previous face back.</summary>
+            public void Dispose() => _face = _previous;
+        }
+
+        /// <summary>The theme font of <paramref name="face"/>; null means the Body (Atkinson) handling.</summary>
+        private static Font FaceFont(ShellFace face, ShellTheme t)
+        {
+            switch (face)
+            {
+                case ShellFace.Menu: return t.MenuFont;
+                case ShellFace.Label: return t.LabelFont;
+                case ShellFace.Display: return t.DisplayFont;
+                default: return null;
+            }
+        }
+
+        /// <summary>
+        /// The characters the current face's font lacks (ui-theme-refresh.md §3), or null when nothing
+        /// needs the fallback: the Body and Menu faces (Kind Sans only lacks ▲/▼, which the shell never
+        /// draws in it), or a Label or Display face whose font is not set (Atkinson has them all).
+        /// </summary>
+        private static string MissingGlyphs()
+        {
+            ShellTheme t = Theme;
+            if (_face == ShellFace.Display && t.DisplayFont != null) return FontGlyphs.GameloMissing;
+            if (_face == ShellFace.Label && t.LabelFont != null) return FontGlyphs.IdentificationMissing;
+            return null;
+        }
+
+        /// <summary>The fallback face for missing characters: Kind Sans, else Atkinson, at the same size and colour.</summary>
+        private static GUIStyle GlyphFallback(GUIStyle like)
+        {
+            ShellTheme t = Theme;
+            return FallbackText.Style(like, t.MenuFont != null ? t.MenuFont : t.Font);
         }
 
         /// <summary>The keyboard layout's name for <paramref name="key"/> (AZERTY-safe).</summary>
@@ -914,8 +1021,16 @@ namespace WashYourHands.Shell
         /// <summary>Closes without a result.</summary>
         public void Close() => IsOpen = false;
 
-        /// <summary>Draws and handles the dialog. Call from OnGUI; acts only during Repaint.</summary>
+        /// <summary>
+        /// Draws and handles the dialog. Call from OnGUI; acts only during Repaint. Title and buttons
+        /// use the menu face, the body text Atkinson (§5.0: long sentences stay in the most legible face).
+        /// </summary>
         public DialogResult Draw()
+        {
+            using (ShellGui.UseFace(ShellFace.Menu)) return DrawInMenuFace();
+        }
+
+        private DialogResult DrawInMenuFace()
         {
             if (!IsOpen || !ShellGui.IsRepaint) return DialogResult.None;
             ShellTheme t = ShellGui.Theme;
@@ -939,7 +1054,11 @@ namespace WashYourHands.Shell
             float pad = ShellGui.S(t.TextInset);
             float innerW = w - 2f * pad;
             float titleH = ShellGui.TextHeight(_title, innerW, t.ScreenTitlePx, true);
-            float bodyH = string.IsNullOrEmpty(body) ? 0f : ShellGui.TextHeight(body, innerW, t.BodyPx) + ShellGui.S(8f);
+            float bodyH = 0f;
+            if (!string.IsNullOrEmpty(body))
+            {
+                using (ShellGui.UseFace(ShellFace.Body)) bodyH = ShellGui.TextHeight(body, innerW, t.BodyPx) + ShellGui.S(8f);
+            }
             float rowsH = ShellGui.S(t.RowHeight) * 2f;
             float h = pad + titleH + ShellGui.S(12f) + bodyH + ShellGui.S(t.GroupGap) + rowsH + pad;
             var box = new Rect(Mathf.Round((Screen.width - w) * 0.5f), Mathf.Round((Screen.height - h) * 0.5f), Mathf.Round(w), Mathf.Round(h));
@@ -951,7 +1070,8 @@ namespace WashYourHands.Shell
             y += titleH + ShellGui.S(12f);
             if (bodyH > 0f)
             {
-                ShellGui.Text(new Rect(box.x + pad, y, innerW, bodyH), body, t.BodyPx, t.Text, false, TextAnchor.UpperLeft, true);
+                using (ShellGui.UseFace(ShellFace.Body))
+                    ShellGui.Text(new Rect(box.x + pad, y, innerW, bodyH), body, t.BodyPx, t.Text, false, TextAnchor.UpperLeft, true);
                 y += bodyH;
             }
 

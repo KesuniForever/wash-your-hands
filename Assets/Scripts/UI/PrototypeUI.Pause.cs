@@ -251,6 +251,13 @@ namespace WashYourHands.UI
                 return;
             }
 
+            // Pause title, rows and hint in the menu face (Kind Sans, main-menu-settings.md §5.0);
+            // the log pane switches back to Atkinson inside DrawLogPane.
+            using (ShellGui.UseFace(ShellFace.Menu)) DrawPauseMenu();
+        }
+
+        private void DrawPauseMenu()
+        {
             ShellTheme t = ShellGui.Theme;
             ShellGui.Background();
             Rect safe = ShellGui.SafeRect;
@@ -448,6 +455,12 @@ namespace WashYourHands.UI
         /// Lines follow the subtitle size setting.
         /// </summary>
         private void DrawLogPane(Rect pane, bool focused)
+        {
+            // Log lines are subtitles read back: Atkinson, like the subtitles (§5.0).
+            using (ShellGui.UseFace(ShellFace.Body)) DrawLogPaneBody(pane, focused);
+        }
+
+        private void DrawLogPaneBody(Rect pane, bool focused)
         {
             ShellTheme t = ShellGui.Theme;
             ShellGui.Fill(pane, t.LogBackground);

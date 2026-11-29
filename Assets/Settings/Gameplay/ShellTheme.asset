@@ -23,9 +23,9 @@ MonoBehaviour:
   <LogBackground>k__BackingField: {r: 0.09411765, g: 0.09411765, b: 0.09411765, a: 1}
   <SubtitleBox>k__BackingField: {r: 0, g: 0, b: 0, a: 1}
   <ReferenceHeight>k__BackingField: 1080
-  <GameTitlePx>k__BackingField: 64
+  <GameTitlePx>k__BackingField: 124
   <MenuMinPx>k__BackingField: 30
-  <TaglinePx>k__BackingField: 44
+  <TaglinePx>k__BackingField: 26
   <MainMenuPx>k__BackingField: 46
   <ScreenTitlePx>k__BackingField: 48
   <BodyPx>k__BackingField: 36

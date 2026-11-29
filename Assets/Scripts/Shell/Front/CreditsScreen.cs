@@ -64,11 +64,18 @@ namespace WashYourHands.Shell
             Closed?.Invoke();
         }
 
-        /// <summary>Draws and handles the screen. Call from the host's OnGUI every frame while open.</summary>
+        /// <summary>
+        /// Draws and handles the screen. Call from the host's OnGUI every frame while open. All of it
+        /// is in the menu face (Kind Sans, §5.0), so the body is raised from 28 px to MenuMinPx.
+        /// </summary>
         public void Draw()
         {
             if (!IsOpen || !ShellGui.IsRepaint) return;
+            using (ShellGui.UseFace(ShellFace.Menu)) DrawInMenuFace();
+        }
 
+        private void DrawInMenuFace()
+        {
             ShellTheme t = ShellGui.Theme;
             ShellGui.Background();
 
