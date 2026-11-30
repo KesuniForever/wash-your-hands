@@ -210,8 +210,11 @@ namespace WashYourHands.Prototype
             string level = suspicion >= 7 ? "over" : suspicion >= 5 ? "high" : suspicion >= 3 ? "medium" : "low";
             sb.AppendLine(_localizer.Format("summary.n2.level", _localizer.Get("level." + level)));
             sb.AppendLine("  · " + _localizer.Get("summary.n2.lastnight_" + level));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // F5 restarts only in dev builds (Night1Director.Update), so only they mention it (release 1.0.0).
             sb.AppendLine();
             sb.AppendLine(_localizer.Get("summary.restart"));
+#endif
             return sb.ToString();
         }
     }

@@ -1920,7 +1920,10 @@ namespace WashYourHands.Prototype
             if (_patientStain) sb.AppendLine(_localizer.Get(_ending == Ending.Escaped ? "ending.patient_moved" : "ending.patient_kept"));
             sb.AppendLine();
             sb.AppendLine(_localizer.Get("ending.replay_hint"));
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // F5 restarts only in dev builds (Night1Director.Update), so only they mention it (release 1.0.0).
             sb.AppendLine(_localizer.Get("summary.restart"));
+#endif
             _player.ResetScripted();
             _ui.SetCinematic(false);
             _ui.ShowEnd(sb.ToString(), "ui.replay_lastnight", Replay);
