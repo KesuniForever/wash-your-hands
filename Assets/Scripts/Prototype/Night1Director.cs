@@ -351,8 +351,12 @@ namespace WashYourHands.Prototype
 
             _beat = "end";
             yield return new WaitForSeconds(3f);
-            _ui.ShowEnd(_localizer.Get("summary.title") + "\n\n" + _ledger.Summary(_localizer) + "\n" + _localizer.Get("summary.restart"),
-                _day2 != null ? "ui.continue_day2" : null, _day2 != null ? (System.Action)_day2.Begin : null);
+            string end = _localizer.Get("summary.title") + "\n\n" + _ledger.Summary(_localizer);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // F5 restarts only in dev builds (Update below), so only they mention it (release 1.0.0).
+            end += "\n" + _localizer.Get("summary.restart");
+#endif
+            _ui.ShowEnd(end, _day2 != null ? "ui.continue_day2" : null, _day2 != null ? (System.Action)_day2.Begin : null);
         }
 
         /// <summary>Waits until <paramref name="seconds"/> have passed with no panel open.</summary>

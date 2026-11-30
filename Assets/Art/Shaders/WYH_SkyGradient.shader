@@ -161,7 +161,15 @@ Shader "WYH/Sky Gradient"
             float WrappedNoise(float2 p, float period)
             {
                 float2 i = floor(p);
+            #if defined(SHADER_API_GLES3) || defined(SHADER_API_WEBGPU)
+                // WebGL: the same value as frac(p). With frac(), the two scrub-band calls (seed and
+                // seed + 3.0) fold into one two-component frac of the _TreeSeed uniform, which the GLSL
+                // translator writes as "x.yw = fract(_TreeSeed);" and the browser rejects, so the whole
+                // sky failed to compile (release 1.0.0 WebGL smoke test, 30 Nov 2026).
+                float2 f = p - i;
+            #else
                 float2 f = frac(p);
+            #endif
                 float2 u = f * f * (3.0 - 2.0 * f);
                 float x0 = i.x - period * floor(i.x / period);
                 float x1 = (x0 + 1.0) - period * floor((x0 + 1.0) / period);

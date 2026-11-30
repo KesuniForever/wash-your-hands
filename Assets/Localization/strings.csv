@@ -189,7 +189,7 @@ trace.stock_card_wrong,Angka keluar di kartu stok salah,Wrong number on the stoc
 trace.sales_book_wrong,Jumlah di buku penjualan salah,Wrong quantity in the sales book
 trace.mismatch_open,Selisih stok morfin belum tertutup,Morphine mismatch not covered up
 reason.owner_glance,"Malam 1: langganan bilang ""biasanya bisa"", owner melirikmu","Night 1: a regular said ""you usually let me"", the owner glanced at you"
-summary.title,Akhir Malam 1 (prototype v2),End of Night 1 (prototype v2)
+summary.title,Akhir Malam 1,End of Night 1
 summary.suspicion,Kecurigaan owner: {0},Owner's suspicion: {0}
 summary.pending,Nanti di Malam 2 (belum dihitung):,Coming on Night 2 (not counted yet):
 pending.markup,"Harga racikan 5×: ibu itu akan komplain ke owner. Di WA Malam 2 kecurigaan +1, dan +1 lagi kalau jawabanmu gugup.","Powders at 5× price: the lady will complain to the owner. Night 2: suspicion +1, +1 more for a nervous answer."
@@ -384,7 +384,7 @@ reason.d2_complaint,Siang 2: komplain harga racikan sampai ke owner,Day 2: the r
 reason.n2_markup_nervous,Malam 2: jawabanmu soal harga racikan terdengar gugup,Night 2: your answer about the remedy price sounded nervous
 reason.d2_mismatch,Siang 2: Kate menemukan selisih stok morfin dan lapor ke owner,Day 2: Kate found the morphine mismatch and told the owner
 reason.n2_mismatch_nervous,Malam 2: jawabanmu soal morfin terdengar gugup,Night 2: your answer about the morphine sounded nervous
-summary.n2.title,Akhir Malam 2 (prototype),End of Night 2 (prototype)
+summary.n2.title,Akhir Malam 2,End of Night 2
 summary.n2.level,Tingkat kecurigaan: {0},Suspicion level: {0}
 level.low,rendah,low
 level.medium,sedang,medium
@@ -704,11 +704,11 @@ thought.end.confessed.b3,Perempuan itu tetap nggak kembali.,The girl still isn't
 chat.end.confessed.supplier,Saya masih tahu di mana kamu.,I still know where you are.
 obj.end.read_handover,Baca buku serah terima di konter,Read the handover book at the counter
 thought.end.read_where,Bukunya di ujung kiri konter.,The book's at the left end of the counter.
-ending.caught.title,ENDING · TERBONGKAR (prototype),ENDING · EXPOSED (prototype)
+ending.caught.title,ENDING · TERBONGKAR,ENDING · EXPOSED
 ending.caught.desc,Ada yang masih mengarah ke kamu saat pagi datang.,Something still pointed at you when morning came.
-ending.escaped.title,ENDING · LOLOS (prototype),ENDING · GOT AWAY (prototype)
+ending.escaped.title,ENDING · LOLOS,ENDING · GOT AWAY
 ending.escaped.desc,Tanganmu bersih. Kate yang menanggung semuanya.,Your hands are clean. Kate takes the fall for all of it.
-ending.confessed.title,ENDING · MENGAKU (prototype),ENDING · CONFESSED (prototype)
+ending.confessed.title,ENDING · MENGAKU,ENDING · CONFESSED
 ending.confessed.desc,Kate selamat dan Om Titip tertangkap. Kamu tetap nggak bebas.,Kate is safe and Uncle Drop is caught. You're still not free.
 ending.evidence,Yang membongkarmu:,What gave you away:
 ending.stains,Noda kebohongan: {0},Lie stains: {0}

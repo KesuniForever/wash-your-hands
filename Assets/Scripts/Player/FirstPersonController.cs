@@ -177,10 +177,11 @@ namespace WashYourHands.Player
             Walk(move, sprinting ? _settings.SprintMultiplier : 1f);
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private void OnGUI()
         {
-            // Prototype stand-in for the breathing sound. The final feedback is diegetic
-            // (audio), per design/game-system-document.md §4: no HUD meters.
+            // Prototype stand-in for the breathing sound, dev builds only (release 1.0.0). The final
+            // feedback is diegetic (audio), per design/game-system-document.md §4: no HUD meters.
             if (_breath == null || !HasControl)
             {
                 return;
@@ -191,6 +192,7 @@ namespace WashYourHands.Player
                 GUI.Label(new Rect(20f, Screen.height - 40f, 400f, 30f), _localizer != null ? _localizer.Get("debug.breathless") : "breathless");
             }
         }
+#endif
 
         /// <summary>
         /// Frees the cursor for an on-screen panel and stops walking and looking. Unlike a
