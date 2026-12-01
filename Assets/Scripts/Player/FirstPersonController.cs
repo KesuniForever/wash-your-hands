@@ -324,6 +324,12 @@ namespace WashYourHands.Player
 
         private void Look(Vector2 delta)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Chrome's pointer lock now and then reports a jump of hundreds of pixels in one frame; drop it
+            // instead of snapping the view (FirstPersonSettings.WebGLMaxLookDeltaPx).
+            float maxDelta = _settings.WebGLMaxLookDeltaPx;
+            if (maxDelta > 0f && delta.sqrMagnitude > maxDelta * maxDelta) return;
+#endif
             // Settings (front-end shell, 26 Nov): the player's Mouse sensitivity multiplies the tuned
             // LookSensitivity, and Invert Y flips the pitch only (design/ux/main-menu-settings.md).
             float sensitivity = _settings.LookSensitivity * GameSettings.MouseSensitivityMultiplier;

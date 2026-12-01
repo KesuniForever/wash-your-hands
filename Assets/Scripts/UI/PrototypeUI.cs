@@ -584,38 +584,38 @@ namespace WashYourHands.UI
 
             if (label != null)
             {
-                GUI.color = new Color(0.73f, 0.71f, 0.67f, alpha);
+                GUI.color = UiColor.Fix(new Color(0.73f, 0.71f, 0.67f, alpha));
                 TrackedText.DrawCentred(centre, bigTop - smallPx * 2.0f, smallPx * 1.4f, label.ToUpperInvariant(), _cardSmallStyle, smallTrack);
             }
 
             if (bigText != null)
             {
-                GUI.color = new Color(text.r, text.g, text.b, alpha);
+                GUI.color = UiColor.Fix(new Color(text.r, text.g, text.b, alpha));
                 TrackedText.DrawCentred(centre, bigTop, bigH, bigText, _cardBigStyle, bigTrack, bigFallback, _cardBigMissing, FontGlyphs.GameloFallbackNudge);
             }
 
             float y = bigTop + bigH + 18f * s;
             if (date != null)
             {
-                GUI.color = new Color(text.r, text.g, text.b, alpha * 0.25f);
+                GUI.color = UiColor.Fix(new Color(text.r, text.g, text.b, alpha * 0.25f));
                 float ruleW = w * 0.28f;
                 GUI.DrawTexture(new Rect(centre - ruleW * 0.5f, y, ruleW, Mathf.Max(1f, 2f * s)), Texture2D.whiteTexture);
                 y += 26f * s;
-                GUI.color = new Color(0.62f, 0.6f, 0.57f, alpha);
+                GUI.color = UiColor.Fix(new Color(0.62f, 0.6f, 0.57f, alpha));
                 TrackedText.DrawCentred(centre, y, smallPx * 1.4f, date.ToUpperInvariant().Replace(", ", " · "), _cardSmallStyle, smallTrack);
             }
 
             // The credit line, as on a poster: the shop and the game (not under the game title alone).
             if (label == null && date == null)
             {
-                GUI.color = new Color(1f, 1f, 1f, alpha);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, alpha));
                 return;
             }
 
-            GUI.color = new Color(text.r, text.g, text.b, alpha * 0.5f);
+            GUI.color = UiColor.Fix(new Color(text.r, text.g, text.b, alpha * 0.5f));
             _cardSmallStyle.fontSize = Mathf.Max(19, Mathf.RoundToInt(31f * s));
             TrackedText.DrawCentred(centre, h - 92f * s, smallPx * 1.4f, _localizer.Get("title.card.credit").ToUpperInvariant(), _cardSmallStyle, 9.8f * s);
-            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, alpha));
         }
 
         /// <summary>The Kind Sans copy of a card style for the characters its face lacks; null when there is no font to fall back to.</summary>
@@ -625,7 +625,7 @@ namespace WashYourHands.UI
         {
             EnsureCardStyles();
 
-            GUI.color = new Color(0f, 0f, 0f, _monoBlack);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, _monoBlack));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
 
             if (!string.IsNullOrEmpty(_monoText))
@@ -634,13 +634,13 @@ namespace WashYourHands.UI
                 var full = new GUIContent(_monoText);
                 float width = Mathf.Min(w * 0.62f, _monoStyle.CalcSize(full).x + 4f);
                 float height = _monoStyle.CalcHeight(full, width);
-                _monoStyle.normal.textColor = _monoColor;
-                _monoStyle.hover.textColor = _monoColor;
-                GUI.color = new Color(1f, 1f, 1f, _monoAlpha);
+                _monoStyle.normal.textColor = UiColor.Fix(_monoColor);
+                _monoStyle.hover.textColor = UiColor.Fix(_monoColor);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, _monoAlpha));
                 GUI.Label(new Rect((w - width) * 0.5f, h * 0.46f - height * 0.5f, width, height), _monoText.Substring(0, Mathf.Min(_monoShown, _monoText.Length)), _monoStyle);
                 if (_monoWaiting)
                 {
-                    _cardDateStyle.normal.textColor = new Color(0.55f, 0.55f, 0.55f);
+                    _cardDateStyle.normal.textColor = UiColor.Fix(new Color(0.55f, 0.55f, 0.55f));
                     GUI.Label(new Rect(0f, h - 72f, w, 30f), _localizer.Get("ui.mono_continue"), _cardDateStyle);
                 }
             }
@@ -648,7 +648,7 @@ namespace WashYourHands.UI
             if (_cardAlpha > 0f)
             {
                 // A shift card puts the name big; a card without a name (the game title) puts its title big.
-                GUI.color = new Color(1f, 1f, 1f, _cardAlpha);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, _cardAlpha));
                 if (_cardName != null) DrawShiftCard(w, h, _cardTitle, _cardName, _cardDate);
                 else DrawShiftCard(w, h, null, _cardTitle, _cardDate);
             }
@@ -1270,32 +1270,32 @@ namespace WashYourHands.UI
             if (_subtitleStyle != null) return;
 
             _subtitleStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 20, wordWrap = true, richText = true };
-            _subtitleStyle.normal.textColor = new Color(1f, 0.95f, 0.8f);
+            _subtitleStyle.normal.textColor = UiColor.Fix(new Color(1f, 0.95f, 0.8f));
             _boxStyle = new GUIStyle(GUI.skin.box) { fontSize = 18, wordWrap = true, alignment = TextAnchor.UpperLeft, padding = new RectOffset(16, 16, 14, 14) };
             _paperStyle = new GUIStyle(GUI.skin.label) { fontSize = 19, wordWrap = true, alignment = TextAnchor.UpperLeft, padding = new RectOffset(28, 28, 24, 24) };
-            _paperStyle.normal.textColor = new Color(0.12f, 0.12f, 0.14f);
+            _paperStyle.normal.textColor = UiColor.Fix(new Color(0.12f, 0.12f, 0.14f));
             _buttonStyle = new GUIStyle(GUI.skin.button) { fontSize = 18, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(14, 14, 8, 8), wordWrap = true };
             _smallStyle = new GUIStyle(GUI.skin.label) { fontSize = 14, wordWrap = true };
             _titleStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 30, wordWrap = true };
-            _titleStyle.normal.textColor = new Color(0.92f, 0.92f, 0.9f);
+            _titleStyle.normal.textColor = UiColor.Fix(new Color(0.92f, 0.92f, 0.9f));
             _bubbleStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true, padding = new RectOffset(10, 10, 8, 8) };
-            _bubbleStyle.normal.textColor = new Color(0.95f, 0.95f, 0.95f);
+            _bubbleStyle.normal.textColor = UiColor.Fix(new Color(0.95f, 0.95f, 0.95f));
             _centerSmallStyle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 13 };
-            _centerSmallStyle.normal.textColor = new Color(0.65f, 0.68f, 0.7f);
+            _centerSmallStyle.normal.textColor = UiColor.Fix(new Color(0.65f, 0.68f, 0.7f));
             _stockStyle = new GUIStyle(GUI.skin.label) { fontSize = 17 };
-            _stockStyle.normal.textColor = new Color(0.1f, 0.12f, 0.15f);
+            _stockStyle.normal.textColor = UiColor.Fix(new Color(0.1f, 0.12f, 0.15f));
             _stampStyle = new GUIStyle(GUI.skin.label) { fontSize = 34, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = false, clipping = TextClipping.Overflow };
             _objectiveStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true };
-            _objectiveStyle.normal.textColor = new Color(0.85f, 0.85f, 0.8f, 0.9f);
+            _objectiveStyle.normal.textColor = UiColor.Fix(new Color(0.85f, 0.85f, 0.8f, 0.9f));
             _logStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true, richText = true };
-            _logStyle.normal.textColor = new Color(0.93f, 0.93f, 0.92f);
+            _logStyle.normal.textColor = UiColor.Fix(new Color(0.93f, 0.93f, 0.92f));
             _hintStyle = new GUIStyle(GUI.skin.label) { fontSize = 15, alignment = TextAnchor.LowerRight };
-            _hintStyle.normal.textColor = new Color(0.85f, 0.85f, 0.8f, 0.75f);
+            _hintStyle.normal.textColor = UiColor.Fix(new Color(0.85f, 0.85f, 0.8f, 0.75f));
             _leftSmallStyle = new GUIStyle(_centerSmallStyle) { alignment = TextAnchor.MiddleLeft, fontSize = 14 };
             _lightSmallStyle = new GUIStyle(_smallStyle);
-            _lightSmallStyle.normal.textColor = new Color(0.75f, 0.78f, 0.8f);
+            _lightSmallStyle.normal.textColor = UiColor.Fix(new Color(0.75f, 0.78f, 0.8f));
             _headingStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(6, 6, 2, 2), clipping = TextClipping.Overflow };
-            _headingStyle.normal.textColor = new Color(0.95f, 0.95f, 0.95f);
+            _headingStyle.normal.textColor = UiColor.Fix(new Color(0.95f, 0.95f, 0.95f));
 
             // Labels must not change colour under the mouse (the skin's hover colour is light).
             foreach (GUIStyle s in new[] { _subtitleStyle, _paperStyle, _smallStyle, _titleStyle, _bubbleStyle, _centerSmallStyle, _stockStyle, _objectiveStyle, _logStyle, _hintStyle, _leftSmallStyle, _lightSmallStyle, _headingStyle })
@@ -1315,7 +1315,7 @@ namespace WashYourHands.UI
 
             if (_blackout > 0f)
             {
-                GUI.color = new Color(0f, 0f, 0f, _blackout);
+                GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, _blackout));
                 GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
                 GUI.color = Color.white;
             }
@@ -1377,9 +1377,9 @@ namespace WashYourHands.UI
             if (Time.time < titleEnds && !string.IsNullOrEmpty(_titleKey))
             {
                 float alpha = Mathf.Clamp01(_titleUntil - Time.time);
-                GUI.color = new Color(0f, 0f, 0f, _titleStaysBlack ? 1f : alpha);
+                GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, _titleStaysBlack ? 1f : alpha));
                 GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-                GUI.color = new Color(1f, 1f, 1f, alpha);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, alpha));
                 if (_titleDateKey != null && _titleNameKey != null)
                     DrawShiftCard(w, h, _localizer.Get(_titleKey), _localizer.Get(_titleNameKey), _localizer.Get(_titleDateKey));
                 else if (_titleDateKey != null)
@@ -1441,7 +1441,7 @@ namespace WashYourHands.UI
 
             // A dark backing under the skin's see-through box, so wall posters behind it do not
             // show through the line (27 Nov, found while checking #7).
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Box(rect, title, _choicesTitleStyle);
@@ -1450,9 +1450,9 @@ namespace WashYourHands.UI
             {
                 // The same thin bar as the phone: no numbers.
                 float left = Mathf.Clamp01(1f - (Time.time - _choicesTimerStarted) / _choicesTimerSeconds);
-                GUI.color = new Color(1f, 1f, 1f, 0.15f);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.15f));
                 GUI.DrawTexture(new Rect(rect.x + 16f, y, buttonWidth, 4f), Texture2D.whiteTexture);
-                GUI.color = left > 0.3f ? new Color(0.85f, 0.85f, 0.8f) : new Color(0.85f, 0.25f, 0.2f);
+                GUI.color = UiColor.Fix(left > 0.3f ? new Color(0.85f, 0.85f, 0.8f) : new Color(0.85f, 0.25f, 0.2f));
                 GUI.DrawTexture(new Rect(rect.x + 16f, y, buttonWidth * left, 4f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 y += 14f;
@@ -1479,13 +1479,13 @@ namespace WashYourHands.UI
             var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph);
             if (ClickedOutside(rect)) { ClosePanel(); return; }
 
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             bool wrong = Time.time < _padlockWrongUntil;
             // Settings → Camera shake scales the wrong-code shake (Off = none).
             float shake = wrong ? Mathf.Sin(Time.time * 60f) * 6f * (_padlockWrongUntil - Time.time) * GameSettings.CameraShakeMultiplier : 0f;
             rect.x += shake;
-            GUI.color = new Color(0.55f, 0.5f, 0.38f);
+            GUI.color = UiColor.Fix(new Color(0.55f, 0.5f, 0.38f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(rect.x + 10f, rect.y + 10f, pw - 20f, 30f), _localizer.Get(_padlockTitleKey), _headingStyle);
@@ -1494,7 +1494,7 @@ namespace WashYourHands.UI
             for (int i = 0; i < _padlock.Length; i++)
             {
                 if (GUI.Button(new Rect(x, rect.y + 60f, 52f, 40f), "▲", _buttonStyle)) _padlock[i] = (_padlock[i] + 1) % 10;
-                GUI.color = new Color(0.12f, 0.12f, 0.12f);
+                GUI.color = UiColor.Fix(new Color(0.12f, 0.12f, 0.12f));
                 GUI.DrawTexture(new Rect(x, rect.y + 108f, 52f, 60f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 GUI.Label(new Rect(x, rect.y + 108f, 52f, 60f), _padlock[i].ToString(), _titleStyle);
@@ -1514,7 +1514,7 @@ namespace WashYourHands.UI
         /// <summary>The quick-time event: the key to press, big, and a bar running out under it.</summary>
         private void DrawQte(float w, float h)
         {
-            GUI.color = new Color(0f, 0f, 0f, 0.35f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.35f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(0f, h * 0.28f, w, 40f), _localizer.Get(_qteTitleKey), _titleStyle);
@@ -1526,7 +1526,7 @@ namespace WashYourHands.UI
             float pop = GameSettings.ReduceFlashing ? 1f : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((Time.time - _qtePopStarted) / 0.25f));
             float size = 120f * Mathf.Lerp(_qteIndex == 0 ? 0.55f : 0.85f, 1f, pop);
             var box = new Rect(w * 0.5f - size * 0.5f, h * 0.4f + 60f - size * 0.5f, size, size);
-            GUI.color = new Color(0.08f, 0.08f, 0.09f, 0.9f);
+            GUI.color = UiColor.Fix(new Color(0.08f, 0.08f, 0.09f, 0.9f));
             GUI.DrawTexture(box, Texture2D.whiteTexture);
             GUI.color = Color.white;
             var letter = new GUIStyle(_titleStyle) { fontSize = Mathf.RoundToInt(64f * size / 120f), fontStyle = FontStyle.Bold };
@@ -1534,9 +1534,9 @@ namespace WashYourHands.UI
             box = new Rect(w * 0.5f - 60f, h * 0.4f, 120f, 120f);
 
             float left = QteInLead ? 1f : Mathf.Clamp01(1f - (Time.time - _qteKeyStarted) / QteKeyLimit);
-            GUI.color = new Color(1f, 1f, 1f, 0.15f);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.15f));
             GUI.DrawTexture(new Rect(box.x, box.yMax + 12f, box.width, 5f), Texture2D.whiteTexture);
-            GUI.color = left > 0.3f ? new Color(0.9f, 0.9f, 0.85f) : new Color(0.85f, 0.25f, 0.2f);
+            GUI.color = UiColor.Fix(left > 0.3f ? new Color(0.9f, 0.9f, 0.85f) : new Color(0.85f, 0.25f, 0.2f));
             GUI.DrawTexture(new Rect(box.x, box.yMax + 12f, box.width * left, 5f), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
@@ -1544,7 +1544,7 @@ namespace WashYourHands.UI
             float dotsW = _qteSequence.Length * 18f;
             for (int i = 0; i < _qteSequence.Length; i++)
             {
-                GUI.color = i < _qteIndex ? new Color(0.8f, 0.8f, 0.75f) : new Color(1f, 1f, 1f, 0.25f);
+                GUI.color = UiColor.Fix(i < _qteIndex ? new Color(0.8f, 0.8f, 0.75f) : new Color(1f, 1f, 1f, 0.25f));
                 GUI.DrawTexture(new Rect(w * 0.5f - dotsW * 0.5f + i * 18f + 4f, box.yMax + 30f, 10f, 10f), Texture2D.whiteTexture);
             }
 
@@ -1556,25 +1556,25 @@ namespace WashYourHands.UI
         {
             float pw = Mathf.Min(640f, w * 0.85f);
             var mono = new GUIStyle(_bubbleStyle) { fontSize = 17, padding = new RectOffset(18, 18, 16, 16) };
-            mono.normal.textColor = new Color(0.75f, 0.9f, 0.78f);
+            mono.normal.textColor = UiColor.Fix(new Color(0.75f, 0.9f, 0.78f));
             mono.hover.textColor = mono.normal.textColor;
             float textH = mono.CalcHeight(new GUIContent(_workText), pw);
             float ph = textH + (_workProgress >= 0f ? 40f : 0f) + _workChoices.Count * 50f + 20f;
             var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph);
             if (ClickedOutside(rect)) { ClosePanel(); return; }
 
-            GUI.color = new Color(0f, 0f, 0f, 0.75f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.75f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.04f, 0.06f, 0.05f);
+            GUI.color = UiColor.Fix(new Color(0.04f, 0.06f, 0.05f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(rect.x, rect.y, pw, textH), _workText, mono);
             float y = rect.y + textH;
             if (_workProgress >= 0f)
             {
-                GUI.color = new Color(1f, 1f, 1f, 0.15f);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.15f));
                 GUI.DrawTexture(new Rect(rect.x + 18f, y + 10f, pw - 36f, 12f), Texture2D.whiteTexture);
-                GUI.color = new Color(0.55f, 0.85f, 0.6f);
+                GUI.color = UiColor.Fix(new Color(0.55f, 0.85f, 0.6f));
                 GUI.DrawTexture(new Rect(rect.x + 18f, y + 10f, (pw - 36f) * Mathf.Clamp01(_workProgress), 12f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 y += 40f;
@@ -1629,7 +1629,7 @@ namespace WashYourHands.UI
                 float lineHeight = _subtitleLineStyle.CalcHeight(content, width);
                 float bandWidth = Mathf.Min(width, _subtitleLineStyle.CalcSize(content).x + 28f);
                 y -= lineHeight + 6f;
-                GUI.color = new Color(0f, 0f, 0f, boxAlpha);
+                GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, boxAlpha));
                 GUI.DrawTexture(new Rect(w * 0.5f - bandWidth * 0.5f, y - 2f, bandWidth, lineHeight + 4f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 GUI.Label(new Rect(w * 0.5f - width * 0.5f, y, width, lineHeight), content, _subtitleLineStyle);
@@ -1669,9 +1669,9 @@ namespace WashYourHands.UI
             var rect = new Rect(w * 0.5f - paperWidth * 0.5f, h * 0.5f - (textHeight + extra) * 0.5f, paperWidth, textHeight + extra);
             if (ClickedOutside(rect)) { ClosePanel(); return; }
 
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.96f, 0.94f, 0.88f);
+            GUI.color = UiColor.Fix(new Color(0.96f, 0.94f, 0.88f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(rect.x, rect.y, rect.width, textHeight), _paperText, _paperStyle);
@@ -1702,7 +1702,7 @@ namespace WashYourHands.UI
             var tabs = new Rect(rect.x, rect.y - 48f, rect.width, 38f);
             var whole = new Rect(rect.x, tabs.y, rect.width, rect.yMax - tabs.y);
 
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.85f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
@@ -1713,7 +1713,7 @@ namespace WashYourHands.UI
                 {
                     DrawCctvRecordings(rect, false);
                     GUI.enabled = true;
-                    GUI.color = new Color(0f, 0f, 0f, 0.55f);
+                    GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.55f));
                     GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
                     GUI.color = Color.white;
                 }
@@ -1745,7 +1745,7 @@ namespace WashYourHands.UI
 
         private bool CctvTab(Rect r, string labelKey, bool selected)
         {
-            GUI.color = selected ? new Color(0.55f, 0.85f, 0.6f) : new Color(0.7f, 0.7f, 0.7f);
+            GUI.color = UiColor.Fix(selected ? new Color(0.55f, 0.85f, 0.6f) : new Color(0.7f, 0.7f, 0.7f));
             bool clicked = GUI.Button(r, _localizer.Get(labelKey), _buttonStyle);
             GUI.color = Color.white;
             return clicked;
@@ -1757,10 +1757,10 @@ namespace WashYourHands.UI
         private void DrawCctvRecordings(Rect rect, bool interactive = true)
         {
             var mono = new GUIStyle(_bubbleStyle) { fontSize = 16 };
-            mono.normal.textColor = new Color(0.75f, 0.9f, 0.78f);
+            mono.normal.textColor = UiColor.Fix(new Color(0.75f, 0.9f, 0.78f));
             var row = new GUIStyle(_buttonStyle) { fontSize = 16 };
 
-            GUI.color = new Color(0.04f, 0.06f, 0.05f);
+            GUI.color = UiColor.Fix(new Color(0.04f, 0.06f, 0.05f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
 
@@ -1787,7 +1787,7 @@ namespace WashYourHands.UI
                 // under the "Cancel" button used to take the click and flip its tick, 3 → 2 → 3
                 // (Khelda, 27 Nov, #10).
                 GUI.enabled = interactive && !clip.Deleted && !busy;
-                GUI.color = i == _cctvPreview ? new Color(0.75f, 0.95f, 0.8f) : Color.white;
+                GUI.color = UiColor.Fix(i == _cctvPreview ? new Color(0.75f, 0.95f, 0.8f) : Color.white);
                 if (GUI.Button(new Rect(rect.x + pad, y, listW - pad, 38f), label, row) && interactive)
                 {
                     clip.Ticked = !clip.Ticked;
@@ -1814,9 +1814,9 @@ namespace WashYourHands.UI
             float bottom = rect.yMax - 56f;
             if (busy)
             {
-                GUI.color = new Color(1f, 1f, 1f, 0.15f);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.15f));
                 GUI.DrawTexture(new Rect(rect.x + pad, bottom + 6f, listW - pad, 12f), Texture2D.whiteTexture);
-                GUI.color = new Color(0.55f, 0.85f, 0.6f);
+                GUI.color = UiColor.Fix(new Color(0.55f, 0.85f, 0.6f));
                 GUI.DrawTexture(new Rect(rect.x + pad, bottom + 6f, (listW - pad) * Mathf.Clamp01(_cctvRec.Progress), 12f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
             }
@@ -1840,11 +1840,11 @@ namespace WashYourHands.UI
         private void DrawCctvConfirm(float w, float h)
         {
             var mono = new GUIStyle(_bubbleStyle) { fontSize = 18, alignment = TextAnchor.MiddleCenter };
-            mono.normal.textColor = new Color(0.75f, 0.9f, 0.78f);
+            mono.normal.textColor = UiColor.Fix(new Color(0.75f, 0.9f, 0.78f));
             var box = new Rect(w * 0.5f - 250f, h * 0.5f - 95f, 500f, 190f);
             if (ClickedOutside(box)) { _cctvConfirm = false; return; }
 
-            GUI.color = new Color(0.04f, 0.06f, 0.05f);
+            GUI.color = UiColor.Fix(new Color(0.04f, 0.06f, 0.05f));
             GUI.DrawTexture(box, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(box.x + 16f, box.y + 12f, box.width - 32f, 100f), _localizer.Format("ui.cctv.confirm", TickedClips().Count), mono);
@@ -1866,7 +1866,7 @@ namespace WashYourHands.UI
             GUI.Label(new Rect(w - 330f, h - 30f, 310f, 24f), hint, _hintStyle);
             if (_skipProgress > 0f)
             {
-                GUI.color = new Color(1f, 1f, 1f, 0.7f);
+                GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.7f));
                 GUI.DrawTexture(new Rect(w - 220f, h - 8f, 200f * Mathf.Clamp01(_skipProgress), 3f), Texture2D.whiteTexture);
                 GUI.color = Color.white;
             }
@@ -1879,11 +1879,11 @@ namespace WashYourHands.UI
             var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph);
             if (ClickedOutside(rect)) { ClosePanel(); return; }
 
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.86f, 0.89f, 0.9f);
+            GUI.color = UiColor.Fix(new Color(0.86f, 0.89f, 0.9f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = new Color(0.16f, 0.32f, 0.42f);
+            GUI.color = UiColor.Fix(new Color(0.16f, 0.32f, 0.42f));
             GUI.DrawTexture(new Rect(rect.x, rect.y, rect.width, 40f), Texture2D.whiteTexture);
             GUI.color = Color.white;
             var header = new GUIStyle(_stockStyle);
@@ -1912,7 +1912,7 @@ namespace WashYourHands.UI
 
                 StockLine line = _stock[i];
                 var style = new GUIStyle(_stockStyle);
-                style.normal.textColor = line.Matches ? _stockStyle.normal.textColor : new Color(0.75f, 0.08f, 0.08f);
+                style.normal.textColor = line.Matches ? _stockStyle.normal.textColor : UiColor.Fix(new Color(0.75f, 0.08f, 0.08f));
                 style.hover.textColor = style.normal.textColor;
                 GUI.Label(new Rect(c0, y, pw * 0.42f, 26f), line.Name, style);
                 GUI.Label(new Rect(c1, y, 120f, 26f), line.Recorded.ToString(), style);
@@ -1925,7 +1925,7 @@ namespace WashYourHands.UI
             if (StockStampShown)
             {
                 // One line, sized to the text: "STOCK MATCHES" wrapped and was clipped in a fixed 320 px box.
-                _stampStyle.normal.textColor = allMatch ? new Color(0.1f, 0.5f, 0.2f) : new Color(0.75f, 0.08f, 0.08f);
+                _stampStyle.normal.textColor = UiColor.Fix(allMatch ? new Color(0.1f, 0.5f, 0.2f) : new Color(0.75f, 0.08f, 0.08f));
                 _stampStyle.hover.textColor = _stampStyle.normal.textColor;
                 var stamp = new GUIContent(_localizer.Get(allMatch ? "stock.stamp.ok" : "stock.stamp.mismatch"));
                 Vector2 size = _stampStyle.CalcSize(stamp);
@@ -1942,7 +1942,7 @@ namespace WashYourHands.UI
 
         private void DrawEnd(float w, float h)
         {
-            GUI.color = new Color(0f, 0f, 0f, 0.85f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.85f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             float pw = Mathf.Min(660f, w * 0.9f);
             var content = new GUIContent(_endText);
@@ -1950,7 +1950,7 @@ namespace WashYourHands.UI
             float buttonH = (string.IsNullOrEmpty(_endContinueKey) ? 0f : 56f) + (menuRow ? 56f : 0f);
             float ph = Mathf.Min(h - 40f - buttonH, _boxStyle.CalcHeight(content, pw) + 8f);
             var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - (ph + buttonH) * 0.5f, pw, ph);
-            GUI.color = new Color(0.08f, 0.09f, 0.1f);
+            GUI.color = UiColor.Fix(new Color(0.08f, 0.09f, 0.1f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Box(rect, content, _boxStyle);
@@ -1982,9 +1982,9 @@ namespace WashYourHands.UI
             var rect = new Rect(w * 0.5f - pw * 0.5f, h * 0.5f - ph * 0.5f, pw, ph);
             if (ClickedOutside(rect)) { ClosePanel(); return; }
 
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
-            GUI.color = new Color(0.09f, 0.1f, 0.11f);
+            GUI.color = UiColor.Fix(new Color(0.09f, 0.1f, 0.11f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.Label(new Rect(rect.x + 16f, rect.y + 12f, pw - 32f, 32f), _localizer.Format("inv.title", count, capacity), _headingStyle);
@@ -1993,7 +1993,7 @@ namespace WashYourHands.UI
             for (int i = 0; i < capacity; i++)
             {
                 var row = new Rect(rect.x + 16f, y, pw - 32f, rowH);
-                GUI.color = i < count ? new Color(0.17f, 0.2f, 0.21f) : new Color(0.12f, 0.13f, 0.14f);
+                GUI.color = UiColor.Fix(i < count ? new Color(0.17f, 0.2f, 0.21f) : new Color(0.12f, 0.13f, 0.14f));
                 GUI.DrawTexture(row, Texture2D.whiteTexture);
                 GUI.color = Color.white;
                 if (i < count)

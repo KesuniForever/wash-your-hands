@@ -111,6 +111,11 @@ namespace WashYourHands.Prototype
         [SerializeField, Min(0.05f)] private float _visorSeconds = 0.3f;
         [SerializeField, Tooltip("The watch (8:45), worn on her body's left wrist in every cutscene.")]
         private Transform _watch;
+        private bool _watchUnshaded;
+        [SerializeField, Tooltip("Height of the watch case's top in the watch's own space (m). Face parts above it are spread in the browser build.")]
+        private float _watchCaseTop = 0.009f;
+        [SerializeField, Min(1f), Tooltip("Browser build only: how many times further above the case top the dial, marks and hands sit, so they do not flicker through each other 3 km from the origin.")]
+        private float _webGLWatchFaceSpread = 4f;
         [SerializeField, Tooltip("The watch from the LeftHand bone, in the bone's axes (m).")]
         private Vector3 _watchOffset;
         [SerializeField, Tooltip("The watch's turn from the LeftHand bone.")]
@@ -269,7 +274,29 @@ namespace WashYourHands.Prototype
             Transform wrist = _bauicaBody.Bone(HumanBodyBones.LeftHand);
             if (wrist == null) return;
             if (_watch.parent != wrist) _watch.SetParent(wrist, false);
+            if (!_watchUnshaded && Application.platform == RuntimePlatform.WebGLPlayer) UnshadeWatch();
             _watch.SetLocalPositionAndRotation(_watchOffset, Quaternion.Euler(_watchEuler));
+        }
+
+        /// <summary>
+        /// Browser build only, two fixes for the watch shot (Khelda, 1 Dec 2026, rc6/rc7: "jam masih glitch"):
+        /// the watch neither casts nor receives shadows, as it is 4 cm wide, smaller than a few shadow-map texels,
+        /// and the case shadowed the dial in sharp wedges. And the face's layers (dial, marks, hands, pin) sit
+        /// <see cref="_webGLWatchFaceSpread"/> times further above the case top: the road is 3 km from the origin,
+        /// where a float position is only good to about 0.25 mm, and the dial 0.5 mm above the case flickered
+        /// through it. Parts at or below the case top (the case, the strap) stay. Windows keeps both as they are.
+        /// </summary>
+        private void UnshadeWatch()
+        {
+            _watchUnshaded = true;
+            foreach (Renderer part in _watch.GetComponentsInChildren<Renderer>(true))
+            {
+                part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                part.receiveShadows = false;
+                Vector3 p = part.transform.localPosition;
+                if (p.y > _watchCaseTop)
+                    part.transform.localPosition = new Vector3(p.x, _watchCaseTop + (p.y - _watchCaseTop) * _webGLWatchFaceSpread, p.z);
+            }
         }
 
         /// <summary>0 = visor up (her eyes show), 1 = down (solid black).</summary>
@@ -422,7 +449,9 @@ namespace WashYourHands.Prototype
                 _focusVolume.priority = 100f;
                 _focusProfile = ScriptableObject.CreateInstance<VolumeProfile>();
                 _focus = _focusProfile.Add<DepthOfField>(true);
-                _focus.mode.Override(Application.isMobilePlatform || Application.platform == RuntimePlatform.WebGLPlayer ? DepthOfFieldMode.Gaussian : DepthOfFieldMode.Bokeh); // WorldGrade (polish 26 Nov): Gaussian on WebGL/Mobile
+                // Bokeh everywhere but mobile. The browser build used Gaussian (polish 26 Nov), which only blurs the
+                // far field, so the watch shot looked unlike the Editor (Khelda, 1 Dec 2026: "samain kyk yang di unity").
+                _focus.mode.Override(Application.isMobilePlatform ? DepthOfFieldMode.Gaussian : DepthOfFieldMode.Bokeh);
                 _focus.focalLength.Override(_focalLength);
                 _focus.aperture.Override(_watchFStop);
                 _focusVolume.sharedProfile = _focusProfile;

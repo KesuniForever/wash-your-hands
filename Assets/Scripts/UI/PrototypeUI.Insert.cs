@@ -74,7 +74,7 @@ namespace WashYourHands.UI
             var whole = new Rect(w * 0.5f - Mathf.Max(pageW, choiceW) * 0.5f, page.y, Mathf.Max(pageW, choiceW), pageH + extra);
             if (ClickedOutside(whole)) { ClosePanel(); return; }
 
-            GUI.color = new Color(0f, 0f, 0f, 0.6f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.6f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.DrawTexture(page, _paperImage, ScaleMode.ScaleToFit);
@@ -100,7 +100,7 @@ namespace WashYourHands.UI
         private void DrawInsert(float w, float h)
         {
             if (!InsertShown) return;
-            GUI.color = new Color(0f, 0f, 0f, 0.72f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.72f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
 
@@ -123,7 +123,7 @@ namespace WashYourHands.UI
         private void DrawRecordingsInsert(float w, float h)
         {
             var mono = new GUIStyle(_bubbleStyle) { fontSize = 20, wordWrap = true };
-            mono.normal.textColor = new Color(0.75f, 0.9f, 0.78f);
+            mono.normal.textColor = UiColor.Fix(new Color(0.75f, 0.9f, 0.78f));
             var head = new GUIStyle(mono) { wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset(10, 10, 0, 0) };
             List<CctvRecordings.Clip> clips = _insertRecordings.Clips;
 
@@ -131,7 +131,7 @@ namespace WashYourHands.UI
             float rowH = 46f;
             float rectH = 70f + clips.Count * rowH + 120f;
             var rect = new Rect(w * 0.5f - rectW * 0.5f, h * 0.45f - rectH * 0.5f, rectW, rectH);
-            GUI.color = new Color(0.04f, 0.06f, 0.05f);
+            GUI.color = UiColor.Fix(new Color(0.04f, 0.06f, 0.05f));
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
             GUI.color = Color.white;
 
@@ -146,14 +146,14 @@ namespace WashYourHands.UI
                 string label = clip.Deleted
                     ? "[–]  " + _localizer.Get(clip.LabelKey) + "  " + _localizer.Get("ui.cctv.deleted")
                     : (evidence ? "●  " : "    ") + _localizer.Get(clip.LabelKey);
-                mono.normal.textColor = clip.Deleted ? new Color(0.45f, 0.55f, 0.48f)
-                    : evidence ? new Color(1f, 0.5f, 0.45f) : new Color(0.75f, 0.9f, 0.78f);
+                mono.normal.textColor = UiColor.Fix(clip.Deleted ? new Color(0.45f, 0.55f, 0.48f)
+                    : evidence ? new Color(1f, 0.5f, 0.45f) : new Color(0.75f, 0.9f, 0.78f));
                 GUI.Label(new Rect(rect.x + pad, y, rect.width - 2f * pad, rowH), label, mono);
                 if (evidence && shown == null) shown = _localizer.Get(clip.PreviewKey);
                 y += rowH;
             }
 
-            mono.normal.textColor = new Color(0.75f, 0.9f, 0.78f);
+            mono.normal.textColor = UiColor.Fix(new Color(0.75f, 0.9f, 0.78f));
             if (shown != null) GUI.Label(new Rect(rect.x + pad, y + 10f, rect.width - 2f * pad, rect.yMax - y - 20f), shown, mono);
         }
     }

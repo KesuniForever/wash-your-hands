@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using WashYourHands.UI;
 
 namespace WashYourHands.Shell
 {
@@ -131,7 +132,7 @@ namespace WashYourHands.Shell
         {
             if (Black <= 0f) return;
             GUI.depth = -10000;
-            GUI.color = new Color(0f, 0f, 0f, Black);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, Black));
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
             if (!ShowLoading) return;
@@ -139,7 +140,7 @@ namespace WashYourHands.Shell
             _loadingStyle ??= new GUIStyle(GUI.skin.label) { alignment = TextAnchor.LowerRight };
             _loadingStyle.font = ShellGui.Theme.Font;
             _loadingStyle.fontSize = Mathf.RoundToInt(28f * scale);
-            _loadingStyle.normal.textColor = new Color(0.639f, 0.631f, 0.616f);
+            _loadingStyle.normal.textColor = UiColor.Fix(new Color(0.639f, 0.631f, 0.616f));
             float pad = 96f * scale;
             GUI.Label(new Rect(0f, 0f, Screen.width - pad, Screen.height - 54f * scale), ShellText.Get("boot.loading"), _loadingStyle);
         }

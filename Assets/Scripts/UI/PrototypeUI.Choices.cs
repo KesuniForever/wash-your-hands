@@ -266,16 +266,16 @@ namespace WashYourHands.UI
         /// <summary>Thin lines from the ring to each option, the faint halo, the dark disc, the ring, the water drop and, when timed, the time left.</summary>
         private void DrawChoiceCentre(int count, float cx, float cy, float ringR, Rect ringRect, bool timed, float s)
         {
-            GUI.color = new Color(1f, 1f, 1f, 0.35f);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.35f));
             float line = Mathf.Max(1f, 1.5f * s);
             for (int i = 0; i < count; i++) GUI.DrawTexture(ConnectorRect(ChoiceRules.SlotAt(count, i), _choiceRects[i], cx, cy, ringR, line), Texture2D.whiteTexture);
 
             float halo = 20f * s;
-            GUI.color = new Color(1f, 1f, 1f, 0.08f);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.08f));
             GUI.DrawTexture(new Rect(ringRect.x - halo, ringRect.y - halo, ringRect.width + halo * 2f, ringRect.height + halo * 2f), GlowSkin.Disc);
-            GUI.color = new Color(0f, 0f, 0f, 0.35f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.35f));
             GUI.DrawTexture(ringRect, GlowSkin.Disc);
-            GUI.color = new Color(1f, 1f, 1f, 0.9f);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.9f));
             GUI.DrawTexture(ringRect, GlowSkin.Ring);
             float drop = 44f * s;
             GUI.DrawTexture(new Rect(cx - drop * 0.5f, cy - drop * 0.5f, drop, drop), GlowSkin.Drop);
@@ -335,7 +335,7 @@ namespace WashYourHands.UI
             Rect bar = _choiceRects[i];
             GlowSkin.DrawGlow(bar, new Color(0f, 0f, 0f, 0.4f));
             GlowSkin.DrawGlow(bar, new Color(1f, 1f, 1f, focused ? 0.3f : 0.12f));
-            GUI.color = new Color(1f, 1f, 1f, focused ? 1f : 0.7f);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, focused ? 1f : 0.7f));
             GlowSkin.DrawOutline(bar, Mathf.Max(1f, 1.5f * s));
             GUI.color = Color.white;
             GlowSkin.DrawCorners(bar, 14f * s, Mathf.Max(2f, 3f * s));
@@ -344,12 +344,12 @@ namespace WashYourHands.UI
             float keyW = 30f * s, pad = 14f * s;
             bool keyRight = slot == ChoiceSlot.Left;
             var keyRect = new Rect(keyRight ? bar.xMax - pad - keyW : bar.x + pad, bar.y, keyW, bar.height);
-            GUI.color = new Color(1f, 1f, 1f, focused ? 0.9f : 0.55f);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, focused ? 0.9f : 0.55f));
             GUI.Label(keyRect, SlotLetters[(int)slot], _choiceKeyStyle);
 
             var labelRect = new Rect(keyRight ? bar.x + pad : bar.x + pad * 2f + keyW, bar.y, bar.width - keyW - pad * 3f, bar.height);
             FitChoiceLabel(i, labelRect.width, Mathf.Max(20, Mathf.RoundToInt(32f * s)), Mathf.Max(16, Mathf.RoundToInt(24f * s)));
-            GUI.color = new Color(1f, 1f, 1f, focused ? 1f : 0.9f);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, focused ? 1f : 0.9f));
             GUI.Label(labelRect, _choiceContents[i], _choiceLabelStyle);
             GUI.color = Color.white;
         }

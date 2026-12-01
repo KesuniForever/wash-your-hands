@@ -156,8 +156,8 @@ namespace WashYourHands.UI
                     font = font, fontStyle = fontStyle, fontSize = Px(basePx, minPx), alignment = anchor, wordWrap = wrap,
                     richText = false, padding = new RectOffset(0, 0, 0, 0), margin = new RectOffset(0, 0, 0, 0), clipping = TextClipping.Overflow,
                 };
-                style.normal.textColor = color;
-                style.hover.textColor = color;
+                style.normal.textColor = UiColor.Fix(color);
+                style.hover.textColor = UiColor.Fix(color);
                 return style;
             }
 
@@ -212,7 +212,7 @@ namespace WashYourHands.UI
         /// <summary>The darkened world behind (no blur in IMGUI), the soft halo of the light screen, the handset and its screen.</summary>
         private void DrawPhoneBody(float w, float h, Rect body, Rect screen, float s, bool repaint)
         {
-            GUI.color = new Color(0f, 0f, 0f, _chatModal ? 0.9f : 0.6f);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, _chatModal ? 0.9f : 0.6f));
             GUI.DrawTexture(new Rect(0f, 0f, w, h), Texture2D.whiteTexture);
             GUI.color = Color.white;
             if (!repaint) return;
@@ -232,13 +232,13 @@ namespace WashYourHands.UI
         /// <summary>The bottom of the screen: a hairline, the decorative message field and the send button. Repaint only.</summary>
         private void DrawPhoneMessageField(Rect screen, float barTop, float s)
         {
-            GUI.color = PhoneLine;
+            GUI.color = UiColor.Fix(PhoneLine);
             GUI.DrawTexture(new Rect(screen.x, barTop, screen.width, Mathf.Max(1f, s)), Texture2D.whiteTexture);
             var field = new Rect(screen.x + 12f * s, barTop + 10f * s, screen.width - 70f * s, 36f * s);
             GlowSkin.DrawRounded(field, 18f * s, new Color(0.78f, 0.78f, 0.8f), Mathf.Max(1f, 1.5f * s));
             GUI.Label(new Rect(field.x + 14f * s, field.y, field.width - 20f * s, field.height), _localizer.Get("phone.message_hint"), _phHint);
             var send = new Rect(screen.xMax - 50f * s, barTop + 9f * s, 38f * s, 38f * s);
-            GUI.color = PhoneDark;
+            GUI.color = UiColor.Fix(PhoneDark);
             GUI.DrawTexture(send, GlowSkin.Disc);
             GUI.color = Color.white;
             float arrow = 20f * s;
@@ -292,9 +292,9 @@ namespace WashYourHands.UI
         private void DrawPhoneTimeBar(Rect bar)
         {
             float left = Mathf.Clamp01(1f - (Time.time - _chatTimerStarted) / _chatTimerSeconds);
-            GUI.color = PhoneLine;
+            GUI.color = UiColor.Fix(PhoneLine);
             GUI.DrawTexture(bar, Texture2D.whiteTexture);
-            GUI.color = ChoiceRules.IsLate(left) ? PhoneLate : PhoneDark;
+            GUI.color = UiColor.Fix(ChoiceRules.IsLate(left) ? PhoneLate : PhoneDark);
             GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * left, bar.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
         }
@@ -329,7 +329,7 @@ namespace WashYourHands.UI
                 float right = screen.xMax - 26f * s;
                 var battery = new Rect(right - 22f * s, screen.y + barH * 0.5f - 5.5f * s, 22f * s, 11f * s);
                 GlowSkin.DrawRounded(battery, 3f * s, PhoneDark, Mathf.Max(1f, 1.3f * s));
-                GUI.color = PhoneDark;
+                GUI.color = UiColor.Fix(PhoneDark);
                 GUI.DrawTexture(new Rect(battery.x + 2.5f * s, battery.y + 2.5f * s, (battery.width - 5f * s) * 0.7f, battery.height - 5f * s), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(battery.xMax + 1f * s, battery.center.y - 2f * s, 2f * s, 4f * s), Texture2D.whiteTexture);
                 float barW = 3f * s;
@@ -354,11 +354,11 @@ namespace WashYourHands.UI
             float cy = top + height * 0.5f;
             if (repaint)
             {
-                GUI.color = PhoneDark;
+                GUI.color = UiColor.Fix(PhoneDark);
                 GUI.DrawTexture(new Rect(screen.x + 10f * s, cy - 12f * s, 16f * s, 24f * s), GlowSkin.Chevron);
-                GUI.color = PhoneAvatar;
+                GUI.color = UiColor.Fix(PhoneAvatar);
                 GUI.DrawTexture(new Rect(screen.x + 34f * s, cy - 18f * s, 36f * s, 36f * s), GlowSkin.Disc);
-                GUI.color = PhoneLine;
+                GUI.color = UiColor.Fix(PhoneLine);
                 GUI.DrawTexture(new Rect(screen.x, top + height, screen.width, Mathf.Max(1f, s)), Texture2D.whiteTexture);
                 GUI.color = Color.white;
             }
@@ -449,7 +449,7 @@ namespace WashYourHands.UI
         {
             if (repaint)
             {
-                GUI.color = PhoneAvatar;
+                GUI.color = UiColor.Fix(PhoneAvatar);
                 GUI.DrawTexture(face, GlowSkin.Disc);
                 GUI.color = Color.white;
             }
@@ -467,7 +467,7 @@ namespace WashYourHands.UI
             var bubble = new Rect(12f * s + avatar + 8f * s, y, 56f * s, 32f * s);
             GlowSkin.DrawRounded(bubble, 15f * s, PhoneIncoming);
             DrawPhoneAvatar(new Rect(12f * s, bubble.yMax - avatar, avatar, avatar), repaint);
-            GUI.color = PhoneGrey;
+            GUI.color = UiColor.Fix(PhoneGrey);
             float dot = 7f * s;
             for (int i = 0; i < 3; i++)
             {
@@ -491,9 +491,9 @@ namespace WashYourHands.UI
             GlowSkin.DrawGlow(banner, new Color(0f, 0f, 0f, 0.35f * alpha));
             GlowSkin.DrawRounded(banner, 18f * s, new Color(PhoneScreen.r, PhoneScreen.g, PhoneScreen.b, 0.97f * alpha));
             var circle = new Rect(banner.x + 14f * s, banner.center.y - 20f * s, 40f * s, 40f * s);
-            GUI.color = new Color(PhoneAvatar.r, PhoneAvatar.g, PhoneAvatar.b, alpha);
+            GUI.color = UiColor.Fix(new Color(PhoneAvatar.r, PhoneAvatar.g, PhoneAvatar.b, alpha));
             if (Event.current.type == EventType.Repaint) GUI.DrawTexture(circle, GlowSkin.Disc);
-            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, alpha));
             GUI.Label(circle, ContactInitial(_phoneSender), _phInitial);
             float textX = circle.xMax + 12f * s;
             float textW = banner.xMax - 16f * s - textX;

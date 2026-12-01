@@ -132,9 +132,9 @@ namespace WashYourHands.Interaction
             if (alpha <= 0.01f) return;
             var rect = new Rect(w * 0.5f - size * 0.5f, h * 0.5f - size * 0.5f, size, size);
             float shadow = Mathf.Max(1f, s);
-            GUI.color = new Color(0f, 0f, 0f, 0.45f * alpha);
+            GUI.color = UiColor.Fix(new Color(0f, 0f, 0f, 0.45f * alpha));
             GUI.DrawTexture(new Rect(rect.x + shadow, rect.y + shadow, size, size), texture);
-            GUI.color = new Color(1f, 1f, 1f, 0.92f * alpha);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, 0.92f * alpha));
             GUI.DrawTexture(rect, texture);
         }
     }

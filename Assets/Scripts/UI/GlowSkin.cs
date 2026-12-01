@@ -54,7 +54,7 @@ namespace WashYourHands.UI
         {
             if (Event.current.type != EventType.Repaint) return;
             s_glowStyle ??= new GUIStyle { normal = { background = Glow }, border = new RectOffset(GlowBorder, GlowBorder, GlowBorder, GlowBorder) };
-            GUI.color = color;
+            GUI.color = UiColor.Fix(color);
             s_glowStyle.Draw(new Rect(rect.x - GlowBorder, rect.y - GlowBorder, rect.width + GlowBorder * 2, rect.height + GlowBorder * 2), false, false, false, false);
             GUI.color = Color.white;
         }
@@ -69,7 +69,7 @@ namespace WashYourHands.UI
             const int steps = 120;
             int count = Mathf.RoundToInt(Mathf.Clamp01(left) * steps);
             float spent = 1f - Mathf.Clamp01(left);
-            GUI.color = color;
+            GUI.color = UiColor.Fix(color);
             for (int j = 0; j < count; j++)
             {
                 float angle = (-90f + 360f * (spent + j / (float)steps)) * Mathf.Deg2Rad;
@@ -121,7 +121,7 @@ namespace WashYourHands.UI
             if (Event.current.type != EventType.Repaint || rect.width <= 0f || rect.height <= 0f) return;
             int r = TextureBuckets.Radius(Mathf.Min(radius, Mathf.Min(rect.width, rect.height) * 0.5f - 1f));
             int t = outline > 0f ? Mathf.Max(1, Mathf.RoundToInt(outline)) : 0;
-            GUI.color = color;
+            GUI.color = UiColor.Fix(color);
             if (r < 1 && t == 0)
             {
                 GUI.DrawTexture(rect, Texture2D.whiteTexture);

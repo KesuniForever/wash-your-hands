@@ -34,6 +34,15 @@ namespace WashYourHands.Player
         [Tooltip("Degrees of camera rotation per pixel of mouse movement.")]
         [Min(0f)] public float LookSensitivity = 0.08f;
 
+        /// <summary>
+        /// Browser build only: a mouse movement larger than this in one frame, in pixels, is ignored.
+        /// Chrome's pointer lock sometimes reports a jump of hundreds of pixels, which snapped the view
+        /// (Khelda, 1 Dec 2026, WebGL rc3: "arah pandangnya tiba-tiba berubah"). A real flick stays under it.
+        /// 0 turns the filter off.
+        /// </summary>
+        [Tooltip("Browser build only: per-frame mouse movement above this many pixels is a pointer-lock glitch and is ignored. 0 = off.")]
+        [Min(0f)] public float WebGLMaxLookDeltaPx = 300f;
+
         /// <summary>Lowest camera pitch in degrees (looking down is positive in Unity, so this is the upward limit).</summary>
         [Tooltip("Upward pitch limit in degrees.")]
         public float MinPitch = -80f;

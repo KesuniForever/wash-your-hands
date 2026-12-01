@@ -271,7 +271,7 @@ namespace WashYourHands.Shell
         {
             if (!IsRepaint) return;
             Color old = GUI.color;
-            GUI.color = c;
+            GUI.color = UiColor.Fix(c);
             GUI.DrawTexture(r, Texture2D.whiteTexture);
             GUI.color = old;
         }
@@ -324,7 +324,7 @@ namespace WashYourHands.Shell
 
             // §5.0: no menu-face text below MenuMinPx at 1080p (Kind Sans Thin breaks up smaller).
             _style.fontSize = FontPx(_face == ShellFace.Menu ? Mathf.Max(px1080, t.MenuMinPx) : px1080);
-            _style.normal.textColor = color;
+            _style.normal.textColor = UiColor.Fix(color);
             _style.alignment = anchor;
             _style.wordWrap = wrap;
             return _style;

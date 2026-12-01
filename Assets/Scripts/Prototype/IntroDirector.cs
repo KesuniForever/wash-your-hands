@@ -328,6 +328,9 @@ namespace WashYourHands.Prototype
         [SerializeField, Min(1f)] private float _cctvFps = 8f;
         [SerializeField, Range(0f, 1f)] private float _grain = 0.16f;
 
+        [Tooltip("Browser build only: the grain's strength as a share of Grain. The browser blends the grain in linear space, which lifts black much more; 0.3 brings CAM 02's black and road back near the Editor's (1 Dec 2026).")]
+        [SerializeField, Range(0f, 1f)] private float _webGLGrainScale = 0.3f;
+
         [Header("Feel")]
         [SerializeField, Min(0f)] private float _handheldMetres = 0.012f;
         [SerializeField, Min(0f)] private float _handheldDegrees = 0.35f;
@@ -1879,12 +1882,12 @@ namespace WashYourHands.Prototype
             var frame = new Rect((w - fw) * 0.5f, (h - fh) * 0.5f, fw, fh);
             if (_held != null)
             {
-                GUI.color = new Color(0.82f, 0.92f, 0.84f);
+                GUI.color = UiColor.Fix(new Color(0.82f, 0.92f, 0.84f));
                 GUI.DrawTexture(frame, _held, ScaleMode.ScaleAndCrop, false);
             }
 
             if (_grainTexture == null) BuildGrain();
-            GUI.color = new Color(1f, 1f, 1f, _grain);
+            GUI.color = UiColor.Fix(new Color(1f, 1f, 1f, UiColor.LinearBlend ? _grain * _webGLGrainScale : _grain));
             float ox = Mathf.Floor(Time.time * _cctvFps) * 0.371f % 1f;
             float oy = Mathf.Floor(Time.time * _cctvFps) * 0.613f % 1f;
             // Settings (front-end shell, 26 Nov): Reduce VHS and flashing drops the moving grain (the VHS
@@ -1904,7 +1907,7 @@ namespace WashYourHands.Prototype
 
         private void DrawTitle(float w, float h)
         {
-            GUI.color = _titleColor;
+            GUI.color = UiColor.Fix(_titleColor);
             string title = _localizer.Get("title.game").ToUpperInvariant();
             // The game's display face (Gamelo since 28 Nov 2026, design/ux/ui-theme-refresh.md §5.1), tracked like the
             // shift cards but tighter, as Gamelo is condensed; kept inside 82 % of the width. Characters Gamelo lacks fall back to Kind Sans.
@@ -1960,14 +1963,17 @@ namespace WashYourHands.Prototype
                     alignment = TextAnchor.UpperLeft,
                     wordWrap = false,
                 };
-                _osdStyle.normal.textColor = new Color(0.92f, 0.95f, 0.92f);
+                _osdStyle.normal.textColor = UiColor.Fix(new Color(0.92f, 0.95f, 0.92f));
             }
         }
 
         private void BuildGrain()
         {
             const int size = 128;
-            _grainTexture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            // In the browser the texture is linear and holds the greys already converted to linear, so IMGUI
+            // shows each grain dot as grey as on Windows (UiColor.LinearBlend).
+            bool linear = UiColor.LinearBlend;
+            _grainTexture = new Texture2D(size, size, TextureFormat.RGBA32, false, linear)
             {
                 filterMode = FilterMode.Point,
                 wrapMode = TextureWrapMode.Repeat,
@@ -1977,6 +1983,7 @@ namespace WashYourHands.Prototype
             for (int i = 0; i < pixels.Length; i++)
             {
                 byte v = (byte)random.Next(0, 256);
+                if (linear) v = (byte)Mathf.RoundToInt(255f * Mathf.GammaToLinearSpace(v / 255f));
                 pixels[i] = new Color32(v, v, v, (byte)random.Next(60, 256));
             }
 
@@ -1986,7 +1993,7 @@ namespace WashYourHands.Prototype
 
         private static void Fill(Rect rect, Color color)
         {
-            GUI.color = color;
+            GUI.color = UiColor.Fix(color);
             GUI.DrawTexture(rect, Texture2D.whiteTexture);
         }
 

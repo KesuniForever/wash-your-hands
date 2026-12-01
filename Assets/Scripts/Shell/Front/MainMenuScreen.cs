@@ -206,7 +206,7 @@ namespace WashYourHands.Shell
             shade.a = ShadeAlpha;
             ShellGui.Fill(new Rect(0f, 0f, solidRight, sh), shade);
             Color old = GUI.color;
-            GUI.color = shade;
+            GUI.color = UiColor.Fix(shade);
             float fade = Mathf.Max(ShellGui.S(MinShadeFade1080), columnRight + ShellGui.S(ShadeFade1080) - solidRight);
             GUI.DrawTexture(new Rect(solidRight, 0f, fade, sh), _rampRight, ScaleMode.StretchToFill);
             float footerH = ShellGui.S(FooterShade1080);
